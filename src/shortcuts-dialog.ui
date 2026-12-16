@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.0"/>
+  <requires lib="Adw" version="1.0"/>
+
+  <object class="AdwShortcutsDialog" id="shortcuts_dialog">
+    <property name="title" translatable="yes">Keyboard Shortcuts</property>
+    <child>
+      <object class="AdwShortcutsSection">
+        <property name="title" translatable="yes">Tabs</property>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">Close current tab</property>
+            <property name="accelerator">&lt;Control&gt;w</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">Restore last closed tab</property>
+            <property name="accelerator">&lt;Control&gt;&lt;Shift&gt;t</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">Quit</property>
+            <property name="action-name">app.quit</property>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="AdwShortcutsSection">
+        <property name="title" translatable="yes">View</property>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">Toggle sidebar</property>
+            <property name="accelerator">&lt;Control&gt;b</property>
+          </object>
+        </child>
+        <child>
+          <object class="AdwShortcutsItem">
+            <property name="title" translatable="yes">Toggle Result/Log panel</property>
+            <property name="accelerator">&lt;Control&gt;j</property>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Kiri2002.GNtools</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>GNtools</name>
+  <summary>A comprehensive toolkit for biological data analysis</summary>
+  <description>
+    <p>
+      GNtools is a GTK4/libadwaita rewrite of the TBtools bioinformatics
+      toolkit. It provides a searchable tool sidebar, tabbed tool pages,
+      FASTA and GFF/GTF utilities, NCBI sequence fetching, ORF prediction,
+      primer checking, BLAST database management and phylogenetic tree
+      building.
+    </p>
+  </description>
+
+  <developer id="cc.vern">
+    <name>Kiri</name>
+    <email>kiri@vern.cc</email>
+  </developer>
+
+  <url type="homepage">https://github.com/Kiri2002/GNtools</url>
+  <url type="vcs-browser">https://github.com/Kiri2002/GNtools</url>
+  <url type="bugtracker">https://github.com/Kiri2002/GNtools/issues</url>
+
+  <translation type="gettext">gntools</translation>
+  <launchable type="desktop-id">io.github.Kiri2002.GNtools.desktop</launchable>
+  <content_rating type="oars-1.1" />
+
+  <branding>
+    <color type="primary" scheme_preference="light">#3584e4</color>
+    <color type="primary" scheme_preference="dark">#1c4f8f</color>
+  </branding>
+
+  <releases>
+    <release version="0.1.0" date="2026-12-14">
+      <description>
+        <p>GNOME Builder/Meson migration, libadwaita interface, GPLv3 licensing and shortcut dialog.</p>
+      </description>
+    </release>
+  </releases>
+
+</component>

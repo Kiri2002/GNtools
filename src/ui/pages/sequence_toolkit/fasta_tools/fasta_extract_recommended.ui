@@ -1,0 +1,393 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.0"/>
+
+  <object class="GtkBox" id="page_root">
+    <property name="orientation">vertical</property>
+    <property name="spacing">12</property>
+    <property name="margin-top">16</property>
+    <property name="margin-bottom">16</property>
+    <property name="margin-start">16</property>
+    <property name="margin-end">16</property>
+
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child>
+          <object class="GtkLabel" id="page_title">
+            <property name="label">Fasta Extract (Recommended)</property>
+            <property name="xalign">0</property>
+            <property name="selectable">true</property>
+            <style><class name="title-2"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="page_description">
+            <property name="label">Sequence Toolkit &gt; Fasta Tools</property>
+            <property name="xalign">0</property>
+            <property name="selectable">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set an Input Fasta File</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="input_fasta_entry">
+                    <property name="placeholder-text">Drag a Fasta file here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="input_fasta_btn">
+                    <property name="icon-name">folder-open-symbolic</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set an Output Fasta File</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="output_fasta_entry">
+                    <property name="placeholder-text">Where to save the extracted sequences</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="output_fasta_btn">
+                      <property name="icon-name">folder-open-symbolic</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+     <child>
+      <object class="GtkPaned">
+        <property name="orientation">horizontal</property>
+        <property name="vexpand">true</property>
+        <!-- 初始位置设为 5000 左右，剩下的给左边 -->
+        <property name="position">5000</property>
+        
+        <!-- 允许拖拽收缩 -->
+        <property name="shrink-start-child">false</property>
+        <property name="shrink-end-child">false</property>
+        <!-- 关键：宽度变化时只拉伸左侧，右侧保持紧凑 -->
+        <property name="resize-start-child">true</property>
+        <property name="resize-end-child">false</property>
+
+        <!-- ================== 左侧：ID 列表（占满剩余宽度） ================== -->
+        <property name="start-child">
+          <object class="GtkFrame">
+            <property name="hexpand">true</property>
+            <property name="valign">fill</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">vertical</property>
+                <property name="spacing">8</property>
+                <property name="margin-top">12</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
+                
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">8</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Input ID list</property>
+                        <property name="xalign">0</property>
+                        <property name="hexpand">true</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="id_list_file_btn">
+                        <property name="icon-name">folder-open-symbolic</property>
+                        <property name="tooltip-text">Load IDs from a text file</property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                
+                <child>
+                  <object class="GtkScrolledWindow">
+                    <property name="vexpand">true</property>
+                    <property name="hexpand">true</property>
+                    <property name="hscrollbar-policy">never</property>
+                    <property name="vscrollbar-policy">automatic</property>
+                    <child>
+                      <object class="GtkTextView" id="id_list_textview">
+                        <property name="monospace">true</property>
+                        <property name="top-margin">6</property>
+                        <property name="bottom-margin">6</property>
+                        <property name="left-margin">6</property>
+                        <property name="right-margin">6</property>
+                        <property name="wrap-mode">word</property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </property>
+
+        <!-- ================== 右侧：Other Options（自适应最小宽度） ================== -->
+        <property name="end-child">
+          <!-- 使用 GtkScrolledWindow 和 propagate-natural-width，防止内容被挤压 -->
+          <object class="GtkScrolledWindow">
+            <property name="hscrollbar-policy">never</property>
+            <property name="vscrollbar-policy">never</property>
+            <property name="propagate-natural-width">true</property>
+            <property name="propagate-natural-height">true</property>
+            
+            <child>
+              <object class="GtkFrame">
+                <property name="valign">fill</property>
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">16</property>
+                    <property name="margin-end">16</property>
+                    
+                    <!-- 标题 -->
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Other Options</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+
+                    <!-- 1. Just Show in Dialog -->
+                    <child>
+                      <object class="GtkCheckButton" id="opt_show_dialog">
+                        <property name="label">Just Show in Dialog</property>
+                      </object>
+                    </child>
+
+                    <!-- 分割线 -->
+                    <child>
+                      <object class="GtkSeparator">
+                        <property name="orientation">horizontal</property>
+                      </object>
+                    </child>
+
+                    <!-- 2. Extract / Filter 单选组 -->
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">24</property>
+                        <child>
+                          <object class="GtkCheckButton" id="mode_extract">
+                            <property name="label">Extract</property>
+                            <property name="active">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkCheckButton" id="mode_filter">
+                            <property name="label">Filter</property>
+                            <property name="group">mode_extract</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+
+                    <!-- 分割线 -->
+                    <child>
+                      <object class="GtkSeparator">
+                        <property name="orientation">horizontal</property>
+                      </object>
+                    </child>
+
+                    <!-- 3. Match / Contain 单选组 -->
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">24</property>
+                        <child>
+                          <object class="GtkCheckButton" id="match_mode">
+                            <property name="label">Match</property>
+                            <property name="active">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkCheckButton" id="contain_mode">
+                            <property name="label">Contain</property>
+                            <property name="group">match_mode</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+
+                    <!-- 分割线 -->
+                    <child>
+                      <object class="GtkSeparator">
+                        <property name="orientation">horizontal</property>
+                      </object>
+                    </child>
+
+                    <!-- 4. Full Word Search -->
+                    <child>
+                      <object class="GtkCheckButton" id="opt_full_word">
+                        <property name="label">Full Word Search</property>
+                      </object>
+                    </child>
+
+                    <!-- 5. Case Insensitive -->
+                    <child>
+                      <object class="GtkCheckButton" id="opt_case_insensitive">
+                        <property name="label">Case Insensitive</property>
+                      </object>
+                    </child>
+
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </property>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
+        <property name="spacing">8</property>
+        <child>
+          <object class="GtkButton" id="run_button">
+            <property name="label">Run</property>
+            <style><class name="suggested-action"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkProgressBar" id="progress_bar">
+            <property name="hexpand">true</property>
+            <property name="valign">center</property>
+            <property name="show-text">false</property>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkNotebook">
+        <property name="scrollable">true</property>
+        <property name="vexpand">true</property>
+        <property name="height-request">150</property>
+        
+        <child>
+          <object class="GtkNotebookPage">
+            <property name="tab">
+              <object class="GtkLabel">
+                <property name="label">Log</property>
+              </object>
+            </property>
+            <property name="child">
+              <object class="GtkScrolledWindow">
+                <property name="hscrollbar-policy">never</property>
+                <property name="vscrollbar-policy">automatic</property>
+                <child>
+                  <object class="GtkTextView" id="log_textview">
+                    <property name="editable">false</property>
+                    <property name="monospace">true</property>
+                    <property name="top-margin">6</property>
+                    <property name="bottom-margin">6</property>
+                    <property name="left-margin">6</property>
+                    <property name="right-margin">6</property>
+                    <property name="can-focus">true</property>
+                    <property name="cursor-visible">false</property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
+
+        <child>
+          <object class="GtkNotebookPage">
+            <property name="tab">
+              <object class="GtkLabel">
+                <property name="label">Results</property>
+              </object>
+            </property>
+            <property name="child">
+              <object class="GtkScrolledWindow">
+                <property name="hscrollbar-policy">never</property>
+                <property name="vscrollbar-policy">automatic</property>
+                <child>
+                  <object class="GtkTextView" id="result_textview">
+                    <property name="editable">false</property>
+                    <property name="monospace">true</property>
+                    <property name="top-margin">6</property>
+                    <property name="bottom-margin">6</property>
+                    <property name="left-margin">6</property>
+                    <property name="right-margin">6</property>
+                    <property name="can-focus">true</property>
+                    <property name="cursor-visible">false</property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
+
+      </object>
+    </child>
+
+  </object>
+</interface>

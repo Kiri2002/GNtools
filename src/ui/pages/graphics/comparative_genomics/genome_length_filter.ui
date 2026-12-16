@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.0"/>
+
+  <object class="GtkBox" id="page_root">
+    <property name="orientation">vertical</property>
+    <property name="spacing">12</property>
+    <property name="margin-top">16</property>
+    <property name="margin-bottom">16</property>
+    <property name="margin-start">16</property>
+    <property name="margin-end">16</property>
+
+    <child>
+      <object class="GtkLabel" id="page_title">
+        <property name="label" translatable="yes">Genome Length Filter</property>
+        <property name="xalign">0</property>
+        <style><class name="title-2"/></style>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkLabel" id="page_description">
+        <property name="label" translatable="yes">Graphics / Comparative Genomics / Genome Length Filter</property>
+        <property name="xalign">0</property>
+        <property name="wrap">true</property>
+        <style><class name="dim-label"/></style>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkSeparator">
+        <property name="orientation">horizontal</property>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkBox" id="page_body">
+        <property name="orientation">vertical</property>
+        <property name="spacing">8</property>
+        <property name="vexpand">true</property>
+      </object>
+    </child>
+  </object>
+</interface>

@@ -1,0 +1,367 @@
+import re
+from pathlib import Path
+import gi
+
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
+
+
+def to_snake(name: str) -> str:
+    name = name.strip()
+    name = re.sub(r"[^\w\u4e00-\u9fff]+", "_", name, flags=re.UNICODE)
+    name = re.sub(r"_+", "_", name).strip("_").lower()
+    return name or "untitled"
+
+
+class PageLoader:
+    # 增加 app_window 参数
+    def __init__(self, pages_dir: Path, app_window: Gtk.Window = None):
+        self.pages_dir = pages_dir
+        self.app_window = app_window
+        self._cache: dict[tuple[str, ...], Gtk.Widget] = {}
+        self._closed_history: list[tuple[tuple[str, ...], str]] = []
+
+    def ui_path(self, menu_path: tuple[str, ...], title: str) -> Path:
+        dir_path = self.pages_dir.joinpath(*[to_snake(p) for p in menu_path])
+        return dir_path / f"{to_snake(title)}.ui"
+
+    def _make_text_selectable(self, widget):
+        if isinstance(widget, Gtk.Label):
+            widget.set_selectable(True)
+        elif isinstance(widget, Gtk.TextView):
+            if not widget.get_editable():
+                widget.set_can_focus(True)
+                widget.set_cursor_visible(False)
+
+        child = widget.get_first_child()
+        while child:
+            self._make_text_selectable(child)
+            child = child.get_next_sibling()
+
+    def _find_result_notebook(self, builder):
+        result_textview = builder.get_object("result_textview")
+        if result_textview is None:
+            return None
+        parent = result_textview.get_parent()
+        while parent is not None:
+            if isinstance(parent, Gtk.Notebook):
+                return parent
+            parent = parent.get_parent()
+        return None
+
+    def _wrap_page(self, page, result_notebook):
+        # Pages are tall, form-like tool panels. Put the whole page in a
+        # vertical scroller so the window itself does not grow to fit every
+        # input frame and result panel.
+        page.set_hexpand(True)
+        page.set_vexpand(True)
+        if result_notebook is not None:
+            # Let the output panel take the remaining height instead of using
+            # the old fixed height-request from the page XML. When the page is
+            # taller than the window, the outer scroller handles scrolling.
+            result_notebook.set_size_request(-1, -1)
+            result_notebook.set_vexpand(True)
+
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_hexpand(True)
+        scroller.set_vexpand(True)
+        scroller.set_child(page)
+        scroller._page_root = page
+        scroller._result_notebook = result_notebook
+        page._page_scroller = scroller
+        page._result_notebook = result_notebook
+        return scroller
+
+    def load(self, menu_path: tuple[str, ...], title: str) -> Gtk.Widget:
+        key = menu_path + (title,)
+        if key in self._cache:
+            return self._cache[key]
+
+        path = self.ui_path(menu_path, title)
+        if not path.exists():
+            page = Gtk.Label(label=f"Page not found:\n{path}")
+            print(f"[PageLoader] UI not found for '{title}': {path}", flush=True)
+            self._cache[key] = page
+            return page
+
+        print(f"[PageLoader] Loading '{title}' <- {path}", flush=True)
+        builder = Gtk.Builder()
+        try:
+            builder.add_from_file(str(path))
+        except Exception as e:
+            import traceback
+
+            print(f"[PageLoader Error] Failed to parse UI '{path}': {e}", flush=True)
+            traceback.print_exc()
+            page = Gtk.Label(label=f"Error loading UI:\n{path}\n\n{e}")
+            self._cache[key] = page
+            return page
+
+        page = builder.get_object("page_root")
+        if page is None:
+            raise RuntimeError(f"Page ui missing #page_root: {path}")
+
+        title_label = builder.get_object("page_title")
+        if title_label is not None:
+            title_label.set_label(title)
+        desc_label = builder.get_object("page_description")
+        if desc_label is not None:
+            desc_label.set_label(" / ".join(menu_path + (title,)))
+
+        # 全局文本可选
+        self._make_text_selectable(page)
+
+        # 挂载专属 Controller
+        try:
+            if title == "Fasta Extract (Recommended)":
+                from gntools.tools.fasta_extract_recommended import (
+                    FastaExtractRecommendedController,
+                )
+
+                page.controller = FastaExtractRecommendedController(builder, page)
+            elif title == "Blast Zone":
+                from gntools.tools.blast_zone import BlastZoneController
+
+                # 将主窗口传递给 BlastZoneController
+                page.controller = BlastZoneController(builder, page, self.app_window)
+            elif title == "Fasta Subseq (Basic)":
+                from gntools.tools.fasta_subseq import FastaSubseqController
+
+                page.controller = FastaSubseqController(
+                    builder, page, self.app_window
+                )
+            elif title == "Fasta Stats":
+                from gntools.tools.fasta_stats import FastaStatsController
+
+                page.controller = FastaStatsController(
+                    builder, page, self.app_window
+                )
+            elif title == "Sequence Manipulate (Rev&Comp)":
+                from gntools.tools.sequence_manipulate import (
+                    SequenceManipulateController,
+                )
+
+                page.controller = SequenceManipulateController(
+                    builder, page, self.app_window
+                )
+            elif title == "ID Simplify":
+                from gntools.tools.id_simplify import IDSimplifyController
+
+                page.controller = IDSimplifyController(
+                    builder, page, self.app_window
+                )
+            elif title == "ID Rename":
+                from gntools.tools.id_rename import IDRenameController
+
+                page.controller = IDRenameController(
+                    builder, page, self.app_window
+                )
+            elif title == "ID Prefix":
+                from gntools.tools.id_prefix import IDPrefixController
+
+                page.controller = IDPrefixController(
+                    builder, page, self.app_window
+                )
+            elif title == "Fasta to Table Convert":
+                from gntools.tools.fasta_to_table_convert import FastaToTableController
+
+                page.controller = FastaToTableController(
+                    builder, page, self.app_window
+                )
+            elif title == "Merge and Split":
+                from gntools.tools.merge_and_split import MergeSplitController
+
+                page.controller = MergeSplitController(
+                    builder, page, self.app_window
+                )
+            elif title == "Fasta Get Representative":
+                from gntools.tools.fasta_get_representative import (
+                    FastaGetRepresentativeController,
+                )
+
+                page.controller = FastaGetRepresentativeController(
+                    builder, page, self.app_window
+                )
+            elif title == "Sequence Pattern Locate":
+                from gntools.tools.sequence_pattern_locate import (
+                    SequencePatternLocateController,
+                )
+
+                page.controller = SequencePatternLocateController(
+                    builder, page, self.app_window
+                )
+            elif title == "SSRminer":
+                from gntools.tools.ssrminer import SSRMinerController
+
+                page.controller = SSRMinerController(
+                    builder, page, self.app_window
+                )
+            elif title == "Fasta Window Stat":
+                from gntools.tools.fasta_window_stat import FastaWindowStatController
+
+                page.controller = FastaWindowStatController(
+                    builder, page, self.app_window
+                )
+            elif title == "NCBI Sequence Download (Basic)":
+                from gntools.tools.ncbi_sequence_download_basic import (
+                    NcbiSequenceDownloadBasicController,
+                )
+
+                page.controller = NcbiSequenceDownloadBasicController(
+                    builder, page, self.app_window
+                )
+            elif title == "Bulk NCBI Sequence Download (Advanced)":
+                from gntools.tools.bulk_ncbi_sequence_download_advanced import (
+                    BulkNcbiSequenceDownloadAdvancedController,
+                )
+
+                page.controller = BulkNcbiSequenceDownloadAdvancedController(
+                    builder, page, self.app_window
+                )
+            elif title == "NCBI Smart Mixed-ID Fetch (Detect+Convert)":
+                from gntools.tools.ncbi_smart_mixed_id_fetch import (
+                    NcbiSmartMixedIdFetchController,
+                )
+
+                page.controller = NcbiSmartMixedIdFetchController(
+                    builder, page, self.app_window
+                )
+            elif title == "GenBank to Fasta":
+                from gntools.tools.genbank_to_fasta import GenBankToFastaController
+
+                page.controller = GenBankToFastaController(
+                    builder, page, self.app_window
+                )
+            elif title == "Complete/Partial ORF Predict (Single Mode)":
+                from gntools.tools.complete_partial_orf_predict_single_mode import (
+                    CompletePartialOrfPredictSingleModeController,
+                )
+
+                page.controller = CompletePartialOrfPredictSingleModeController(
+                    builder, page, self.app_window
+                )
+            elif title == "Complete ORF Predict (Batch Mode)":
+                from gntools.tools.complete_orf_predict_batch_mode import (
+                    CompleteOrfPredictBatchModeController,
+                )
+
+                page.controller = CompleteOrfPredictBatchModeController(
+                    builder, page, self.app_window
+                )
+            elif title == "Batch Translate CDS to Protein":
+                from gntools.tools.batch_translate_cds_to_protein import (
+                    BatchTranslateCdsToProteinController,
+                )
+
+                page.controller = BatchTranslateCdsToProteinController(
+                    builder, page, self.app_window
+                )
+            elif title == "Six Frame Translate":
+                from gntools.tools.six_frame_translate import SixFrameTranslateController
+
+                page.controller = SixFrameTranslateController(
+                    builder, page, self.app_window
+                )
+            elif title == "Primer Check (Simple e-PCR)":
+                from gntools.tools.primer_check import PrimerCheckController
+
+                page.controller = PrimerCheckController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Sequences Extract":
+                from gntools.tools.gxf_sequences_extract import (
+                    GxfSequencesExtractController,
+                )
+
+                page.controller = GxfSequencesExtractController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Genome Match Test":
+                from gntools.tools.gxf_genome_match_test import (
+                    GxfGenomeMatchTestController,
+                )
+
+                page.controller = GxfGenomeMatchTestController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Gene Position & Info. Extract":
+                from gntools.tools.gxf_gene_position_info_extract import (
+                    GxfGenePositionInfoExtractController,
+                )
+
+                page.controller = GxfGenePositionInfoExtractController(
+                    builder, page, self.app_window
+                )
+        except Exception as e:
+            import traceback
+
+            print(
+                f"[PageLoader Error] Failed to setup controller for '{title}': {e}",
+                flush=True,
+            )
+            traceback.print_exc()
+
+        result_notebook = self._find_result_notebook(builder)
+        self._wrap_page(page, result_notebook)
+
+        self._cache[key] = page
+        return page
+
+    def open_in_notebook(
+        self, notebook: Gtk.Notebook, menu_path: tuple[str, ...], title: str
+    ):
+        page = self.load(menu_path, title)
+        notebook_page = getattr(page, "_page_scroller", page)
+
+        n = notebook.get_n_pages()
+        for i in range(n):
+            if notebook.get_nth_page(i) is notebook_page:
+                notebook.set_current_page(i)
+                return
+
+        tab_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        tab_box.menu_path = menu_path
+        tab_box.title = title
+
+        tab_label = Gtk.Label(label=title)
+        tab_label.set_margin_start(4)
+        tab_box.append(tab_label)
+
+        close_btn = Gtk.Button.new_from_icon_name("window-close-symbolic")
+        close_btn.set_has_frame(False)
+        close_btn.set_valign(Gtk.Align.CENTER)
+        close_btn.set_tooltip_text("Close Tab")
+        close_btn.add_css_class("circular")
+
+        close_btn.connect(
+            "clicked", lambda b: self._remove_page(notebook, notebook_page, tab_box)
+        )
+        tab_box.append(close_btn)
+
+        page.set_visible(True)
+        tab_box.set_visible(True)
+
+        notebook.append_page(notebook_page, tab_box)
+        notebook.set_current_page(notebook.get_n_pages() - 1)
+
+    def _remove_page(self, notebook: Gtk.Notebook, page: Gtk.Widget, tab_box: Gtk.Box):
+        page_num = notebook.page_num(page)
+        if page_num != -1:
+            self._closed_history.append((tab_box.menu_path, tab_box.title))
+            if len(self._closed_history) > 20:
+                self._closed_history.pop(0)
+            notebook.remove_page(page_num)
+
+    def close_current(self, notebook: Gtk.Notebook):
+        current_idx = notebook.get_current_page()
+        if current_idx != -1:
+            page = notebook.get_nth_page(current_idx)
+            tab_box = notebook.get_tab_label(page)
+            self._remove_page(notebook, page, tab_box)
+
+    def restore_last(self, notebook: Gtk.Notebook):
+        if not self._closed_history:
+            return
+        menu_path, title = self._closed_history.pop()
+        self.open_in_notebook(notebook, menu_path, title)

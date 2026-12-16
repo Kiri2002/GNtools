@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="gntools">
+	<schema id="io.github.Kiri2002.GNtools" path="/io/github/Kiri2002/GNtools/">
+	</schema>
+</schemalist>

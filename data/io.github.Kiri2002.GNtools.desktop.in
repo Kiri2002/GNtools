@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=GNtools
+Comment=A comprehensive toolkit for biological data analysis
+Exec=gntools
+Icon=io.github.Kiri2002.GNtools
+Terminal=false
+Type=Application
+Categories=Science;Biology;
+Keywords=biology;bioinformatics;sequence;fasta;gff;blast;GTK;
+StartupNotify=true
+DBusActivatable=true

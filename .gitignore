@@ -1,0 +1,33 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+_build/
+.flatpak-builder/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# GTK / TBtools specific
+*.log
+*.raxml.*
+*_Tree_Workspace/
+test_out*.tsv
+db_groups.json
+
+# Local TBtools distribution used for reference/verification (not part of the app)
+tb_tools/

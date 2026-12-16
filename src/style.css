@@ -1,0 +1,48 @@
+/* Remove default button borders inside the sidebar */
+.navigation-sidebar > row {
+    border-radius: 6px;
+    margin: 1px 4px;
+    padding: 0px;
+}
+
+/* Ensure the sidebar items have a nice hover state */
+.navigation-sidebar > row:hover {
+    background-color: alpha(currentColor, 0.08);
+}
+
+/* Active/Selected state */
+.navigation-sidebar > row:selected {
+    background-color: alpha(currentColor, 0.15);
+}
+
+/* Make sure the label inside the row aligns properly */
+.navigation-sidebar > row label {
+    padding: 6px 8px;
+}
+
+/* Fix the top-level flat buttons to match rows */
+.navigation-sidebar-button {
+    border-radius: 6px;
+    margin: 1px 4px;
+}
+.navigation-sidebar-button:hover {
+    background-color: alpha(currentColor, 0.08);
+}
+
+/* Style the search results */
+.search-result-btn {
+    border-radius: 6px;
+    margin: 2px 4px;
+}
+.search-result-btn:hover {
+    background-color: alpha(currentColor, 0.08);
+}
+
+/* Expander styling to match GNOME */
+expander > title {
+    padding: 6px 8px;
+    border-radius: 6px;
+}
+expander > title:hover {
+    background-color: alpha(currentColor, 0.08);
+}

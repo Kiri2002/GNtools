@@ -1,0 +1,11 @@
+GNtools 0.1.0
+Development time: 2026.12.14
+Developer: Kiri <kiri@vern.cc>
+
+- GNOME Builder / Meson project layout with libadwaita window template,
+  GResource bundle, GSettings schema, D-Bus service, gettext scaffold and
+  Flatpak manifest.
+- GPL-3.0-or-later licensing.
+- Desktop entry, AppStream metadata and application icon.
+- Keyboard shortcuts dialog with development time and developer information.
+- Collapsible sidebar and Result/Log panel with scrollable page content.
