@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "GXF Fix":
+                from gntools.tools.gxf_fix import GxfFixController
+
+                page.controller = GxfFixController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 
