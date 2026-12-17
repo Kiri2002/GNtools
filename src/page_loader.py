@@ -479,6 +479,36 @@ class PageLoader:
                 page.controller = GenomeWalkingController(
                     builder, page, self.app_window
                 )
+            elif title == "Imitate NCBI-Web Plot":
+                from gntools.tools.blast_xml_plots import (
+                    ImitateWebPlotController,
+                )
+
+                page.controller = ImitateWebPlotController(
+                    builder, page, self.app_window
+                )
+            elif title == "Alignment View":
+                from gntools.tools.blast_xml_plots import (
+                    AlignmentViewController,
+                )
+
+                page.controller = AlignmentViewController(
+                    builder, page, self.app_window
+                )
+            elif title == "Dot-plot":
+                from gntools.tools.blast_xml_plots import DotPlotController
+
+                page.controller = DotPlotController(
+                    builder, page, self.app_window
+                )
+            elif title == "Pileup Graph":
+                from gntools.tools.blast_xml_plots import (
+                    PileupGraphController,
+                )
+
+                page.controller = PileupGraphController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
