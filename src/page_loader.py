@@ -389,6 +389,18 @@ class PageLoader:
                 page.controller = GxfCatController(
                     builder, page, self.app_window
                 )
+            elif title == "GXF Split":
+                from gntools.tools.gxf_split import GxfSplitController
+
+                page.controller = GxfSplitController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Patch":
+                from gntools.tools.gxf_patch import GxfPatchController
+
+                page.controller = GxfPatchController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 

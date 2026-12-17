@@ -98,6 +98,8 @@ The human user tests and commits every change. The agent implements, verifies, e
   - `GXF Fix` → `src/tools/gxf_fix.py`
   - `GXF Stat` → `src/tools/gxf_stat.py`
   - `GXF Cat` → `src/tools/gxf_cat.py`
+  - `GXF Split` → `src/tools/gxf_split.py`
+  - `GXF Patch` → `src/tools/gxf_patch.py`
 
 ### Implemented tools
 
@@ -147,6 +149,8 @@ The human user tests and commits every change. The agent implements, verifies, e
 - **GXF Fix** — complete port of `GXFFix.process()` + `GXFSort.sortByPretty`: sortGXF (comment stripping, start/end swap, stable position sort), circular/duplicated ID–Parent repair, repeated ID-prefix removal (threshold 0.85, six attr keys, toggleable), gene/mRNA usage check, RecallmRNAFeature, UTR/exon/gene completion, duplicated CDS/exon ID de-duplication, dangling-mRNA split (`<output>.dangling.gff3`), 5-arg `GffCdsPhaseProcessor` (main output plus always-created `_phase_corrected` / `_phase_problematic` extras), and pretty-sorted output, including Java `HashSet<String>` iteration order for root nodes. Input GTF becomes GFF3 after the first stage, like TBtools. Verified byte-for-byte against TBtools 2.570 across 23 runs/21 fixtures (mixed, nomrna, circular, prefix, GTF, minus-strand, multi-parent, large/biggene, FASTA stop, no-header, CRLF, leading-zero coords, invalid-length extras, dangling, alias cases). Only unsupported invalid inputs differ (clear `ValueError` instead of Java NPE). This is the foundation for GXF Cat/Stat/Split/Patch.
 - **GXF Stat** — runs `fix_gxf` to a temp file, then collects gene/mRNA/feature ranges: gene records (`gene` find) register genes; mRNA-like records (`mRNA|lnc_RNA|transcript\b` find) register mRNA ranges (duplicate IDs raise); exon/CDS/UTR records append ranges by Parent. Output is `# Chr  Num`, `# Gene Num`, `# mRNA Num`, the 14-column header and one row per mRNA; introns are `(exon.end+1, next_exon.start-1)` in file order. Byte-identical to TBtools `GXFstat`.
 - **GXF Cat** — fixes every input with `fix_gxf` (default repeated-prefix fix), applies cross-file duplicate ID/Parent renaming with `.dupflag.<n>` (per-file local-ID collection, seen set updated after each file), computes per-file chr spans and TBtools' conflict-range sweep/merge, then writes merged records (plus `##gff-version 3`) and per-conflict-region files `<prefix>.<chr>.<start>.<end>` containing the records with a `DupSource` attribute (source filename with `.GXFcat.*` stripped). Empty conflict files are still created, as in TBtools. Byte-identical merged/conflict output verified against `GXFcat`.
+- **GXF Split** — runs `fix_gxf`, keeps features in the TBtools whitelist (mRNA/antisense lncRNA/antisense RNA/ncRNA/pseudogenic_transcript/transcript/lncRNA/miRNA/miRNA_primary_transcript/PHAS21/PHAS24, plus anything containing `cds`/`exon` case-insensitively), drops records whose source contains `TBtools`, de-collapses multi-Parent records (attributes emitted in the original input's attribute order), sorts by (chr, start, −end), builds per-chromosome overlap groups and writes `<prefix>.split.<N>.gxf` with `##gff-version 3`. Files roll over when the cumulative gene count exceeds `genes // numOfFile` (TBtools integer division). Two quirks are reproduced: group sorting uses (chr, start, −end, feature), and TBtools' reader never writes the final record of the de-collapsed file (its gathering loop checks `hasNext()` before using the record already returned by `getNext()`). Byte-identical to `GXFsplit`.
+- **GXF Patch** — fixes both inputs, de-collapses them with a shared attribute order (ref then patch input order), merges and sorts records by (chr, start, −end), builds overlap groups and compares per-group record text: patch-only → `novel:<timestamp>`, ref-only → `<output>.region.deleted.gff3` with `delete:<timestamp>`, identical → passthrough, ref without `gsaman="patch:` → patched records with `patch:<timestamp>`, otherwise a conflict block in `<output>.region.conflict.patch.gff3` (marker line is glued to the first ref record, as TBtools writes it). A second pass moves success records whose ID appears twice, or whose Parent is such an ID, into `<output>.region.conflict.ID.gff3`. The last record of each de-collapsed file is dropped (same reader quirk). Outputs are byte-identical to `GXFPatch` after normalizing the `yyyyMMddHHmmss` timestamps.
 - **GXF Gene Position & Info. Extract** — GFF3/GTF input; target-feature regex default `cds` (case-insensitive full feature-name match); optional gene-position output and optional chr-length-info output. Output gene-position rows follow TBtools `GXFToGenePosFile`: one row per mRNA/transcript feature with `chr, ID, start, end, strand`, then attribute keys discovered across all mRNA/transcript records as `key, value` pairs; multi-values join with `;;;`; missing attributes become `<ID>-NA`. GTF `gene_id`/`transcript_id` undergo TBtools' `gtf2gff` conversion (Parent/ID) and preserve the resulting attribute order. The chromosome-length file lists `chr<TAB>max feature endpoint` across all annotation records (not genome FASTA lengths). Target-feature Parent groups not represented by an mRNA/transcript ID produce TBtools' fallback rows `chr<TAB>Parent<TAB>max end<TAB>min start` and the message `Fixed CDS to Parent Info. Automately.` Verified byte-for-byte against TBtools 2.570 for GFF3, GTF, and fallback-only fixtures. Output files are optional; the Result tab previews both tables; a directory derives `<dir>/<input_stem>.genePos.txt` and `<dir>/<input_stem>.chrLenInfo.txt`.
 
 ### Shared helpers and fixes
@@ -381,6 +385,7 @@ GNtools/
         ├── gxf_io.py
         ├── gxf_mrna_feature_re_calc.py
         ├── gxf_page_base.py
+        ├── gxf_patch.py
         ├── gxf_phase_check.py
         ├── gxf_quick_diagnosis.py
         ├── gxf_re_build_from_sequences.py
@@ -390,6 +395,7 @@ GNtools/
         ├── gxf_representative_id.py
         ├── gxf_select.py
         ├── gxf_sequences_extract.py
+        ├── gxf_split.py
         └── gxf_stat.py
 ```
 
