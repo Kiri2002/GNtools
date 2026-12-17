@@ -357,6 +357,14 @@ class PageLoader:
                 page.controller = GxfGeneDensityController(
                     builder, page, self.app_window
                 )
+            elif title == "GXF Quick Diagnosis":
+                from gntools.tools.gxf_quick_diagnosis import (
+                    GxfQuickDiagnosisController,
+                )
+
+                page.controller = GxfQuickDiagnosisController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 
