@@ -465,6 +465,22 @@ class PageLoader:
                 page.controller = BlastXmlToTableController(
                     builder, page, self.app_window
                 )
+            elif title == "Quick Protein Anno":
+                from gntools.tools.blast_anno import (
+                    QuickProteinAnnoController,
+                )
+
+                page.controller = QuickProteinAnnoController(
+                    builder, page, self.app_window
+                )
+            elif title == "Quick Gene Family Identification":
+                from gntools.tools.blast_anno import (
+                    QuickGeneFamilyIdentificationController,
+                )
+
+                page.controller = QuickGeneFamilyIdentificationController(
+                    builder, page, self.app_window
+                )
             elif title == "Several Sequences to FastQ":
                 from gntools.tools.blast_extra import (
                     SeveralSequencesToFastqController,
