@@ -20,7 +20,7 @@
 
     <child>
       <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">GO & KEGG / KEGG / KEGG Pathway Map Illustrate</property>
+        <property name="label" translatable="yes">GO &amp; KEGG / KEGG / KEGG Pathway Map Illustrate</property>
         <property name="xalign">0</property>
         <property name="wrap">true</property>
         <style><class name="dim-label"/></style>

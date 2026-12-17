@@ -184,6 +184,7 @@
         </child>
         <child>
           <object class="GtkProgressBar" id="progress_bar">
+            <property name="valign">center</property>
             <property name="hexpand">true</property>
             <property name="show-text">false</property>
           </object>

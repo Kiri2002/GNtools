@@ -20,7 +20,7 @@
 
     <child>
       <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">GO & KEGG / Common Tools / eggNOG-mapper (local)</property>
+        <property name="label" translatable="yes">GO &amp; KEGG / Common Tools / eggNOG-mapper (local)</property>
         <property name="xalign">0</property>
         <property name="wrap">true</property>
         <style><class name="dim-label"/></style>
