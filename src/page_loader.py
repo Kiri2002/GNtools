@@ -569,6 +569,14 @@ class PageLoader:
                 page.controller = EggnogHelperController(
                     builder, page, self.app_window
                 )
+            elif title == "KEGG Enrichment Analyse":
+                from gntools.tools.kegg_enrichment import (
+                    KeggEnrichmentController,
+                )
+
+                page.controller = KeggEnrichmentController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
