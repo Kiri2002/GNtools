@@ -1559,3 +1559,136 @@ class ReciprocalBlastController(GxfPageController):
             ),
             done,
         )
+
+
+class BlastTwoSequenceSetsController(GxfPageController):
+    tool_label = "BlastTwoSeqSets"
+
+    def setup(self):
+        self.query_view = self.builder.get_object("query_set_textview")
+        self.subject_view = self.builder.get_object("subject_set_textview")
+        self.output_entry = self.builder.get_object("output_blast_entry")
+        self.output_btn = self.builder.get_object("output_blast_btn")
+        self.blast_combo = self.builder.get_object("blast_type_combo")
+        self.threads_spin = self.builder.get_object("threads_spin")
+        self.evalue_entry = self.builder.get_object("evalue_entry")
+        self.hits_entry = self.builder.get_object("num_hits_entry")
+        self.alignments_entry = self.builder.get_object("num_alignments_entry")
+        self.outfmt_combo = self.builder.get_object("outfmt_combo")
+        self.makedb_entry = self.builder.get_object("makedb_opts_entry")
+        self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
+
+        bind_file_chooser(
+            self.output_btn, self.output_entry, self.window,
+            mode="save", title="Save BLAST Result",
+        )
+        target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        target.connect("drop", self._on_output_drop)
+        self.output_entry.add_controller(target)
+        self.run_btn.connect("clicked", self._on_run_clicked)
+
+    def _on_output_drop(self, target, value, x, y):
+        try:
+            files = value.get_files()
+        except Exception:
+            return False
+        if not files:
+            return False
+        path = files[0].get_path()
+        if not path:
+            return False
+        self.output_entry.set_text(path)
+        return True
+
+    @staticmethod
+    def _view_text(view):
+        buffer = view.get_buffer()
+        return buffer.get_text(
+            buffer.get_start_iter(), buffer.get_end_iter(), True
+        )
+
+    def _on_run_clicked(self, btn):
+        query_text = self._view_text(self.query_view).lstrip()
+        subject_text = self._view_text(self.subject_view).lstrip()
+        if not query_text.strip():
+            self._append_log(
+                f"[{self.tool_label}] Error: the query sequence set is empty."
+            )
+            return
+        if not subject_text.strip():
+            self._append_log(
+                f"[{self.tool_label}] Error: the subject sequence set is empty."
+            )
+            return
+        blast_type = self.blast_combo.get_active_id() or "blastn"
+        out_fmt = _OUTFMT_MAP.get(
+            self.outfmt_combo.get_active_id() or "XML (outfmt 5)", "5"
+        )
+        out_path = self.output_entry.get_text().strip()
+        if not out_path or os.path.isdir(out_path):
+            handle, out_path = tempfile.mkstemp(
+                prefix="gntools_blast_", suffix=_output_extension(out_fmt)
+            )
+            os.close(handle)
+        work_dir = tempfile.mkdtemp(prefix="gntools_blast_sets_")
+        query_path = os.path.join(work_dir, "query.fa")
+        subject_path = os.path.join(work_dir, "subject.fa")
+        with open(query_path, "w", encoding="utf-8") as writer:
+            writer.write(
+                query_text if query_text.startswith(">")
+                else ">Query\n" + query_text
+            )
+            if not query_text.endswith("\n"):
+                writer.write("\n")
+        with open(subject_path, "w", encoding="utf-8") as writer:
+            writer.write(
+                subject_text if subject_text.startswith(">")
+                else ">Subject\n" + subject_text
+            )
+            if not subject_text.endswith("\n"):
+                writer.write("\n")
+
+        threads = int(self.threads_spin.get_value())
+        self._append_log(
+            f"[{self.tool_label}] Starting: {blast_type} sequence sets -> "
+            f"{out_path}"
+        )
+
+        def work():
+            try:
+                return blast_two_sets(
+                    query_path, subject_path, out_path,
+                    blast_type=blast_type, threads=threads,
+                    evalue=self.evalue_entry.get_text().strip() or "10",
+                    num_hits=self.hits_entry.get_text().strip(),
+                    num_alignments=self.alignments_entry.get_text().strip(),
+                    makeblastdb_opts=self.makedb_entry.get_text().strip(),
+                    blast_opts=self.blast_opts_entry.get_text().strip(),
+                    out_fmt=out_fmt, log=self._append_log,
+                )
+            finally:
+                shutil.rmtree(work_dir, ignore_errors=True)
+
+        def done(stats, error):
+            if error is not None:
+                self._append_log(f"[{self.tool_label}] Error: {error}")
+                self._set_result(f"# BLAST\n\nError:\n{error}\n")
+                return
+            self._append_log(
+                f"[{self.tool_label}] {stats['status']}: "
+                f"{stats['queries']} query sequence(s), "
+                f"{stats['hits']} hit(s), exit {stats['blast_exit_code']}."
+            )
+            self._append_log(f"[{self.tool_label}] Output: {stats['out_path']}")
+            self._set_result(
+                "# BLAST (Two Sequence Sets)\n"
+                f"Status: {stats['status']}\n"
+                f"Program: {stats['blast_type']}\n"
+                f"Output format: {stats['out_fmt']}\n"
+                f"Output: {stats['out_path']}\n"
+                f"Query sequences: {stats['queries']}\n"
+                f"Hits: {stats['hits']}\n"
+                f"BLAST exit code: {stats['blast_exit_code']}\n"
+            )
+
+        self.run_in_background(work, done)

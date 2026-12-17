@@ -425,6 +425,14 @@ class PageLoader:
                 page.controller = BlastTwoSequenceFilesController(
                     builder, page, self.app_window
                 )
+            elif title == "Two Sequence Sets":
+                from gntools.tools.blast_wrappers import (
+                    BlastTwoSequenceSetsController,
+                )
+
+                page.controller = BlastTwoSequenceSetsController(
+                    builder, page, self.app_window
+                )
             elif title == "Several Sequences to a Big File [Commonly Used]":
                 from gntools.tools.blast_wrappers import (
                     BlastSeveralSeq2BigFileController,
@@ -439,6 +447,22 @@ class PageLoader:
                 )
 
                 page.controller = ReciprocalBlastController(
+                    builder, page, self.app_window
+                )
+            elif title == "Several Sequences to FastQ":
+                from gntools.tools.blast_extra import (
+                    SeveralSequencesToFastqController,
+                )
+
+                page.controller = SeveralSequencesToFastqController(
+                    builder, page, self.app_window
+                )
+            elif title == "Regions Between Two Genomes":
+                from gntools.tools.blast_extra import (
+                    RegionsBetweenTwoGenomesController,
+                )
+
+                page.controller = RegionsBetweenTwoGenomesController(
                     builder, page, self.app_window
                 )
         except Exception as e:
