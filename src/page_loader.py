@@ -527,6 +527,12 @@ class PageLoader:
                 page.controller = GoTermParseController(
                     builder, page, self.app_window
                 )
+            elif title == "GO Level Count":
+                from gntools.tools.go_level_count import GoLevelCountController
+
+                page.controller = GoLevelCountController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
