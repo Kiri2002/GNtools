@@ -471,6 +471,14 @@ class PageLoader:
                 page.controller = RemoteBlastController(
                     builder, page, self.app_window
                 )
+            elif title == "e-Genome Walking or e-Race":
+                from gntools.tools.genome_walking import (
+                    GenomeWalkingController,
+                )
+
+                page.controller = GenomeWalkingController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
