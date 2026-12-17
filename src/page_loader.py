@@ -401,6 +401,14 @@ class PageLoader:
                 page.controller = GxfPatchController(
                     builder, page, self.app_window
                 )
+            elif title == "GXF Struct. Anno. Compare":
+                from gntools.tools.gxf_struct_compare import (
+                    GxfStructCompareController,
+                )
+
+                page.controller = GxfStructCompareController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 

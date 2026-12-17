@@ -100,6 +100,7 @@ The human user tests and commits every change. The agent implements, verifies, e
   - `GXF Cat` → `src/tools/gxf_cat.py`
   - `GXF Split` → `src/tools/gxf_split.py`
   - `GXF Patch` → `src/tools/gxf_patch.py`
+  - `GXF Struct. Anno. Compare` → `src/tools/gxf_struct_compare.py`
 
 ### Implemented tools
 
@@ -151,6 +152,7 @@ The human user tests and commits every change. The agent implements, verifies, e
 - **GXF Cat** — fixes every input with `fix_gxf` (default repeated-prefix fix), applies cross-file duplicate ID/Parent renaming with `.dupflag.<n>` (per-file local-ID collection, seen set updated after each file), computes per-file chr spans and TBtools' conflict-range sweep/merge, then writes merged records (plus `##gff-version 3`) and per-conflict-region files `<prefix>.<chr>.<start>.<end>` containing the records with a `DupSource` attribute (source filename with `.GXFcat.*` stripped). Empty conflict files are still created, as in TBtools. Byte-identical merged/conflict output verified against `GXFcat`.
 - **GXF Split** — runs `fix_gxf`, keeps features in the TBtools whitelist (mRNA/antisense lncRNA/antisense RNA/ncRNA/pseudogenic_transcript/transcript/lncRNA/miRNA/miRNA_primary_transcript/PHAS21/PHAS24, plus anything containing `cds`/`exon` case-insensitively), drops records whose source contains `TBtools`, de-collapses multi-Parent records (attributes emitted in the original input's attribute order), sorts by (chr, start, −end), builds per-chromosome overlap groups and writes `<prefix>.split.<N>.gxf` with `##gff-version 3`. Files roll over when the cumulative gene count exceeds `genes // numOfFile` (TBtools integer division). Two quirks are reproduced: group sorting uses (chr, start, −end, feature), and TBtools' reader never writes the final record of the de-collapsed file (its gathering loop checks `hasNext()` before using the record already returned by `getNext()`). Byte-identical to `GXFsplit`.
 - **GXF Patch** — fixes both inputs, de-collapses them with a shared attribute order (ref then patch input order), merges and sorts records by (chr, start, −end), builds overlap groups and compares per-group record text: patch-only → `novel:<timestamp>`, ref-only → `<output>.region.deleted.gff3` with `delete:<timestamp>`, identical → passthrough, ref without `gsaman="patch:` → patched records with `patch:<timestamp>`, otherwise a conflict block in `<output>.region.conflict.patch.gff3` (marker line is glued to the first ref record, as TBtools writes it). A second pass moves success records whose ID appears twice, or whose Parent is such an ID, into `<output>.region.conflict.ID.gff3`. The last record of each de-collapsed file is dropped (same reader quirk). Outputs are byte-identical to `GXFPatch` after normalizing the `yyyyMMddHHmmss` timestamps.
+- **GXF Struct. Anno. Compare** — ports the plot-free part of `StructAnnoCompareService.run()`: standalone GFF3 parsing with ID/Parent prefix normalization, gene/mRNA model building, missing UTR/exon derivation (both strands), gene-boundary recomputation, all interval/overlap metrics, candidate pairing for reciprocal/containment/hybrid modes with containment-bridge pruning, locus resolution (syntenic/split/merge/complex/novel/deleted/unresolved), representative-transcript selection, syntenic subtype classification, change-log rows, summary map, annotation-changes BED and the three curation CSVs. Java `Double.toString`/`String.format` parity is emulated. Outputs are byte-identical to TBtools with `generateVisualization=false` across 117 runs/702 files. The GTK page exposes before/after GFF3, output directory, run name, reciprocal overlap, boundary tolerance, CDS/UTR thresholds, gene scope and overlap mode. Figures (jigplot) are intentionally not generated.
 - **GXF Gene Position & Info. Extract** — GFF3/GTF input; target-feature regex default `cds` (case-insensitive full feature-name match); optional gene-position output and optional chr-length-info output. Output gene-position rows follow TBtools `GXFToGenePosFile`: one row per mRNA/transcript feature with `chr, ID, start, end, strand`, then attribute keys discovered across all mRNA/transcript records as `key, value` pairs; multi-values join with `;;;`; missing attributes become `<ID>-NA`. GTF `gene_id`/`transcript_id` undergo TBtools' `gtf2gff` conversion (Parent/ID) and preserve the resulting attribute order. The chromosome-length file lists `chr<TAB>max feature endpoint` across all annotation records (not genome FASTA lengths). Target-feature Parent groups not represented by an mRNA/transcript ID produce TBtools' fallback rows `chr<TAB>Parent<TAB>max end<TAB>min start` and the message `Fixed CDS to Parent Info. Automately.` Verified byte-for-byte against TBtools 2.570 for GFF3, GTF, and fallback-only fixtures. Output files are optional; the Result tab previews both tables; a directory derives `<dir>/<input_stem>.genePos.txt` and `<dir>/<input_stem>.chrLenInfo.txt`.
 
 ### Shared helpers and fixes
@@ -180,6 +182,7 @@ The human user tests and commits every change. The agent implements, verifies, e
 ### Known remaining work / limitations
 
 - Most other menu entries (GFF/GTF tools, GO/KEGG, Graphics, etc.) are placeholder `.ui` pages without controllers.
+- **Gene Family Gene Structure Error Detect** is blocked: its scoring core `com.example.cli.GeneAnnotationScorer` is not present in the supplied decompiled sources (it ships inside `TBtools_JRE1.6.jar` under `com/example/cli/`). The user will provide decompiled sources for that package; until then the page stays a placeholder. `diamond` is installed, so the rest of the pipeline is ready to port.
 - The `Preferences` app-menu action is still a placeholder (prints to stdout); only About, Keyboard Shortcuts and the tool pages are implemented.
 - `src/tools/tree_visualizer.py`: the scale bar and “Expected substitutions per site” text are currently commented out; the rest of the visualization (bootstrap color legend, title, layout) is implemented. The button is integrated and tested.
 - The configuration directory is still `~/.config/tbtools`; `config.raxml_threads` exists in the config defaults but the tree pipeline currently uses fixed thread values.
@@ -396,7 +399,8 @@ GNtools/
         ├── gxf_select.py
         ├── gxf_sequences_extract.py
         ├── gxf_split.py
-        └── gxf_stat.py
+        ├── gxf_stat.py
+        └── gxf_struct_compare.py
 ```
 
 ## Immediate next step
