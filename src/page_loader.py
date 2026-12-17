@@ -409,6 +409,14 @@ class PageLoader:
                 page.controller = GxfStructCompareController(
                     builder, page, self.app_window
                 )
+            elif title == "Gene Family Gene Structure Error Detect":
+                from gntools.tools.gene_family_structure import (
+                    GeneFamilyStructureController,
+                )
+
+                page.controller = GeneFamilyStructureController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 
