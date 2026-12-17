@@ -561,6 +561,14 @@ class PageLoader:
                 page.controller = EnrichmentBarPlotController(
                     builder, page, self.app_window
                 )
+            elif title == "eggNOG-mapper Helper":
+                from gntools.tools.eggnog_helper import (
+                    EggnogHelperController,
+                )
+
+                page.controller = EggnogHelperController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
