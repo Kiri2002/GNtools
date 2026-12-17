@@ -11,33 +11,339 @@
     <property name="margin-end">16</property>
 
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">GXF Re-build from Sequences</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">Sequence Toolkit / GFF3/GTF Manipulate / GXF Re-build from Sequences</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child>
+          <object class="GtkLabel" id="page_title">
+            <property name="label">GXF Re-build from Sequences</property>
+            <property name="xalign">0</property>
+            <property name="selectable">true</property>
+            <style><class name="title-2"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="page_description">
+            <property name="label">Sequence Toolkit / GFF3/GTF Manipulate / GXF Re-build from Sequences</property>
+            <property name="xalign">0</property>
+            <property name="selectable">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel">
+            <property name="label">Important Notice: it is impossible to re-build most exact gene structures, no matter what tool is used. This tool only guarantees a rough gene structure for almost all genes. It is recommended that no more than 10000 genes are reconstructed, or it may take a long time in some cases. Please check the output manually.</property>
+            <property name="xalign">0</property>
+            <property name="wrap">true</property>
+            <property name="selectable">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set Input mRNA Sequence File in Fasta Format</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="mrna_entry">
+                    <property name="placeholder-text">Drag and drop the mRNA FASTA file here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="mrna_browse_btn">
+                    <property name="label">...</property>
+                    <property name="tooltip-text">Select the input mRNA FASTA file</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set Input DNA Sequences File in Fasta Format</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="dna_entry">
+                    <property name="placeholder-text">Drag and drop the genome DNA FASTA file here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="dna_browse_btn">
+                    <property name="label">...</property>
+                    <property name="tooltip-text">Select the input genome DNA FASTA file</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set Output .gff3 File</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="output_gff3_entry">
+                    <property name="placeholder-text">Drag and drop an output file or directory here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="output_gff3_btn">
+                    <property name="label">...</property>
+                    <property name="tooltip-text">Select the output .gff3 file</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;mRNA_stem&gt;.rebuilt.gff3. Without an output the reconstructed GFF3 is shown in the Result tab.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set Output Not Good ID File</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="output_nogood_entry">
+                    <property name="placeholder-text">Drag and drop an output file or directory here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="output_nogood_btn">
+                    <property name="label">...</property>
+                    <property name="tooltip-text">Select the output not-good ID file</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;mRNA_stem&gt;.noGoodIDs.txt. Without an output the IDs are shown in the Result tab.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Other Options</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Search Range:</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="search_range_entry">
+                <property name="text">20000</property>
+                <property name="width-request">90</property>
+                <property name="tooltip-text">Maximum genomic distance (bp) used when extending or joining BLAST hits</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Max Pre Hits:</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="max_pre_hits_entry">
+                <property name="text">500</property>
+                <property name="width-request">80</property>
+                <property name="tooltip-text">Maximum number of preliminary BLAST hits reported per mRNA</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child>
+          <object class="GtkButton" id="run_button">
+            <property name="label">Run</property>
+            <style><class name="suggested-action"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkProgressBar" id="progress_bar">
+            <property name="hexpand">true</property>
+            <property name="show-text">false</property>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkNotebook">
+        <property name="scrollable">true</property>
         <property name="vexpand">true</property>
+        <property name="height-request">150</property>
+
+        <child>
+          <object class="GtkNotebookPage">
+            <property name="tab">
+              <object class="GtkLabel">
+                <property name="label">Result</property>
+              </object>
+            </property>
+            <property name="child">
+              <object class="GtkScrolledWindow">
+                <property name="hscrollbar-policy">never</property>
+                <property name="vscrollbar-policy">automatic</property>
+                <child>
+                  <object class="GtkTextView" id="result_textview">
+                    <property name="editable">false</property>
+                    <property name="monospace">true</property>
+                    <property name="top-margin">6</property>
+                    <property name="bottom-margin">6</property>
+                    <property name="left-margin">6</property>
+                    <property name="right-margin">6</property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
+
+        <child>
+          <object class="GtkNotebookPage">
+            <property name="tab">
+              <object class="GtkLabel">
+                <property name="label">Log</property>
+              </object>
+            </property>
+            <property name="child">
+              <object class="GtkScrolledWindow">
+                <property name="hscrollbar-policy">never</property>
+                <property name="vscrollbar-policy">automatic</property>
+                <child>
+                  <object class="GtkTextView" id="log_textview">
+                    <property name="editable">false</property>
+                    <property name="monospace">true</property>
+                    <property name="top-margin">6</property>
+                    <property name="bottom-margin">6</property>
+                    <property name="left-margin">6</property>
+                    <property name="right-margin">6</property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
       </object>
     </child>
   </object>

@@ -293,6 +293,14 @@ class PageLoader:
                 page.controller = GxfGenePositionInfoExtractController(
                     builder, page, self.app_window
                 )
+            elif title == "GXF Re-build from Sequences":
+                from gntools.tools.gxf_re_build_from_sequences import (
+                    GxfReBuildFromSequencesController,
+                )
+
+                page.controller = GxfReBuildFromSequencesController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 

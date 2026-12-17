@@ -84,6 +84,7 @@ The human user tests and commits every change. The agent implements, verifies, e
   - `GXF Sequences Extract` → `src/tools/gxf_sequences_extract.py`
   - `GXF Genome Match Test` → `src/tools/gxf_genome_match_test.py`
   - `GXF Gene Position & Info. Extract` → `src/tools/gxf_gene_position_info_extract.py`
+  - `GXF Re-build from Sequences` → `src/tools/gxf_re_build_from_sequences.py`
 
 ### Implemented tools
 
@@ -119,6 +120,7 @@ The human user tests and commits every change. The agent implements, verifies, e
 - **Primer Check (Simple e-PCR)** — primer text area (two lines per pair: `primer_ID<TAB>sequence`, first forward then reverse; FASTA primer records also accepted), subject FASTA file, and `Max Mismatch in Each Primer` (default 0). Searches the subject's given orientation only: forward primer directly and reverse primer via reverse complement; mismatches are Hamming (substitutions, no indels). Reports all non-overlapping forward/reverse combinations with the forward site upstream, using TBtools-style rows with 0-based end-exclusive coordinates: `primer_F  subject  +  start--left_seq-->>>>>>>--interior-->>>>>>>--right_seq--end`, a reverse-template companion line with `<<<<<<<`, and an `=` separator. No output file; Result/Log; no hits gives `Sorry, no result found for all primers.`
 - **GXF Sequences Extract** — GFF3/GTF annotation + genome FASTA. Initialize parses the annotation and populates feature tags and per-tag attribute names; Feature Tag selection updates Feature ID choices. Feature ID groups by the first attribute value, additionally separated by chromosome; records lacking the attribute are skipped. Features are sorted by start; minus-strand groups are reverse-complemented. Supports Max/Min Feature Count and Up/Down Stream Bases filters, lowercase flanks with uppercase N padding at chromosome ends, Retain Only UpStream/DownStream Bases, and Retain Attributes in Header. Output headers/sequence semantics were verified against TBtools (including the double-tab metadata header, `Feature_InteveralLen_Arr`, `Location`, lowercase flanks and N padding). Output path optional; a directory derives `<dir>/<input_stem>_<feature_tag>.fasta`. Run is disabled until Initialize. Implemented with a native GFF3/GTF parser rather than gffread because the page needs arbitrary feature tags/group IDs, group counts and flank/header options that gffread's `-w`/`-x` CLI cannot express.
 - **GXF Genome Match Test** — GFF3/GTF + genome FASTA, each with File Input/Paste Input tabs; inputs are auto-detected so either field can hold either type (the TBtools fields are first GXF, second genome). Verdict exactly follows TBtools `biocjava.bioDoer.GXFUtils.GxfGenomeMatch`: all GXF sequence IDs (column 1) must be present in the genome IDs (FASTA first header token), and the intersection must be non-empty. Output uses TBtools' `Congratulation!`/`Sorry.` messages and prints `Intersection Size`, `Difference (GXF - Fasta) Size` and `Difference (Fasta - GXF) Size`. Informational-only diagnostics add chr-prefix/case/leading-zero-normalized matches and coordinate out-of-range details; they do not alter the TBtools verdict. No output file; Result/Log.
+- **GXF Re-build from Sequences** — mRNA FASTA + genome DNA FASTA; runs `makeblastdb` and `blastn -ungapped -dust no` (`-evalue 10`, `-max_target_seqs` from Max Pre Hits) and reproduces TBtools' `BatchGffReconstructor`: only the first hit is used, HSP strands are voted on to pick the gene strand, hits farther than Search Range are dropped, records are sorted by query start and chained with TBtools' inclusion, overlap-by-e-value and gap-fill rules, and missing 5'/3' ends are extended by locating the flanking query sequence in the genome. Output is GFF3 `chr<TAB>TBtools<TAB>exon<TAB>start<TAB>end<TAB>.<TAB>strand<TAB>.<TAB>ID=exon<n>;Parent=<mRNA_ID>;Info=<qstart>,<qend>` plus a not-good ID file. Verified byte-for-byte against TBtools 2.570 (default and Search Range 500 / Max Pre Hits 5 runs, multi-exon plus/minus genes, single-exon genes, insertions, long introns and unmatched 3' tails). Search Range default 20000, Max Pre Hits default 500; output files are optional and a directory derives `<dir>/<mRNA_stem>.rebuilt.gff3` / `<dir>/<mRNA_stem>.noGoodIDs.txt`; blank outputs are shown in the Result tab. TBtools' quirk of always listing plus-strand genes with an extended 5' end as 'not good' is reproduced deliberately.
 - **GXF Gene Position & Info. Extract** — GFF3/GTF input; target-feature regex default `cds` (case-insensitive full feature-name match); optional gene-position output and optional chr-length-info output. Output gene-position rows follow TBtools `GXFToGenePosFile`: one row per mRNA/transcript feature with `chr, ID, start, end, strand`, then attribute keys discovered across all mRNA/transcript records as `key, value` pairs; multi-values join with `;;;`; missing attributes become `<ID>-NA`. GTF `gene_id`/`transcript_id` undergo TBtools' `gtf2gff` conversion (Parent/ID) and preserve the resulting attribute order. The chromosome-length file lists `chr<TAB>max feature endpoint` across all annotation records (not genome FASTA lengths). Target-feature Parent groups not represented by an mRNA/transcript ID produce TBtools' fallback rows `chr<TAB>Parent<TAB>max end<TAB>min start` and the message `Fixed CDS to Parent Info. Automately.` Verified byte-for-byte against TBtools 2.570 for GFF3, GTF, and fallback-only fixtures. Output files are optional; the Result tab previews both tables; a directory derives `<dir>/<input_stem>.genePos.txt` and `<dir>/<input_stem>.chrLenInfo.txt`.
 
 ### Shared helpers and fixes
@@ -130,6 +132,7 @@ The human user tests and commits every change. The agent implements, verifies, e
 - `src/tools/primer_check.py` — primer pair parsing (tab/whitespace line pairs or FASTA records), reverse/complement helpers, mismatch-aware site search (pigeonhole chunk filter + Hamming verification), amplicon search and TBtools-style formatting.
 - `src/tools/gxf_sequences_extract.py` — GFF3/GTF attribute parsers (GFF3 comma lists and GTF quoted values), feature/attribute discovery, chromosome-aware grouping, feature-count filtering, flank/N-padding extraction, case-preserving reverse complement, TBtools-compatible headers and FASTA output.
 - `src/tools/gxf_gene_position_info_extract.py` — two-pass TBtools-compatible gene-position/info extractor: GTF-to-GFF attribute conversion, mRNA/transcript attribute collection, chromosome feature-endpoint calculation, target-feature Parent aggregation/fallback, and preview-capped output handling. Reuses `detect_gxf_file_type`/`iter_gxf_records` from the GXF Sequences Extract module.
+- `src/tools/gxf_re_build_from_sequences.py` — TBtools-compatible `BatchGffReconstructor` port: light FASTA index (1-based inclusive subsequences with reverse-complement fallback), `makeblastdb`/`blastn` execution and NCBI XML parsing, the hit-filter/chaining/extension algorithm, GFF3 writer and the GTK controller.
 - `src/app_info.py` — shared application ID/name/version, development date, developer name/email, project URL and license ID used by About and packaging metadata.
 - `src/config.py` — `ncbi_email`, `ncbi_api_key` and `smart_max_records` defaults; NCBI options are shared by all NCBI fetch pages.
 - Shared FASTA reading also exists in `src/tools/fasta_subseq.py` and `src/tools/fasta_stats.py` (`iter_fasta_records`).
@@ -151,12 +154,23 @@ The human user tests and commits every change. The agent implements, verifies, e
 
 ## Local TBtools reference (v2.570)
 
-Use the local TBtools distribution kept in the original source checkout
-(`~/Develop/gntools/tb_tools/`) to inspect reference behavior when implementing
-GFF/GTF pages. It is not part of this target project and must not be committed
-here.
+Use the local TBtools distribution kept in this checkout under `tb_tools/`
+(gitignored) to inspect reference behavior when implementing GFF/GTF pages. It
+is not part of this target project and must not be committed.
 
-- Full jar: `/home/kiri/Develop/gntools/tb_tools/TBtools_win64_portable.2.570/TBtools_JRE1.6.jar`
+**Do not reverse-engineer TBtools again.** The human already produced readable
+decompiled sources at `/home/kiri/Develop/TBtools-reverse/`:
+
+- `decompiled/app/` — CFR Java sources, e.g.
+  `biocjava/bioDoer/BLAST/GeneStructureReConstruct/BatchGffReconstructor.java`
+  for GXF Re-build from Sequences and
+  `biocjava/GUIexcutors/Gff3GUI/GffReconstructorGUIPanel.java` for its panel.
+- `decompiled/resources/` — extracted `biocjava/i18n/*.properties` labels.
+- `docs/` — reverse-engineering notes and tool catalog.
+
+Read those sources directly instead of running `javap`/CFR on the jar.
+
+- Full jar: `tb_tools/TBtools_win64_portable.2.570/TBtools_JRE1.6.jar`
 - Version: **2.570** (the jar manifest main class is `biocjava.BioCJava`)
 - Do not copy the reference distribution into this repository.
 - The archive's bundled `jre/` and `win64/` are Windows files. On Arch Linux use system Java (tested with OpenJDK 17.0.21.1); the extracted `jre/legal` directories needed `chmod -R u+rwX` after extraction.
@@ -166,7 +180,7 @@ here.
 From a normal terminal:
 
 ```bash
-cd ~/Develop/gntools/tb_tools/TBtools_win64_portable.2.570
+cd tb_tools/TBtools_win64_portable.2.570
 java -jar TBtools_JRE1.6.jar
 ```
 
@@ -183,14 +197,31 @@ Use the user's terminal if the GUI should remain open after the agent command fi
 For headless checks, invoke a TBtools class through the same jar:
 
 ```bash
-cd ~/Develop/gntools/tb_tools/TBtools_win64_portable.2.570
+cd tb_tools/TBtools_win64_portable.2.570
 java -cp TBtools_JRE1.6.jar biocjava.bioDoer.GXFUtils.GxfGenomeMatch \
   --inGXF annotation.gff3 --inGenome genome.fa
 ```
 
 This prints `Intersection Size`, `Difference (GXF - Fasta) Size`, `Difference (Fasta - GXF) Size`, and `Yes. The Input Files are matched.` / `No. The Input Files are NOT matched.`
 
-To inspect an implementation, disassemble with `javap -classpath TBtools_JRE1.6.jar -p -c <class>` (the GXF match class is `biocjava.bioDoer.GXFUtils.GxfGenomeMatch`; its GUI panel is `biocjava.GUIexcutors.Gff3GUI.GxfGenomeMatchGUIPanel`).
+To inspect an implementation, read the already-decompiled source under
+`/home/kiri/Develop/TBtools-reverse/decompiled/app/` (the GXF match class is
+`biocjava/bioDoer/GXFUtils/GxfGenomeMatch.java`; its GUI panel is
+`biocjava/GUIexcutors/Gff3GUI/GxfGenomeMatchGUIPanel.java`). Absolute input
+paths are required for worker classes because TBtools calls
+`File.getParentFile()`.
+
+To run a worker class headlessly against test inputs, compile a tiny Java
+driver against the jar, for example for the reconstructor:
+
+```java
+BatchGffReconstructor b = new BatchGffReconstructor();
+b.setInMRNA(new File(args[0]));
+b.setInDNA(new File(args[1]));
+b.setOutGff3(new File(args[2]));
+b.setOutNoGoodIDFile(new File(args[3]));
+b.process();
+```
 
 ## UI conventions for new pages
 
@@ -314,7 +345,8 @@ GNtools/
         ├── primer_check.py
         ├── gxf_sequences_extract.py
         ├── gxf_genome_match_test.py
-        └── gxf_gene_position_info_extract.py
+        ├── gxf_gene_position_info_extract.py
+        └── gxf_re_build_from_sequences.py
 ```
 
 ## Immediate next step
