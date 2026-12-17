@@ -85,6 +85,9 @@ The human user tests and commits every change. The agent implements, verifies, e
   - `GXF Genome Match Test` → `src/tools/gxf_genome_match_test.py`
   - `GXF Gene Position & Info. Extract` → `src/tools/gxf_gene_position_info_extract.py`
   - `GXF Re-build from Sequences` → `src/tools/gxf_re_build_from_sequences.py`
+  - `GXF ID Prefix` → `src/tools/gxf_id_prefix.py`
+  - `GXF Rename` → `src/tools/gxf_rename.py`
+  - `GXF Select` → `src/tools/gxf_select.py`
 
 ### Implemented tools
 
@@ -121,6 +124,9 @@ The human user tests and commits every change. The agent implements, verifies, e
 - **GXF Sequences Extract** — GFF3/GTF annotation + genome FASTA. Initialize parses the annotation and populates feature tags and per-tag attribute names; Feature Tag selection updates Feature ID choices. Feature ID groups by the first attribute value, additionally separated by chromosome; records lacking the attribute are skipped. Features are sorted by start; minus-strand groups are reverse-complemented. Supports Max/Min Feature Count and Up/Down Stream Bases filters, lowercase flanks with uppercase N padding at chromosome ends, Retain Only UpStream/DownStream Bases, and Retain Attributes in Header. Output headers/sequence semantics were verified against TBtools (including the double-tab metadata header, `Feature_InteveralLen_Arr`, `Location`, lowercase flanks and N padding). Output path optional; a directory derives `<dir>/<input_stem>_<feature_tag>.fasta`. Run is disabled until Initialize. Implemented with a native GFF3/GTF parser rather than gffread because the page needs arbitrary feature tags/group IDs, group counts and flank/header options that gffread's `-w`/`-x` CLI cannot express.
 - **GXF Genome Match Test** — GFF3/GTF + genome FASTA, each with File Input/Paste Input tabs; inputs are auto-detected so either field can hold either type (the TBtools fields are first GXF, second genome). Verdict exactly follows TBtools `biocjava.bioDoer.GXFUtils.GxfGenomeMatch`: all GXF sequence IDs (column 1) must be present in the genome IDs (FASTA first header token), and the intersection must be non-empty. Output uses TBtools' `Congratulation!`/`Sorry.` messages and prints `Intersection Size`, `Difference (GXF - Fasta) Size` and `Difference (Fasta - GXF) Size`. Informational-only diagnostics add chr-prefix/case/leading-zero-normalized matches and coordinate out-of-range details; they do not alter the TBtools verdict. No output file; Result/Log.
 - **GXF Re-build from Sequences** — mRNA FASTA + genome DNA FASTA; runs `makeblastdb` and `blastn -ungapped -dust no` (`-evalue 10`, `-max_target_seqs` from Max Pre Hits) and reproduces TBtools' `BatchGffReconstructor`: only the first hit is used, HSP strands are voted on to pick the gene strand, hits farther than Search Range are dropped, records are sorted by query start and chained with TBtools' inclusion, overlap-by-e-value and gap-fill rules, and missing 5'/3' ends are extended by locating the flanking query sequence in the genome. Output is GFF3 `chr<TAB>TBtools<TAB>exon<TAB>start<TAB>end<TAB>.<TAB>strand<TAB>.<TAB>ID=exon<n>;Parent=<mRNA_ID>;Info=<qstart>,<qend>` plus a not-good ID file. Verified byte-for-byte against TBtools 2.570 (default and Search Range 500 / Max Pre Hits 5 runs, multi-exon plus/minus genes, single-exon genes, insertions, long introns and unmatched 3' tails). Search Range default 20000, Max Pre Hits default 500; output files are optional and a directory derives `<dir>/<mRNA_stem>.rebuilt.gff3` / `<dir>/<mRNA_stem>.noGoodIDs.txt`; blank outputs are shown in the Result tab. TBtools' quirk of always listing plus-strand genes with an extended 5' end as 'not good' is reproduced deliberately.
+- **GXF ID Prefix** — prepends a prefix to `chrId` and to GFF3 `ID`/`Parent` (GTF: `gene_id`/`transcript_id`); output via `GXFWriter` (no GFF3 header). Byte-identical to TBtools `GxfIDAppender` for GFF3 and GTF.
+- **GXF Rename** — `OldName<TAB>NewName` map from a file or pasted text; updates `ID`, `Parent`, `gene_id`, `transcript_id` and `name`, preserving order; output via `GXFWriter`. Byte-identical to TBtools `GXFRenamer` for GFF3 and GTF.
+- **GXF Select** — keeps records whose `ID`/`Parent` (GFF3) or `transcript_id`/`gene_id` (GTF) is in the ID list (one ID per line, whole lines like TBtools `FileTools.fileToHashSet`); GFF3 output has the `##gff-version 3` header, GTF output is unquoted (`GtfWriter`). Byte-identical to TBtools `GXFfilter` for GFF3 and GTF.
 - **GXF Gene Position & Info. Extract** — GFF3/GTF input; target-feature regex default `cds` (case-insensitive full feature-name match); optional gene-position output and optional chr-length-info output. Output gene-position rows follow TBtools `GXFToGenePosFile`: one row per mRNA/transcript feature with `chr, ID, start, end, strand`, then attribute keys discovered across all mRNA/transcript records as `key, value` pairs; multi-values join with `;;;`; missing attributes become `<ID>-NA`. GTF `gene_id`/`transcript_id` undergo TBtools' `gtf2gff` conversion (Parent/ID) and preserve the resulting attribute order. The chromosome-length file lists `chr<TAB>max feature endpoint` across all annotation records (not genome FASTA lengths). Target-feature Parent groups not represented by an mRNA/transcript ID produce TBtools' fallback rows `chr<TAB>Parent<TAB>max end<TAB>min start` and the message `Fixed CDS to Parent Info. Automately.` Verified byte-for-byte against TBtools 2.570 for GFF3, GTF, and fallback-only fixtures. Output files are optional; the Result tab previews both tables; a directory derives `<dir>/<input_stem>.genePos.txt` and `<dir>/<input_stem>.chrLenInfo.txt`.
 
 ### Shared helpers and fixes
@@ -132,6 +138,7 @@ The human user tests and commits every change. The agent implements, verifies, e
 - `src/tools/primer_check.py` — primer pair parsing (tab/whitespace line pairs or FASTA records), reverse/complement helpers, mismatch-aware site search (pigeonhole chunk filter + Hamming verification), amplicon search and TBtools-style formatting.
 - `src/tools/gxf_sequences_extract.py` — GFF3/GTF attribute parsers (GFF3 comma lists and GTF quoted values), feature/attribute discovery, chromosome-aware grouping, feature-count filtering, flank/N-padding extraction, case-preserving reverse complement, TBtools-compatible headers and FASTA output.
 - `src/tools/gxf_gene_position_info_extract.py` — two-pass TBtools-compatible gene-position/info extractor: GTF-to-GFF attribute conversion, mRNA/transcript attribute collection, chromosome feature-endpoint calculation, target-feature Parent aggregation/fallback, and preview-capped output handling. Reuses `detect_gxf_file_type`/`iter_gxf_records` from the GXF Sequences Extract module.
+- `src/tools/gxf_io.py` — TBtools-compatible GFF3/GTF I/O: format detection (`predictFileType`), ordered attribute parsing (`GFFAttrParser`/`GTFAttrParser`), `gtf2gff`/`gff2gtf` conversion, and `Gff3Writer`/`GtfWriter`/`GXFWriter` serialization (including the GTF quoted/unquoted difference and missing GFF3 header when using `GXFWriter`).
 - `src/tools/gxf_re_build_from_sequences.py` — TBtools-compatible `BatchGffReconstructor` port: light FASTA index (1-based inclusive subsequences with reverse-complement fallback), `makeblastdb`/`blastn` execution and NCBI XML parsing, the hit-filter/chaining/extension algorithm, GFF3 writer and the GTK controller.
 - `src/app_info.py` — shared application ID/name/version, development date, developer name/email, project URL and license ID used by About and packaging metadata.
 - `src/config.py` — `ncbi_email`, `ncbi_api_key` and `smart_max_records` defaults; NCBI options are shared by all NCBI fetch pages.
@@ -346,7 +353,11 @@ GNtools/
         ├── gxf_sequences_extract.py
         ├── gxf_genome_match_test.py
         ├── gxf_gene_position_info_extract.py
-        └── gxf_re_build_from_sequences.py
+        ├── gxf_id_prefix.py
+        ├── gxf_io.py
+        ├── gxf_re_build_from_sequences.py
+        ├── gxf_rename.py
+        └── gxf_select.py
 ```
 
 ## Immediate next step

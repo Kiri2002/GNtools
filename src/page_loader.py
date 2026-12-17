@@ -301,6 +301,24 @@ class PageLoader:
                 page.controller = GxfReBuildFromSequencesController(
                     builder, page, self.app_window
                 )
+            elif title == "GXF ID Prefix":
+                from gntools.tools.gxf_id_prefix import GxfIdPrefixController
+
+                page.controller = GxfIdPrefixController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Rename":
+                from gntools.tools.gxf_rename import GxfRenameController
+
+                page.controller = GxfRenameController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Select":
+                from gntools.tools.gxf_select import GxfSelectController
+
+                page.controller = GxfSelectController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 
