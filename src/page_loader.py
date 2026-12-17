@@ -577,6 +577,12 @@ class PageLoader:
                 page.controller = KeggEnrichmentController(
                     builder, page, self.app_window
                 )
+            elif title == "KEGG Pathway Map Illustrate":
+                from gntools.tools.kegg_map import KeggMapController
+
+                page.controller = KeggMapController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
