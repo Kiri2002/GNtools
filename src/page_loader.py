@@ -533,6 +533,14 @@ class PageLoader:
                 page.controller = GoLevelCountController(
                     builder, page, self.app_window
                 )
+            elif title == "GO Level Compare":
+                from gntools.tools.go_level_compare import (
+                    GoLevelCompareController,
+                )
+
+                page.controller = GoLevelCompareController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
