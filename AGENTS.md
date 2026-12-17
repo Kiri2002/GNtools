@@ -110,6 +110,7 @@ The human user tests and commits every change. The agent implements, verifies, e
   - `Regions Between Two Genomes` → `src/tools/blast_extra.py`
   - `The Best ID Converter` → `src/tools/blast_wrappers.py`
   - `BLASTXML to Table` → `src/tools/blast_xml_tables.py`
+  - `Remote BLAST (via Web)` → `src/tools/blast_remote.py`
   - `Quick Protein Anno` → `src/tools/blast_anno.py`
   - `Quick Gene Family Identification` → `src/tools/blast_anno.py`
 
@@ -174,6 +175,7 @@ The human user tests and commits every change. The agent implements, verifies, e
 - **BLASTXML to Table** — ports `BlastXmlToBlastFoolTable.xml2ShowerTable` (14 columns, `pident`, mismatch, `DecimalFormat` bit scores), `BlastXmlToSelfDefinedTable.xml2table` (22 columns, sorted HSP overlap sweep, cumulative coverage, identity fractions, per-hit skipping) and `BlastXMLSummaryTable.summary` (word frequency, `OS=`/bracket/`Full=` filtering, top definitions, `hit_num`, Java HashMap tie order). Parsing is a streaming expat port of `BlastXmlReaderBigFile` including the entity/`&` quirks and DIAMOND version detection. The GTK page exposes input XML, mode, summary hit limit and output table, previewing the first 200k characters. Verified 54/54 byte-identical converter runs and 36,590/36,590 numeric comparisons.
 - **Quick Protein Anno** — DIAMOND `makedb`+`blastp` (XML, hit cap, threads) against a SwissProt-style FASTA, then the verified `xml_to_table(mode='summary')` converter; the GTK page exposes database, protein FASTA, output table, threads and hit count. Byte-identical to `QuickProteinAnno.process()` including the intermediate `<out>.xml`.
 - **Quick Gene Family Identification** — ports `QuickGeneFamilyIdentification`: FastaIDSimplifier IDs, self-BLAST cache (`<db>.s2s` + `.finished`), query BLAST (DIAMOND or BLASTP), family-ID seeding with iterative auto-fill (`autoFillDbFamilyIterTime`, including the Java loop quirk), Needleman-Wunsch with BLOSUM62 and float32 similarity rounding, and the `.q2s.tab.xls`, `.final.IDset.txt`, `.final.Seq.fasta` outputs. Verified byte-identical across auto-fill 0/1/2/3, DIAMOND/BLASTP, threads 1/2/4, missing family IDs, no-hit queries, CRLF and cache-skip runs; `.sim` matrices match 5/5. The GTK page exposes query, reference, family ID list, output prefix, threads, auto-fill iterations and Use DIAMOND.
+- **Remote BLAST (via Web)** — ports `ConductWebBlast` + the RemoteBlastGUIPanel loop: `parse_fasta_text`, `CMD=Put` requests with the exact TBtools parameter set (FILTER=L, HITLIST_SIZE/DESCRIPTIONS/ALIGNMENTS), RID extraction, `SearchInfo` polling until READY with 1 s sleeps, `FORMAT_OBJECT=Alignment` download in HTML/Text/XML/XML2/JSON2/Tabular, per-record retry on submit failures, concatenated output and `<output>.log`. The GTK page has a FASTA text area (load/drop), output file, program, database, e-value, hit/description/alignment caps, format, submit retries. Verified live against NCBI with a tabular blastn search.
 - **GXF Gene Position & Info. Extract** — GFF3/GTF input; target-feature regex default `cds` (case-insensitive full feature-name match); optional gene-position output and optional chr-length-info output. Output gene-position rows follow TBtools `GXFToGenePosFile`: one row per mRNA/transcript feature with `chr, ID, start, end, strand`, then attribute keys discovered across all mRNA/transcript records as `key, value` pairs; multi-values join with `;;;`; missing attributes become `<ID>-NA`. GTF `gene_id`/`transcript_id` undergo TBtools' `gtf2gff` conversion (Parent/ID) and preserve the resulting attribute order. The chromosome-length file lists `chr<TAB>max feature endpoint` across all annotation records (not genome FASTA lengths). Target-feature Parent groups not represented by an mRNA/transcript ID produce TBtools' fallback rows `chr<TAB>Parent<TAB>max end<TAB>min start` and the message `Fixed CDS to Parent Info. Automately.` Verified byte-for-byte against TBtools 2.570 for GFF3, GTF, and fallback-only fixtures. Output files are optional; the Result tab previews both tables; a directory derives `<dir>/<input_stem>.genePos.txt` and `<dir>/<input_stem>.chrLenInfo.txt`.
 
 ### Shared helpers and fixes
@@ -373,6 +375,7 @@ GNtools/
         ├── blast_zone.py
         ├── blast_anno.py
         ├── blast_extra.py
+        ├── blast_remote.py
         ├── blast_wrappers.py
         ├── blast_xml_tables.py
         ├── tree_visualizer.py

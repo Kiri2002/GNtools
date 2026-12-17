@@ -465,6 +465,12 @@ class PageLoader:
                 page.controller = BlastXmlToTableController(
                     builder, page, self.app_window
                 )
+            elif title == "Remote BLAST (via Web)":
+                from gntools.tools.blast_remote import RemoteBlastController
+
+                page.controller = RemoteBlastController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,

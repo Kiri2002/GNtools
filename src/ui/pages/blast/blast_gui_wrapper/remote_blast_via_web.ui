@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,35 +9,351 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">Remote BLAST (via Web)</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">BLAST / BLAST GUI Wrapper / Remote BLAST (via Web)</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child>
+          <object class="GtkLabel" id="page_title">
+            <property name="label">Remote BLAST (via Web)</property>
+            <property name="xalign">0</property>
+            <style><class name="title-2"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="page_description">
+            <property name="label">Submits FASTA sequences to the NCBI BLAST web service, waits for each search and writes the concatenated results.</property>
+            <property name="xalign">0</property>
+            <property name="wrap">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Query FASTA Sequences</property>
+                    <property name="xalign">0</property>
+                    <property name="selectable">true</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="load_fasta_btn">
+                    <property name="label">Load FASTA...</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkScrolledWindow">
+                <property name="min-content-height">150</property>
+                <property name="hexpand">true</property>
+                <child>
+                  <object class="GtkTextView" id="input_textview">
+                    <property name="monospace">true</property>
+                    <property name="top-margin">6</property>
+                    <property name="bottom-margin">6</property>
+                    <property name="left-margin">6</property>
+                    <property name="right-margin">6</property>
+                    <property name="wrap-mode">char</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkEntry" id="output_entry">
+                <property name="placeholder-text">Output BLAST result file</property>
+                <property name="hexpand">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton" id="output_btn">
+                <property name="label">...</property>
+                <property name="tooltip-text">Save the result file</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">BLAST program</property>
+                    <property name="xalign">0</property>
+                    <property name="width-chars">24</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkComboBoxText" id="program_combo">
+                    <items>
+                      <item id="blastn">blastn</item>
+                      <item id="blastp">blastp</item>
+                      <item id="blastx">blastx</item>
+                      <item id="tblastn">tblastn</item>
+                      <item id="tblastx">tblastx</item>
+                    </items>
+                    <property name="active-id">blastn</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Database</property>
+                    <property name="xalign">0</property>
+                    <property name="width-chars">24</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkEntry" id="database_entry">
+                    <property name="text">nt</property>
+                    <property name="width-chars">16</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">E-value</property>
+                    <property name="xalign">0</property>
+                    <property name="width-chars">24</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkEntry" id="evalue_entry">
+                    <property name="text">1e-5</property>
+                    <property name="width-chars">16</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Number of hits</property>
+                    <property name="xalign">0</property>
+                    <property name="width-chars">24</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkEntry" id="hits_entry">
+                    <property name="text">50</property>
+                    <property name="width-chars">16</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Descriptions</property>
+                    <property name="xalign">0</property>
+                    <property name="width-chars">24</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkEntry" id="descriptions_entry">
+                    <property name="text">10</property>
+                    <property name="width-chars">16</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Alignments</property>
+                    <property name="xalign">0</property>
+                    <property name="width-chars">24</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkEntry" id="alignments_entry">
+                    <property name="text">10</property>
+                    <property name="width-chars">16</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Output format</property>
+                    <property name="xalign">0</property>
+                    <property name="width-chars">24</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkComboBoxText" id="format_combo">
+                    <items>
+                      <item id="HTML">HTML</item>
+                      <item id="Text">Text</item>
+                      <item id="XML">XML</item>
+                      <item id="XML2">XML2</item>
+                      <item id="JSON2">JSON2</item>
+                      <item id="Tabular">Tabular</item>
+                    </items>
+                    <property name="active-id">XML2</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Submit retries</property>
+                    <property name="xalign">0</property>
+                    <property name="width-chars">24</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkSpinButton" id="retries_spin">
+                    <property name="adjustment">
+                      <object class="GtkAdjustment">
+                        <property name="lower">1</property>
+                        <property name="upper">50</property>
+                        <property name="step-increment">1</property>
+                        <property name="page-increment">5</property>
+                        <property name="value">5</property>
+                      </object>
+                    </property>
+                    <property name="numeric">true</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child>
+          <object class="GtkButton" id="run_button">
+            <property name="label">Run</property>
+            <style><class name="suggested-action"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkProgressBar" id="progress_bar">
+            <property name="hexpand">true</property>
+            <property name="show-text">false</property>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
         <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child>
+              <object class="GtkTextView" id="result_textview">
+                <property name="editable">false</property>
+                <property name="monospace">true</property>
+                <property name="wrap-mode">none</property>
+                <property name="top-margin">8</property>
+                <property name="bottom-margin">8</property>
+                <property name="left-margin">8</property>
+                <property name="right-margin">8</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child type="tab">
+          <object class="GtkLabel">
+            <property name="label">Result</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child>
+              <object class="GtkTextView" id="log_textview">
+                <property name="editable">false</property>
+                <property name="monospace">true</property>
+                <property name="top-margin">8</property>
+                <property name="bottom-margin">8</property>
+                <property name="left-margin">8</property>
+                <property name="right-margin">8</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child type="tab">
+          <object class="GtkLabel">
+            <property name="label">Log</property>
+          </object>
+        </child>
       </object>
     </child>
   </object>
