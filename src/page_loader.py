@@ -521,6 +521,12 @@ class PageLoader:
                 page.controller = GoEnrichmentController(
                     builder, page, self.app_window
                 )
+            elif title == "GO Term Parse":
+                from gntools.tools.go_term_parse import GoTermParseController
+
+                page.controller = GoTermParseController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
