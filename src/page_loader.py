@@ -449,6 +449,22 @@ class PageLoader:
                 page.controller = ReciprocalBlastController(
                     builder, page, self.app_window
                 )
+            elif title == "The Best ID Converter":
+                from gntools.tools.blast_wrappers import (
+                    BestIDConverterController,
+                )
+
+                page.controller = BestIDConverterController(
+                    builder, page, self.app_window
+                )
+            elif title == "BLASTXML to Table":
+                from gntools.tools.blast_xml_tables import (
+                    BlastXmlToTableController,
+                )
+
+                page.controller = BlastXmlToTableController(
+                    builder, page, self.app_window
+                )
             elif title == "Several Sequences to FastQ":
                 from gntools.tools.blast_extra import (
                     SeveralSequencesToFastqController,

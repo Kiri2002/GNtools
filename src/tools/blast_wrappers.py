@@ -1692,3 +1692,170 @@ class BlastTwoSequenceSetsController(GxfPageController):
             )
 
         self.run_in_background(work, done)
+
+
+def best_id_converter(query_fasta, subject_fasta, out_prefix, threads=2,
+                      use_diamond=False, log=None):
+    """Port of BestIDConverter.process().
+
+    Runs ReciprocalBlast with 5 retained best hits and min identity 0, then
+    writes ``<prefix>.IDconverted.Result.xls`` with a Query_ID/Subject_ID/
+    Quality table, classifying every first-seen query as
+    Excellent/Good/Average/Fair/Poor from the reciprocal mapping table.
+    """
+    query_fasta = _require_file(query_fasta, "query protein FASTA")
+    subject_fasta = _require_file(subject_fasta, "subject protein FASTA")
+    prefix = os.fspath(out_prefix)
+    if prefix == "":
+        raise ValueError("out_prefix is required")
+    result = reciprocal_blast(
+        query_fasta, subject_fasta, prefix,
+        threads=threads, evalue="1e-5", min_identity="0",
+        min_weighted_coverage="0.33", retain_best_hit="5",
+        use_diamond=use_diamond, clean_tmp=True, log=log,
+    )
+    if result["status"] != "SUCCESS":
+        return result
+    mapping_path = result["mapping_table"]
+    out_path = prefix + ".IDconverted.Result.xls"
+    quality_order = ("Excellent", "Good", "Average", "Fair", "Poor")
+    seen = set()
+    rows = 0
+    with open(mapping_path, "r", encoding="utf-8") as reader:
+        lines = reader.read().splitlines()
+    with open(out_path, "w", encoding="utf-8") as writer:
+        writer.write("Query_ID\tSubject_ID\tQuality\n")
+        for level in quality_order:
+            for line in lines:
+                columns = line.split("\t")
+                if not columns or columns[0] == "Query_ID":
+                    continue
+                if len(columns) < 6:
+                    continue
+                if columns[5] == "Hit":
+                    if columns[1] == "1" and columns[3] == "1":
+                        flag = "Excellent"
+                    elif columns[1] == "1":
+                        flag = "Good"
+                    elif columns[3] == "1":
+                        flag = "Average"
+                    else:
+                        flag = "Fair"
+                else:
+                    flag = "Poor"
+                if flag != level or columns[0] in seen:
+                    continue
+                seen.add(columns[0])
+                writer.write(f"{columns[0]}\t{columns[2]}\t{flag}\n")
+                rows += 1
+    result["id_converted_path"] = out_path
+    result["id_converted_rows"] = rows
+    return result
+
+
+class BestIDConverterController(GxfPageController):
+    def setup(self):
+        self.query_entry = self.builder.get_object("query_fasta_entry")
+        self.query_btn = self.builder.get_object("query_fasta_btn")
+        self.subject_entry = self.builder.get_object("subject_fasta_entry")
+        self.subject_btn = self.builder.get_object("subject_fasta_btn")
+        self.prefix_entry = self.builder.get_object("output_prefix_entry")
+        self.prefix_btn = self.builder.get_object("output_prefix_btn")
+        self.threads_spin = self.builder.get_object("threads_spin")
+        self.diamond_check = self.builder.get_object("use_diamond_check")
+
+        for btn, entry, title in (
+            (self.query_btn, self.query_entry, "Select Query Protein FASTA"),
+            (self.subject_btn, self.subject_entry, "Select Subject Protein FASTA"),
+        ):
+            bind_file_chooser(btn, entry, self.window, mode="open", title=title)
+        bind_file_chooser(
+            self.prefix_btn, self.prefix_entry, self.window,
+            mode="save", title="Set Output File Prefix",
+        )
+        for entry, is_output in (
+            (self.query_entry, False),
+            (self.subject_entry, False),
+            (self.prefix_entry, True),
+        ):
+            target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+            target.connect("drop", self._on_drop, entry, is_output)
+            entry.add_controller(target)
+        self.run_btn.connect("clicked", self._on_run_clicked)
+
+    def _on_drop(self, target, value, x, y, entry, is_output):
+        try:
+            files = value.get_files()
+        except Exception:
+            return False
+        if not files:
+            return False
+        path = files[0].get_path()
+        if not path:
+            return False
+        if os.path.isdir(path) and not is_output:
+            return False
+        entry.set_text(path)
+        return True
+
+    def _on_run_clicked(self, btn):
+        query = self.query_entry.get_text().strip()
+        subject = self.subject_entry.get_text().strip()
+        prefix = self.prefix_entry.get_text().strip()
+        for label, path in (("query", query), ("subject", subject)):
+            if not path or not os.path.isfile(path):
+                self._append_log(
+                    f"[BestIDConverter] Error: {label} protein FASTA not "
+                    f"found: {path or '(not set)'}"
+                )
+                return
+        if not prefix:
+            prefix = os.path.join(
+                os.path.dirname(query) or ".",
+                os.path.splitext(os.path.basename(query))[0] + ".bestID",
+            )
+        use_diamond = self.diamond_check.get_active()
+        self._append_log(
+            f"[BestIDConverter] Starting: {query} vs {subject} -> {prefix}"
+        )
+
+        def done(stats, error):
+            if error is not None:
+                self._append_log(f"[BestIDConverter] Error: {error}")
+                self._set_result(f"# The Best ID Converter\n\nError:\n{error}\n")
+                return
+            if stats["status"] != "SUCCESS":
+                message = stats.get("error", "") or stats["status"]
+                self._append_log(f"[BestIDConverter] Failed: {message}")
+                self._set_result(
+                    "# The Best ID Converter\n"
+                    f"Status: {stats['status']}\nError: {message}\n"
+                )
+                return
+            self._append_log(
+                f"[BestIDConverter] Finished: {stats['id_converted_rows']} "
+                f"mapping row(s)."
+            )
+            self._append_log(
+                f"[BestIDConverter] Output: {stats['id_converted_path']}"
+            )
+            self._set_result(
+                "# The Best ID Converter\n"
+                f"Query: {query}\n"
+                f"Subject: {subject}\n"
+                f"Mode: {'DIAMOND' if use_diamond else 'BLAST'}\n"
+                f"Output prefix: {stats['out_prefix']}\n"
+                f"Reciprocal hits: {stats['hit_count']}\n"
+                "\nOutput files:\n"
+                f"  {stats['id_converted_path']}\n"
+                f"  {stats['mapping_table']}\n"
+            )
+
+        self.run_in_background(
+            lambda: best_id_converter(
+                query, subject, prefix,
+                threads=int(self.threads_spin.get_value()),
+                use_diamond=use_diamond, log=self._append_log,
+            ),
+            done,
+        )

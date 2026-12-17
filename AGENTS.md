@@ -108,6 +108,8 @@ The human user tests and commits every change. The agent implements, verifies, e
   - `Two Sequence Sets` → `src/tools/blast_wrappers.py`
   - `Several Sequences to FastQ` → `src/tools/blast_extra.py`
   - `Regions Between Two Genomes` → `src/tools/blast_extra.py`
+  - `The Best ID Converter` → `src/tools/blast_wrappers.py`
+  - `BLASTXML to Table` → `src/tools/blast_xml_tables.py`
 
 ### Implemented tools
 
@@ -166,6 +168,8 @@ The human user tests and commits every change. The agent implements, verifies, e
 - **Two Sequence Sets** — pasted query/subject text sets; plain text (no leading `>`) gets a `>Query`/`>Subject` header, both are written to temporary FASTA files and run through the same `CompareTwoSeqSet` port. Blank output creates a temp result file like TBtools.
 - **Several Sequences to FastQ** — ports `makeFqBlastDB` (CheckFxType FQ/FA/gz, fq2fa, copy, `makeblastdb -blastdb_version 4 -parse_seqids`, Success even on makeblastdb failure) and `conductFqBlast` (`.nhr` scanning with volume collapse, FASTA validation, short-mode word_size/gap/penalty/reward/evalue overrides, temp query/out in the DB dir, outfmt 5/0/7, `-max_target_seqs 1000000`, temp output copied even on blast failure). The GTK page builds the DB then runs the queries in one click, exposing subject FastQ/FASTA, DB directory, query text, output, short-mode checkbox, threads, e-value, outfmt and extra blast options.
 - **Regions Between Two Genomes** — ports `regionBlast`: `FormatBigFastaFileAndMakeIndex` (60-col wrap + `.fai`, offset/lineWidth 61, reuse sidecars), `SeqExtracterAccordingFAindex` (0-based half-open, start > end → reverse complement, TBtools id ordering/Unknown→N), region table parsing (skip `#`/blank/<6 columns, tab split), per-region `CompareTwoSeqSet` with outfmt 6 and Java `Double.toString` evalues, and post-processing that adds region-A start to columns 7/8 and region-B start to 9/10 while copying the other 8 columns. The panel's OtherDbOpts/OtherBlastOpts are ignored because TBtools never forwards them. Verified byte-identical (blastn, tblastx, reused indexes).
+- **The Best ID Converter** — reuses the reciprocal BLAST port with `retain_best_hit=5`, `min_identity=0`, then rebuilds TBtools' quality classification: iterate Excellent→Good→Average→Fair→Poor, derive the tier from mapping columns 5 (Hit), 1 and 3 (reciprocity flags), skip already-seen queries and write `Query_ID<TAB>Subject_ID<TAB>Quality`. The GTK page takes query/subject protein FASTA, output prefix, threads and Use DIAMOND. Byte-identical to TBtools including the reciprocal outputs.
+- **BLASTXML to Table** — ports `BlastXmlToBlastFoolTable.xml2ShowerTable` (14 columns, `pident`, mismatch, `DecimalFormat` bit scores), `BlastXmlToSelfDefinedTable.xml2table` (22 columns, sorted HSP overlap sweep, cumulative coverage, identity fractions, per-hit skipping) and `BlastXMLSummaryTable.summary` (word frequency, `OS=`/bracket/`Full=` filtering, top definitions, `hit_num`, Java HashMap tie order). Parsing is a streaming expat port of `BlastXmlReaderBigFile` including the entity/`&` quirks and DIAMOND version detection. The GTK page exposes input XML, mode, summary hit limit and output table, previewing the first 200k characters. Verified 54/54 byte-identical converter runs and 36,590/36,590 numeric comparisons.
 - **GXF Gene Position & Info. Extract** — GFF3/GTF input; target-feature regex default `cds` (case-insensitive full feature-name match); optional gene-position output and optional chr-length-info output. Output gene-position rows follow TBtools `GXFToGenePosFile`: one row per mRNA/transcript feature with `chr, ID, start, end, strand`, then attribute keys discovered across all mRNA/transcript records as `key, value` pairs; multi-values join with `;;;`; missing attributes become `<ID>-NA`. GTF `gene_id`/`transcript_id` undergo TBtools' `gtf2gff` conversion (Parent/ID) and preserve the resulting attribute order. The chromosome-length file lists `chr<TAB>max feature endpoint` across all annotation records (not genome FASTA lengths). Target-feature Parent groups not represented by an mRNA/transcript ID produce TBtools' fallback rows `chr<TAB>Parent<TAB>max end<TAB>min start` and the message `Fixed CDS to Parent Info. Automately.` Verified byte-for-byte against TBtools 2.570 for GFF3, GTF, and fallback-only fixtures. Output files are optional; the Result tab previews both tables; a directory derives `<dir>/<input_stem>.genePos.txt` and `<dir>/<input_stem>.chrLenInfo.txt`.
 
 ### Shared helpers and fixes
@@ -365,6 +369,7 @@ GNtools/
         ├── blast_zone.py
         ├── blast_extra.py
         ├── blast_wrappers.py
+        ├── blast_xml_tables.py
         ├── tree_visualizer.py
         ├── tree_builder.py
         ├── fasta_extract.py
