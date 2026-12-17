@@ -417,6 +417,30 @@ class PageLoader:
                 page.controller = GeneFamilyStructureController(
                     builder, page, self.app_window
                 )
+            elif title == "Two Sequence Files":
+                from gntools.tools.blast_wrappers import (
+                    BlastTwoSequenceFilesController,
+                )
+
+                page.controller = BlastTwoSequenceFilesController(
+                    builder, page, self.app_window
+                )
+            elif title == "Several Sequences to a Big File [Commonly Used]":
+                from gntools.tools.blast_wrappers import (
+                    BlastSeveralSeq2BigFileController,
+                )
+
+                page.controller = BlastSeveralSeq2BigFileController(
+                    builder, page, self.app_window
+                )
+            elif title == "Reciprocal BLAST":
+                from gntools.tools.blast_wrappers import (
+                    ReciprocalBlastController,
+                )
+
+                page.controller = ReciprocalBlastController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 
