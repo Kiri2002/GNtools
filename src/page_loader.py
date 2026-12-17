@@ -509,6 +509,12 @@ class PageLoader:
                 page.controller = PileupGraphController(
                     builder, page, self.app_window
                 )
+            elif title == "GO Annotation":
+                from gntools.tools.go_annotation import GoAnnotationController
+
+                page.controller = GoAnnotationController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
