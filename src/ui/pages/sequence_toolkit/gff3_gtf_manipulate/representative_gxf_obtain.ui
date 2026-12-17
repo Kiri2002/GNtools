@@ -11,33 +11,258 @@
     <property name="margin-end">16</property>
 
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">Representative GXF Obtain</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">Sequence Toolkit / GFF3/GTF Manipulate / Representative GXF Obtain</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child>
+          <object class="GtkLabel" id="page_title">
+            <property name="label">Representative GXF Obtain</property>
+            <property name="xalign">0</property>
+            <property name="selectable">true</property>
+            <style><class name="title-2"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="page_description">
+            <property name="label">Sequence Toolkit / GFF3/GTF Manipulate / Representative GXF Obtain</property>
+            <property name="xalign">0</property>
+            <property name="selectable">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel">
+            <property name="label">Adds an mRNA feature for every exon/CDS/UTR/codon group that lacks one, and appends the derived mRNA records with source Recall. Output is always GFF3, matching TBtools Representative GXF Obtain.</property>
+            <property name="xalign">0</property>
+            <property name="wrap">true</property>
+            <property name="selectable">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Target Feature for Sorting:</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="feature_entry">
+                <property name="text">CDS</property>
+                <property name="width-request">140</property>
+                <property name="tooltip-text">Case-insensitive full feature-name match, e.g. CDS</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Attaching Feature (regex):</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEntry" id="attach_entry">
+                <property name="text">(.*exon.*)|(.*UTR.*)</property>
+                <property name="width-request">260</property>
+                <property name="tooltip-text">Records whose feature matches this regex are kept for the representative transcript (empty disables)</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set Input GFF3/GTF File</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="input_gxf_entry">
+                    <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="input_gxf_btn">
+                    <property name="label">...</property>
+                    <property name="tooltip-text">Select the input GFF3/GTF file</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set Output Representative GXF File</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="output_gxf_entry">
+                    <property name="placeholder-text">Drag and drop an output file or directory here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="output_gxf_btn">
+                    <property name="label">...</property>
+                    <property name="tooltip-text">Select the output file</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;.representative.gxf; leaving it blank uses the same name next to the input file.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child>
+          <object class="GtkButton" id="run_button">
+            <property name="label">Run</property>
+            <style><class name="suggested-action"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkProgressBar" id="progress_bar">
+            <property name="hexpand">true</property>
+            <property name="show-text">false</property>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkNotebook">
+        <property name="scrollable">true</property>
         <property name="vexpand">true</property>
+        <property name="height-request">150</property>
+
+        <child>
+          <object class="GtkNotebookPage">
+            <property name="tab">
+              <object class="GtkLabel">
+                <property name="label">Result</property>
+              </object>
+            </property>
+            <property name="child">
+              <object class="GtkScrolledWindow">
+                <property name="hscrollbar-policy">never</property>
+                <property name="vscrollbar-policy">automatic</property>
+                <child>
+                  <object class="GtkTextView" id="result_textview">
+                    <property name="editable">false</property>
+                    <property name="monospace">true</property>
+                    <property name="top-margin">6</property>
+                    <property name="bottom-margin">6</property>
+                    <property name="left-margin">6</property>
+                    <property name="right-margin">6</property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
+
+        <child>
+          <object class="GtkNotebookPage">
+            <property name="tab">
+              <object class="GtkLabel">
+                <property name="label">Log</property>
+              </object>
+            </property>
+            <property name="child">
+              <object class="GtkScrolledWindow">
+                <property name="hscrollbar-policy">never</property>
+                <property name="vscrollbar-policy">automatic</property>
+                <child>
+                  <object class="GtkTextView" id="log_textview">
+                    <property name="editable">false</property>
+                    <property name="monospace">true</property>
+                    <property name="top-margin">6</property>
+                    <property name="bottom-margin">6</property>
+                    <property name="left-margin">6</property>
+                    <property name="right-margin">6</property>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
       </object>
     </child>
   </object>

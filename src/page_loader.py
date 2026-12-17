@@ -343,6 +343,20 @@ class PageLoader:
                 page.controller = GxfRepresentativeIdController(
                     builder, page, self.app_window
                 )
+            elif title == "Representative GXF Obtain":
+                from gntools.tools.gxf_representative_gxf import (
+                    GxfRepresentativeGxfController,
+                )
+
+                page.controller = GxfRepresentativeGxfController(
+                    builder, page, self.app_window
+                )
+            elif title == "Gene Density Profile":
+                from gntools.tools.gxf_gene_density import GxfGeneDensityController
+
+                page.controller = GxfGeneDensityController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 

@@ -91,6 +91,8 @@ The human user tests and commits every change. The agent implements, verifies, e
   - `GXF mRNA Feature Re-calc` → `src/tools/gxf_mrna_feature_re_calc.py`
   - `GXF Region Overlap` → `src/tools/gxf_region_overlap.py`
   - `GXF Representative mRNA ID Select` → `src/tools/gxf_representative_id.py`
+  - `Representative GXF Obtain` → `src/tools/gxf_representative_gxf.py`
+  - `Gene Density Profile` → `src/tools/gxf_gene_density.py`
 
 ### Implemented tools
 
@@ -133,6 +135,8 @@ The human user tests and commits every change. The agent implements, verifies, e
 - **GXF mRNA Feature Re-calc** — derives a missing `mRNA` feature per exon-like group (feature regex `exon|cds|utr|.*codon.*`) and appends it with source `Recall`; attributes come from the exon, `Parent` from `gene_id`/`gene_name`, ID from the group's Parent; output always GFF3. Byte-identical to TBtools `RecallmRNAFeature` for GFF3 and GTF.
 - **GXF Region Overlap** — ports `GXFproto` + `GXFOverlaper`: builds the ID/Parent tree, roots are parents that never appear as children, DFS writes every ancestor whose `condition` matches plus all descendants (TBtools tree order, not file order), and each match is prefixed with `# <region line>`. Regions are `chr<TAB>strand<TAB>start<TAB>end`; Extend Length (default 2000) is applied with TBtools' raw start/end quirk; Ignore Strand disables the strand check; chromosome/polypeptide features never match. Byte-identical to TBtools for GFF3/GTF at Extend Length 0/1000 with and without strand checking.
 - **GXF Representative mRNA ID Select** — gene = chromosome + first parent attribute (Parent/parent/gene_id/geneID/gene/Gene_id/Name/name); transcript length = summed `|end-start|+1` of records whose feature fully matches the target pattern (default `CDS`); longest transcript per gene written as `transcript<TAB>gene<TAB>length`; transcripts without a valid parent get `No Valid Parent.` as a fourth column. Byte-identical to TBtools `GXFToRepresentativeIDs` for GFF3/GTF.
+- **Representative GXF Obtain** — uses the Representative mRNA ID rows (mRNA/gene sets) and keeps, in file order and original text: mRNA records whose ID is representative, records whose feature fully matches the target pattern and whose Parent is representative, attached records whose feature matches the attaching regex, and records whose ID is a representative gene ID. Attaching pattern equal to the target pattern is disabled. Byte-identical to TBtools `GXFToRepresentativeGXF` for GFF3/GTF.
+- **Gene Density Profile** — representative filter (target feature default `CDS`, attach disabled), then mRNA midpoint binning (`mid=(start+end)//2`, `bin=mid//bin_size`, Sum) mirroring `BinningSlim`: without a chromosome length file only occupied bins are written in insertion order; with one, bins 0..max_end//bin_size are written per chromosome from the length file. Handles gene-free chromosomes without TBtools' null-pointer crash. Byte-identical to TBtools `GeneDensityProfiler` for both modes.
 - **GXF Gene Position & Info. Extract** — GFF3/GTF input; target-feature regex default `cds` (case-insensitive full feature-name match); optional gene-position output and optional chr-length-info output. Output gene-position rows follow TBtools `GXFToGenePosFile`: one row per mRNA/transcript feature with `chr, ID, start, end, strand`, then attribute keys discovered across all mRNA/transcript records as `key, value` pairs; multi-values join with `;;;`; missing attributes become `<ID>-NA`. GTF `gene_id`/`transcript_id` undergo TBtools' `gtf2gff` conversion (Parent/ID) and preserve the resulting attribute order. The chromosome-length file lists `chr<TAB>max feature endpoint` across all annotation records (not genome FASTA lengths). Target-feature Parent groups not represented by an mRNA/transcript ID produce TBtools' fallback rows `chr<TAB>Parent<TAB>max end<TAB>min start` and the message `Fixed CDS to Parent Info. Automately.` Verified byte-for-byte against TBtools 2.570 for GFF3, GTF, and fallback-only fixtures. Output files are optional; the Result tab previews both tables; a directory derives `<dir>/<input_stem>.genePos.txt` and `<dir>/<input_stem>.chrLenInfo.txt`.
 
 ### Shared helpers and fixes
@@ -360,6 +364,7 @@ GNtools/
         ├── primer_check.py
         ├── gxf_sequences_extract.py
         ├── gxf_genome_match_test.py
+        ├── gxf_gene_density.py
         ├── gxf_gene_position_info_extract.py
         ├── gxf_id_prefix.py
         ├── gxf_io.py
@@ -368,6 +373,7 @@ GNtools/
         ├── gxf_re_build_from_sequences.py
         ├── gxf_region_overlap.py
         ├── gxf_rename.py
+        ├── gxf_representative_gxf.py
         ├── gxf_representative_id.py
         └── gxf_select.py
 ```
