@@ -377,6 +377,18 @@ class PageLoader:
                 page.controller = GxfFixController(
                     builder, page, self.app_window
                 )
+            elif title == "GXF Stat":
+                from gntools.tools.gxf_stat import GxfStatController
+
+                page.controller = GxfStatController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Cat":
+                from gntools.tools.gxf_cat import GxfCatController
+
+                page.controller = GxfCatController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 
