@@ -553,6 +553,14 @@ class PageLoader:
                 page.controller = SimpleEnrichController(
                     builder, page, self.app_window
                 )
+            elif title == "Enrichment Bar Plot":
+                from gntools.tools.enrichment_bar_plot import (
+                    EnrichmentBarPlotController,
+                )
+
+                page.controller = EnrichmentBarPlotController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
