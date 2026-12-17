@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
 
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
@@ -11,33 +12,317 @@
     <property name="margin-end">16</property>
 
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">GO Enrichment</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">GO & KEGG / Gene Ontology / GO Enrichment</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child>
+          <object class="GtkLabel" id="page_title">
+            <property name="label">GO Enrichment</property>
+            <property name="xalign">0</property>
+            <style><class name="title-2"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="page_description">
+            <property name="label">GO &amp; KEGG / Gene Ontology / GO Enrichment</property>
+            <property name="xalign">0</property>
+            <property name="wrap">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel">
+            <property name="label">Hypergeometric GO term enrichment per namespace (MF, CC, BP) with BH adjustment and the merged final table, matching TBtools GO Enrichment.</property>
+            <property name="xalign">0</property>
+            <property name="wrap">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set go-basic.obo File</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="obo_entry">
+                    <property name="placeholder-text">Drag and drop go-basic.obo here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="obo_btn">
+                    <property name="label">...</property>
+                    <property name="tooltip-text">Select the go-basic.obo file</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">GO slim</property>
+                    <property name="xalign">0</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkComboBoxText" id="slim_combo">
+                    <property name="hexpand">true</property>
+                    <items>
+                      <item id="default">default (no slim)</item>
+                      <item id="goslim_plant">goslim_plant</item>
+                      <item id="goslim_generic">goslim_generic</item>
+                      <item id="goslim_pir">goslim_pir</item>
+                      <item id="goslim_goa">goslim_goa</item>
+                      <item id="goslim_yeast">goslim_yeast</item>
+                      <item id="goslim_aspergillus">goslim_aspergillus</item>
+                      <item id="goslim_candida">goslim_candida</item>
+                      <item id="goslim_chembl">goslim_chembl</item>
+                      <item id="goslim_metagenomics">goslim_metagenomics</item>
+                      <item id="goslim_pombe">goslim_pombe</item>
+                      <item id="goslim_synapse">goslim_synapse</item>
+                      <item id="goslim_virus">goslim_virus</item>
+                    </items>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkCheckButton" id="clean_check">
+                    <property name="label">Clean temporary files</property>
+                    <property name="tooltip-text">Delete the per-namespace tables and the ParsedAllGO file, keeping only the merged final table</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">GO slim selection uses the subset lines of the OBO file; leave it on default for a regular enrichment.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set Background File (queryIdSepByComma TAB GoIdSepByComma)</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="query2go_entry">
+                    <property name="placeholder-text">Drag and drop a query2GO file here, or click ... to browse</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="query2go_btn">
+                    <property name="label">...</property>
+                    <property name="tooltip-text">Select the query2GO background file</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">The parsed background map is written next to the input as &lt;query2GO&gt;.xls_ParsedAllGO.xls.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Set Selection Set (one query ID per line)</property>
+                    <property name="xalign">0</property>
+                    <property name="selectable">true</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="selection_btn">
+                    <property name="label">Load ...</property>
+                    <property name="tooltip-text">Load the selection IDs into the text area</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkScrolledWindow">
+                <property name="min-content-height">140</property>
+                <property name="has-frame">true</property>
+                <child>
+                  <object class="GtkTextView" id="selection_textview">
+                    <property name="wrap-mode">none</property>
+                    <property name="top-margin">6</property>
+                    <property name="bottom-margin">6</property>
+                    <property name="left-margin">6</property>
+                    <property name="right-margin">6</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Paste the IDs, or drop a text file with one gene ID per line. IDs without background annotation are skipped.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkEntry" id="output_dir_entry">
+                <property name="placeholder-text">Output directory (created if missing)</property>
+                <property name="hexpand">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton" id="output_dir_btn">
+                <property name="label">...</property>
+                <property name="tooltip-text">Select the output directory</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child>
+          <object class="GtkButton" id="run_button">
+            <property name="label">Run</property>
+            <style><class name="suggested-action"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkProgressBar" id="progress_bar">
+            <property name="hexpand">true</property>
+            <property name="show-text">false</property>
+          </object>
+        </child>
+      </object>
+    </child>
+
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
         <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child>
+              <object class="GtkTextView" id="result_textview">
+                <property name="editable">false</property>
+                <property name="monospace">true</property>
+                <property name="wrap-mode">none</property>
+                <property name="top-margin">8</property>
+                <property name="bottom-margin">8</property>
+                <property name="left-margin">8</property>
+                <property name="right-margin">8</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child type="tab">
+          <object class="GtkLabel">
+            <property name="label">Result</property>
+          </object>
+        </child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child>
+              <object class="GtkTextView" id="log_textview">
+                <property name="editable">false</property>
+                <property name="monospace">true</property>
+                <property name="top-margin">8</property>
+                <property name="bottom-margin">8</property>
+                <property name="left-margin">8</property>
+                <property name="right-margin">8</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child type="tab">
+          <object class="GtkLabel">
+            <property name="label">Log</property>
+          </object>
+        </child>
       </object>
     </child>
   </object>

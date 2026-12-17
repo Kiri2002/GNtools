@@ -515,6 +515,12 @@ class PageLoader:
                 page.controller = GoAnnotationController(
                     builder, page, self.app_window
                 )
+            elif title == "GO Enrichment":
+                from gntools.tools.go_enrichment import GoEnrichmentController
+
+                page.controller = GoEnrichmentController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
