@@ -547,6 +547,12 @@ class PageLoader:
                 page.controller = GoBingoController(
                     builder, page, self.app_window
                 )
+            elif title == "Simple Enrich":
+                from gntools.tools.simple_enrich import SimpleEnrichController
+
+                page.controller = SimpleEnrichController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
