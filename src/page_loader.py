@@ -541,6 +541,12 @@ class PageLoader:
                 page.controller = GoLevelCompareController(
                     builder, page, self.app_window
                 )
+            elif title == "Prepare GO Annotation for BiNGO in Cytoscape":
+                from gntools.tools.go_bingo import GoBingoController
+
+                page.controller = GoBingoController(
+                    builder, page, self.app_window
+                )
             elif title == "Quick Protein Anno":
                 from gntools.tools.blast_anno import (
                     QuickProteinAnnoController,
