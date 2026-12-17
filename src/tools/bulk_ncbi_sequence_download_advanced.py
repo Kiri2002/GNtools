@@ -199,7 +199,7 @@ class BulkNcbiSequenceDownloadAdvancedController:
         self._append_log(
             f"[Advanced] Starting: {len(ids)} ID(s), seqtype={seqtype}, "
             f"format={seq_format}, greedy={greedy}"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
 
         def run_task():
@@ -262,7 +262,7 @@ class BulkNcbiSequenceDownloadAdvancedController:
                 result_text = "".join(pieces)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an Output File to save the full result. ...\n"
                     )
                 message = (
@@ -272,7 +272,7 @@ class BulkNcbiSequenceDownloadAdvancedController:
                 if output_path:
                     message += f"\n[Advanced] Output written to: {output_path}"
                 if truncated:
-                    message += "\n[Advanced] Warning: Text Output truncated at 1,000,000 characters."
+                    message += "\n[Advanced] Warning: Result truncated at 1,000,000 characters."
                 return True, message, result_text
             except Exception as exc:
                 return False, f"[Advanced] Error: {exc}", None

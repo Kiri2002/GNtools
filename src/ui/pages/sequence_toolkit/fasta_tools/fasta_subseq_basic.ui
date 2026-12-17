@@ -189,7 +189,7 @@
           <object class="GtkNotebookPage">
             <property name="tab">
               <object class="GtkLabel">
-                <property name="label">Log</property>
+                <property name="label">Result</property>
               </object>
             </property>
             <property name="child">
@@ -197,7 +197,7 @@
                 <property name="hscrollbar-policy">never</property>
                 <property name="vscrollbar-policy">automatic</property>
                 <child>
-                  <object class="GtkTextView" id="log_textview">
+                  <object class="GtkTextView" id="result_textview">
                     <property name="editable">false</property>
                     <property name="monospace">true</property>
                     <property name="top-margin">6</property>
@@ -217,7 +217,7 @@
           <object class="GtkNotebookPage">
             <property name="tab">
               <object class="GtkLabel">
-                <property name="label">Results</property>
+                <property name="label">Log</property>
               </object>
             </property>
             <property name="child">
@@ -225,7 +225,7 @@
                 <property name="hscrollbar-policy">never</property>
                 <property name="vscrollbar-policy">automatic</property>
                 <child>
-                  <object class="GtkTextView" id="result_textview">
+                  <object class="GtkTextView" id="log_textview">
                     <property name="editable">false</property>
                     <property name="monospace">true</property>
                     <property name="top-margin">6</property>

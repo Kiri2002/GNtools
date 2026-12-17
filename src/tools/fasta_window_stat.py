@@ -217,7 +217,7 @@ class FastaWindowStatController:
         self._append_log(
             f"[WindowStat] Starting: {input_path if input_path else 'Paste Input'} | "
             f"window={window_size}, overlap={overlap}"
-            + (f" -> prefix {prefix}" if prefix else " (Text Output only)")
+            + (f" -> prefix {prefix}" if prefix else " (Result only)")
         )
 
         def run_task():
@@ -283,7 +283,7 @@ class FastaWindowStatController:
                 result_text = "".join(pieces)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an output prefix to save the full result. ...\n"
                     )
                 message = (
@@ -296,7 +296,7 @@ class FastaWindowStatController:
                         f"\n  {prefix}.GCskew\n  {prefix}.Nratio"
                     )
                 if truncated:
-                    message += "\n[WindowStat] Warning: Text Output truncated at 1,000,000 characters."
+                    message += "\n[WindowStat] Warning: Result truncated at 1,000,000 characters."
                 return True, message, result_text
             except Exception as exc:
                 return False, f"[WindowStat] Error: {exc}", None

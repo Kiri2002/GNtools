@@ -263,7 +263,7 @@ class MergeSplitController:
         self._start_pulse(self.merge_progress_bar)
         self._append_log(
             f"[Merge] Starting: {len(paths)} file(s)"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
 
         def run_task():
@@ -300,7 +300,7 @@ class MergeSplitController:
                 result_text = "".join(pieces)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an Output File to save the full result. ...\n"
                     )
                 message = (
@@ -313,7 +313,7 @@ class MergeSplitController:
                 if output_path:
                     message += f"\n[Merge] Output written to: {output_path}"
                 if truncated:
-                    message += "\n[Merge] Warning: Text Output truncated at 1,000,000 characters."
+                    message += "\n[Merge] Warning: Result truncated at 1,000,000 characters."
                 return True, message, result_text
             except Exception as exc:
                 return False, f"[Merge] Error: {exc}", None

@@ -319,7 +319,7 @@
       </object>
     </child>
 
-    <!-- Text Output / Log -->
+    <!-- Result / Log -->
     <child>
       <object class="GtkNotebook" id="output_notebook">
         <property name="scrollable">true</property>
@@ -329,7 +329,7 @@
           <object class="GtkNotebookPage">
             <property name="tab">
               <object class="GtkLabel">
-                <property name="label">Text Output</property>
+                <property name="label">Result</property>
               </object>
             </property>
             <property name="child">

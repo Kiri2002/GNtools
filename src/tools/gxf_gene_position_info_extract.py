@@ -537,7 +537,7 @@ class GxfGenePositionInfoExtractController:
         self._append_log(
             f"[GXFGenePos] Starting: input={input_path}, "
             f"target_feature={target_feature!r}, "
-            f"genePos={gene_output_path or '(Text Output)'}, "
+            f"genePos={gene_output_path or '(Result)'}, "
             f"chrLen={chr_output_path or '(none)'}"
         )
 

@@ -211,7 +211,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Without an output file, downloaded sequences are shown in the Text Output.</property>
+                <property name="label">Without an output file, downloaded sequences are shown in the Result tab.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -252,7 +252,7 @@
           <object class="GtkNotebookPage">
             <property name="tab">
               <object class="GtkLabel">
-                <property name="label">Text Output</property>
+                <property name="label">Result</property>
               </object>
             </property>
             <property name="child">

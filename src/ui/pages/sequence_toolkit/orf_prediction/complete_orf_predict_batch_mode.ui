@@ -149,7 +149,7 @@ Minimum peptide length is 33 aa; ORFs shorter than that are treated as invalid.<
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Writes &lt;output&gt; (CDS), &lt;output&gt;.Pep.fa (protein) and &lt;output&gt;.NoORF (IDs without a valid complete ORF). Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;.ORF.fa as the output. Without an output, results are shown in Text Output.</property>
+                <property name="label">Writes &lt;output&gt; (CDS), &lt;output&gt;.Pep.fa (protein) and &lt;output&gt;.NoORF (IDs without a valid complete ORF). Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;.ORF.fa as the output. Without an output, results are shown in the Result tab.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -190,7 +190,7 @@ Minimum peptide length is 33 aa; ORFs shorter than that are treated as invalid.<
           <object class="GtkNotebookPage">
             <property name="tab">
               <object class="GtkLabel">
-                <property name="label">Text Output</property>
+                <property name="label">Result</property>
               </object>
             </property>
             <property name="child">

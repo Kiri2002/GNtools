@@ -314,7 +314,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;_&lt;feature_tag&gt;.fasta. Without an output file, the extracted FASTA is shown in the Text Output.</property>
+                <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;_&lt;feature_tag&gt;.fasta. Without an output file, the extracted FASTA is shown in the Result tab.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -356,7 +356,7 @@
           <object class="GtkNotebookPage">
             <property name="tab">
               <object class="GtkLabel">
-                <property name="label">Text Output</property>
+                <property name="label">Result</property>
               </object>
             </property>
             <property name="child">

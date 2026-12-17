@@ -145,7 +145,7 @@ class IDPrefixController:
         self._start_pulse()
         self._append_log(
             f"[Prefix] Starting: {input_path}"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
         self._append_log(f"[Prefix] Prefix: {prefix!r}")
 
@@ -183,14 +183,14 @@ class IDPrefixController:
                 result_text = "".join(pieces)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an Output File to save the full result. ...\n"
                     )
                 message = f"[Prefix] Finished: {count} sequence(s) prefixed with '{prefix}'."
                 if output_path:
                     message += f"\n[Prefix] Output written to: {output_path}"
                 if truncated:
-                    message += "\n[Prefix] Warning: Text Output truncated at 1,000,000 characters."
+                    message += "\n[Prefix] Warning: Result truncated at 1,000,000 characters."
                 return True, message, result_text
             except Exception as exc:
                 return False, f"[Prefix] Error: {exc}", None

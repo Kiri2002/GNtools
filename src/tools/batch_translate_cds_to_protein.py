@@ -142,7 +142,7 @@ class BatchTranslateCdsToProteinController:
         self._start_pulse()
         self._append_log(
             f"[TranslateCDS] Starting: {input_path}"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
 
         def run_task():
@@ -182,7 +182,7 @@ class BatchTranslateCdsToProteinController:
                 result_text = "".join(pieces)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an Output File to save the full result. ...\n"
                     )
                 message = (

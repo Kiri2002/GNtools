@@ -214,7 +214,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Without setting an output file, the result will be shown in the Text Output. Columns: SeqID, Start, End, Match (1-based inclusive).</property>
+                <property name="label">Without setting an output file, the result will be shown in the Result tab. Columns: SeqID, Start, End, Match (1-based inclusive).</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -255,7 +255,7 @@
           <object class="GtkNotebookPage">
             <property name="tab">
               <object class="GtkLabel">
-                <property name="label">Text Output</property>
+                <property name="label">Result</property>
               </object>
             </property>
             <property name="child">

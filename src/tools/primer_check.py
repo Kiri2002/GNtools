@@ -456,7 +456,7 @@ class PrimerCheckController:
                     result_text = "".join(result_parts)
                     if truncated:
                         result_text += (
-                            "\n# ... Text Output truncated at 1,000,000 characters. ...\n"
+                            "\n# ... Result truncated at 1,000,000 characters. ...\n"
                         )
                     message = (
                         f"[PrimerCheck] Finished: {total_products} product(s) from "

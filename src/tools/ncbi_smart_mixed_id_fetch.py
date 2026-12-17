@@ -413,7 +413,7 @@ class NcbiSmartMixedIdFetchController:
                 result_text = "".join(report_lines)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "See smart_fetch_report.tsv for the full report. ...\n"
                     )
                 message = (

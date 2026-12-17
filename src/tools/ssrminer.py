@@ -239,7 +239,7 @@ class SSRMinerController:
             f"[SSR] Starting: {input_path if input_path else 'Paste Input'} | "
             f"pattern={self.ssr_pattern_entry.get_text().strip()!r}, "
             f"max_length={max_kb} kb"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
 
         def run_task():
@@ -289,7 +289,7 @@ class SSRMinerController:
                 result_text = "".join(pieces)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an Output File to save the full result. ...\n"
                     )
                 message = (
@@ -300,7 +300,7 @@ class SSRMinerController:
                 if output_path:
                     message += f"\n[SSR] Output written to: {output_path}"
                 if truncated:
-                    message += "\n[SSR] Warning: Text Output truncated at 1,000,000 characters."
+                    message += "\n[SSR] Warning: Result truncated at 1,000,000 characters."
                 return True, message, result_text
             except Exception as exc:
                 return False, f"[SSR] Error: {exc}", None

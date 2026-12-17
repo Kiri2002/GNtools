@@ -164,7 +164,7 @@ class IDSimplifyController:
         self._append_log(
             f"[Simplify] Starting: {input_path if input_path else 'Seq Input'} "
             f"({input_format})"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
         self._append_log(
             f"[Simplify] Options: remove_from={remove_from!r}, "
@@ -243,7 +243,7 @@ class IDSimplifyController:
                 result_text = "".join(pieces)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an Output File to save the full result. ...\n"
                     )
                 message = f"[Simplify] Finished: {count} sequence(s)."
@@ -254,7 +254,7 @@ class IDSimplifyController:
                 if output_path:
                     message += f"\n[Simplify] Output written to: {output_path}"
                 if truncated:
-                    message += "\n[Simplify] Warning: Text Output truncated at 1,000,000 characters."
+                    message += "\n[Simplify] Warning: Result truncated at 1,000,000 characters."
                 return True, message, result_text
             except Exception as exc:
                 return False, f"[Simplify] Error: {exc}", None

@@ -163,7 +163,7 @@ class CompletePartialOrfPredictSingleModeController:
                 if len(result_text) > 1_000_000:
                     result_text = (
                         result_text[:1_000_000]
-                        + "\n# ... Text Output truncated at 1,000,000 characters. ...\n"
+                        + "\n# ... Result truncated at 1,000,000 characters. ...\n"
                     )
                 message = (
                     f"[ORFSingle] Finished: {len(orfs)} ORF(s) found in {header}."

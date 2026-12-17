@@ -176,7 +176,7 @@ class FastaToTableController:
         self._append_log(
             f"[Convert] Starting: {input_path if input_path else 'Seq Input'} "
             f"({direction})"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
 
         def run_task():
@@ -242,7 +242,7 @@ class FastaToTableController:
                 result_text = "".join(pieces)
                 if truncated:
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an Output File to save the full result. ...\n"
                     )
                 message = f"[Convert] Finished: {count} record(s) ({direction})."
@@ -251,7 +251,7 @@ class FastaToTableController:
                 if output_path:
                     message += f"\n[Convert] Output written to: {output_path}"
                 if truncated:
-                    message += "\n[Convert] Warning: Text Output truncated at 1,000,000 characters."
+                    message += "\n[Convert] Warning: Result truncated at 1,000,000 characters."
                 return True, message, result_text
             except Exception as exc:
                 return False, f"[Convert] Error: {exc}", None

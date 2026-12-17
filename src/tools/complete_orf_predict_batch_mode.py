@@ -154,7 +154,7 @@ class CompleteOrfPredictBatchModeController:
         self._start_pulse()
         self._append_log(
             f"[ORFBatch] Starting: {input_path}, minimum ORF length={MIN_ORF_AA} aa"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
 
         def run_task():
@@ -252,7 +252,7 @@ class CompleteOrfPredictBatchModeController:
                 if truncated or len(result_text) > display_limit:
                     result_text = result_text[:display_limit]
                     result_text += (
-                        "\n# ... Text Output truncated at 1,000,000 characters. "
+                        "\n# ... Result truncated at 1,000,000 characters. "
                         "Set an Output File to save complete files. ...\n"
                     )
                 message = (

@@ -695,7 +695,7 @@ class GxfSequencesExtractController:
             f"[GXFExtract] Starting: feature={feature_tag}, id={feature_id}, "
             f"genome={genome_path}, up={upstream}, down={downstream}, "
             f"retain_attrs={retain_attrs}, retain_only={retain_only}"
-            + (f" -> {output_path}" if output_path else " (Text Output only)")
+            + (f" -> {output_path}" if output_path else " (Result only)")
         )
 
         def run_task():
@@ -772,7 +772,7 @@ class GxfSequencesExtractController:
                     result_text = "".join(preview_parts)
                     if truncated:
                         result_text += (
-                            "\n# ... Text Output truncated at 1,000,000 characters. "
+                            "\n# ... Result truncated at 1,000,000 characters. "
                             "Set an Output File to save the complete result. ...\n"
                         )
                 message = (
@@ -785,7 +785,7 @@ class GxfSequencesExtractController:
                 if output_path:
                     message += f"\n[GXFExtract] Output written to: {output_path}"
                 if truncated:
-                    message += "\n[GXFExtract] Warning: Text Output truncated at 1,000,000 characters."
+                    message += "\n[GXFExtract] Warning: Result truncated at 1,000,000 characters."
                 return True, message, result_text
             except Exception as exc:
                 return False, f"[GXFExtract] Error: {exc}", None
