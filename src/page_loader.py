@@ -319,6 +319,30 @@ class PageLoader:
                 page.controller = GxfSelectController(
                     builder, page, self.app_window
                 )
+            elif title == "GXF mRNA Feature Re-calc":
+                from gntools.tools.gxf_mrna_feature_re_calc import (
+                    GxfMrnaFeatureReCalcController,
+                )
+
+                page.controller = GxfMrnaFeatureReCalcController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Region Overlap":
+                from gntools.tools.gxf_region_overlap import (
+                    GxfRegionOverlapController,
+                )
+
+                page.controller = GxfRegionOverlapController(
+                    builder, page, self.app_window
+                )
+            elif title == "GXF Representative mRNA ID Select":
+                from gntools.tools.gxf_representative_id import (
+                    GxfRepresentativeIdController,
+                )
+
+                page.controller = GxfRepresentativeIdController(
+                    builder, page, self.app_window
+                )
         except Exception as e:
             import traceback
 

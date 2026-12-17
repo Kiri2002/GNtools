@@ -88,6 +88,9 @@ The human user tests and commits every change. The agent implements, verifies, e
   - `GXF ID Prefix` → `src/tools/gxf_id_prefix.py`
   - `GXF Rename` → `src/tools/gxf_rename.py`
   - `GXF Select` → `src/tools/gxf_select.py`
+  - `GXF mRNA Feature Re-calc` → `src/tools/gxf_mrna_feature_re_calc.py`
+  - `GXF Region Overlap` → `src/tools/gxf_region_overlap.py`
+  - `GXF Representative mRNA ID Select` → `src/tools/gxf_representative_id.py`
 
 ### Implemented tools
 
@@ -127,6 +130,9 @@ The human user tests and commits every change. The agent implements, verifies, e
 - **GXF ID Prefix** — prepends a prefix to `chrId` and to GFF3 `ID`/`Parent` (GTF: `gene_id`/`transcript_id`); output via `GXFWriter` (no GFF3 header). Byte-identical to TBtools `GxfIDAppender` for GFF3 and GTF.
 - **GXF Rename** — `OldName<TAB>NewName` map from a file or pasted text; updates `ID`, `Parent`, `gene_id`, `transcript_id` and `name`, preserving order; output via `GXFWriter`. Byte-identical to TBtools `GXFRenamer` for GFF3 and GTF.
 - **GXF Select** — keeps records whose `ID`/`Parent` (GFF3) or `transcript_id`/`gene_id` (GTF) is in the ID list (one ID per line, whole lines like TBtools `FileTools.fileToHashSet`); GFF3 output has the `##gff-version 3` header, GTF output is unquoted (`GtfWriter`). Byte-identical to TBtools `GXFfilter` for GFF3 and GTF.
+- **GXF mRNA Feature Re-calc** — derives a missing `mRNA` feature per exon-like group (feature regex `exon|cds|utr|.*codon.*`) and appends it with source `Recall`; attributes come from the exon, `Parent` from `gene_id`/`gene_name`, ID from the group's Parent; output always GFF3. Byte-identical to TBtools `RecallmRNAFeature` for GFF3 and GTF.
+- **GXF Region Overlap** — ports `GXFproto` + `GXFOverlaper`: builds the ID/Parent tree, roots are parents that never appear as children, DFS writes every ancestor whose `condition` matches plus all descendants (TBtools tree order, not file order), and each match is prefixed with `# <region line>`. Regions are `chr<TAB>strand<TAB>start<TAB>end`; Extend Length (default 2000) is applied with TBtools' raw start/end quirk; Ignore Strand disables the strand check; chromosome/polypeptide features never match. Byte-identical to TBtools for GFF3/GTF at Extend Length 0/1000 with and without strand checking.
+- **GXF Representative mRNA ID Select** — gene = chromosome + first parent attribute (Parent/parent/gene_id/geneID/gene/Gene_id/Name/name); transcript length = summed `|end-start|+1` of records whose feature fully matches the target pattern (default `CDS`); longest transcript per gene written as `transcript<TAB>gene<TAB>length`; transcripts without a valid parent get `No Valid Parent.` as a fourth column. Byte-identical to TBtools `GXFToRepresentativeIDs` for GFF3/GTF.
 - **GXF Gene Position & Info. Extract** — GFF3/GTF input; target-feature regex default `cds` (case-insensitive full feature-name match); optional gene-position output and optional chr-length-info output. Output gene-position rows follow TBtools `GXFToGenePosFile`: one row per mRNA/transcript feature with `chr, ID, start, end, strand`, then attribute keys discovered across all mRNA/transcript records as `key, value` pairs; multi-values join with `;;;`; missing attributes become `<ID>-NA`. GTF `gene_id`/`transcript_id` undergo TBtools' `gtf2gff` conversion (Parent/ID) and preserve the resulting attribute order. The chromosome-length file lists `chr<TAB>max feature endpoint` across all annotation records (not genome FASTA lengths). Target-feature Parent groups not represented by an mRNA/transcript ID produce TBtools' fallback rows `chr<TAB>Parent<TAB>max end<TAB>min start` and the message `Fixed CDS to Parent Info. Automately.` Verified byte-for-byte against TBtools 2.570 for GFF3, GTF, and fallback-only fixtures. Output files are optional; the Result tab previews both tables; a directory derives `<dir>/<input_stem>.genePos.txt` and `<dir>/<input_stem>.chrLenInfo.txt`.
 
 ### Shared helpers and fixes
@@ -138,7 +144,9 @@ The human user tests and commits every change. The agent implements, verifies, e
 - `src/tools/primer_check.py` — primer pair parsing (tab/whitespace line pairs or FASTA records), reverse/complement helpers, mismatch-aware site search (pigeonhole chunk filter + Hamming verification), amplicon search and TBtools-style formatting.
 - `src/tools/gxf_sequences_extract.py` — GFF3/GTF attribute parsers (GFF3 comma lists and GTF quoted values), feature/attribute discovery, chromosome-aware grouping, feature-count filtering, flank/N-padding extraction, case-preserving reverse complement, TBtools-compatible headers and FASTA output.
 - `src/tools/gxf_gene_position_info_extract.py` — two-pass TBtools-compatible gene-position/info extractor: GTF-to-GFF attribute conversion, mRNA/transcript attribute collection, chromosome feature-endpoint calculation, target-feature Parent aggregation/fallback, and preview-capped output handling. Reuses `detect_gxf_file_type`/`iter_gxf_records` from the GXF Sequences Extract module.
+- `src/tools/gxf_page_base.py` — small shared GTK page base for the newer GXF tools: Result/Log accessors, Run busy state, progress pulse and `run_in_background()` worker helper.
 - `src/tools/gxf_io.py` — TBtools-compatible GFF3/GTF I/O: format detection (`predictFileType`), ordered attribute parsing (`GFFAttrParser`/`GTFAttrParser`), `gtf2gff`/`gff2gtf` conversion, and `Gff3Writer`/`GtfWriter`/`GXFWriter` serialization (including the GTF quoted/unquoted difference and missing GFF3 header when using `GXFWriter`).
+- `src/tools/gxf_io.py` consumers worth remembering: `gxf_mrna_feature_re_calc.py` (RecallmRNAFeature port), `gxf_region_overlap.py` (GXFproto/GXFOverlaper port with hierarchy DFS output) and `gxf_representative_id.py` (GXFToRepresentativeIDs port).
 - `src/tools/gxf_re_build_from_sequences.py` — TBtools-compatible `BatchGffReconstructor` port: light FASTA index (1-based inclusive subsequences with reverse-complement fallback), `makeblastdb`/`blastn` execution and NCBI XML parsing, the hit-filter/chaining/extension algorithm, GFF3 writer and the GTK controller.
 - `src/app_info.py` — shared application ID/name/version, development date, developer name/email, project URL and license ID used by About and packaging metadata.
 - `src/config.py` — `ncbi_email`, `ncbi_api_key` and `smart_max_records` defaults; NCBI options are shared by all NCBI fetch pages.
@@ -243,7 +251,7 @@ Follow the existing pages (Fasta Subseq, Fasta Stats, Sequence Manipulate, ID to
 - File drag & drop: attach `Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)` to entries (and to a text view where a map file can be dropped). The drop callback receives a `Gdk.FileList`; use `value.get_files()[0].get_path()`.
 - Controller constructor signature: `(self, builder, page_root, window=None)`; `self.window = window or page_root.get_root()`. Pass `self.app_window` from `PageLoader` when binding file dialogs.
 - Threading: run blocking work in a daemon `threading.Thread`; return data and call `GLib.idle_add(on_task_done, …)`. Use `_start_pulse` / `_stop_pulse` with a `GLib.timeout_add` pulse timer for progress.
-- Log messages use a `[ToolName]` prefix (e.g. `[Subseq]`, `[Stats]`, `[Manipulate]`, `[Simplify]`, `[Rename]`, `[Prefix]`, `[Convert]`, `[Merge]`, `[Split]`, `[Representative]`, `[PatternLocate]`, `[SSR]`, `[WindowStat]`, `[Basic]`, `[Advanced]`, `[SmartFetch]`, `[GenBankToFasta]`, `[ORFSingle]`, `[ORFBatch]`, `[TranslateCDS]`, `[SixFrame]`, `[PrimerCheck]`, `[GXFExtract]`, `[GXFMatch]`, `[GXFGenePos]`). Validate input before disabling Run; log clear error messages.
+- Log messages use a `[ToolName]` prefix (e.g. `[Subseq]`, `[Stats]`, `[Manipulate]`, `[Simplify]`, `[Rename]`, `[Prefix]`, `[Convert]`, `[Merge]`, `[Split]`, `[Representative]`, `[PatternLocate]`, `[SSR]`, `[WindowStat]`, `[Basic]`, `[Advanced]`, `[SmartFetch]`, `[GenBankToFasta]`, `[ORFSingle]`, `[ORFBatch]`, `[TranslateCDS]`, `[SixFrame]`, `[PrimerCheck]`, `[GXFExtract]`, `[GXFMatch]`, `[GXFGenePos]`, `[GXFReBuild]`, `[GXFIDPrefix]`, `[GXFRename]`, `[GXFSelect]`, `[GXFRecall]`, `[GXFOverlap]`, `[GXFRepID]`). Validate input before disabling Run; log clear error messages.
 - Text output cap: generated FASTA/text previews are capped at 1,000,000 characters with a note telling the user to set an output file; this avoids huge GtkTextViews.
 - The keyboard shortcuts dialog is the `Adw.ShortcutsDialog` in
   `src/shortcuts-dialog.ui`, loaded from the GResource by `GntoolsApplication`.
@@ -355,8 +363,12 @@ GNtools/
         ├── gxf_gene_position_info_extract.py
         ├── gxf_id_prefix.py
         ├── gxf_io.py
+        ├── gxf_mrna_feature_re_calc.py
+        ├── gxf_page_base.py
         ├── gxf_re_build_from_sequences.py
+        ├── gxf_region_overlap.py
         ├── gxf_rename.py
+        ├── gxf_representative_id.py
         └── gxf_select.py
 ```
 
