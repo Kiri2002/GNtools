@@ -127,6 +127,7 @@ Tool modules
    gntools.tools.motif_pattern
    gntools.tools.msa_trim
    gntools.tools.msa_viewer
+   gntools.tools.multiple_synteny_plot
    gntools.tools.ncbi_sequence_download_basic
    gntools.tools.ncbi_smart_mixed_id_fetch
    gntools.tools.ncbi_utils

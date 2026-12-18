@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Multiple Synteny Plot":
+                from gntools.tools.multiple_synteny_plot import (
+                    MultipleSyntenyController,
+                )
+
+                page.controller = MultipleSyntenyController(
+                    builder, page, self.app_window
+                )
             elif title == "Text Transformat for Micro-Synteny View":
                 from gntools.tools.micro_synteny_format import (
                     MicroSyntenyFormatController,

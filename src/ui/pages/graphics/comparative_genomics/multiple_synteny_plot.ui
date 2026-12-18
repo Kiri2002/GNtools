@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,35 +9,122 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">Multiple Synteny Plot</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">Graphics / Comparative Genomics / Multiple Synteny Plot</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child><object class="GtkLabel" id="page_title"><property name="label">Multiple Synteny Plot</property><property name="xalign">0</property><style><class name="title-2"/></style></object></child>
+        <child><object class="GtkLabel" id="page_description"><property name="label">Stacked genome tracks with chromosome blocks and arcs linking syntenic gene pairs.</property><property name="xalign">0</property><property name="wrap">true</property><style><class name="dim-label"/></style></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Layout:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
+                <child><object class="GtkEntry" id="layout_entry"><property name="placeholder-text">genome: chr1 chr2 ... (prefix a chromosome with - to reverse it)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="layout_btn"><property name="label">...</property><property name="tooltip-text">Select the chromosome layout</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Simplified GFF:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
+                <child><object class="GtkEntry" id="gff_entry"><property name="placeholder-text">chr, gene, start, end [, displayChr, displayName]</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="gff_btn"><property name="label">...</property><property name="tooltip-text">Select the simplified GFF</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Gene pairs:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
+                <child><object class="GtkEntry" id="pairs_entry"><property name="placeholder-text">geneA, geneB pairs (optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="pairs_btn"><property name="label">...</property><property name="tooltip-text">Select the gene pairs</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Highlights:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
+                <child><object class="GtkEntry" id="highlight_entry"><property name="placeholder-text">gene, R,G,B or #rrggbb (optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="highlight_btn"><property name="label">...</property><property name="tooltip-text">Select highlight genes</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkCheckButton" id="labels_check"><property name="label">Show Highlight Labels</property><property name="active">true</property></object></child>
+                <child><object class="GtkLabel"><property name="label">Title:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkEntry" id="title_entry"><property name="text">Multiple Synteny Plot</property><property name="hexpand">true</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Each layout line lists one genome's chromosomes; chromosomes are concatenated in that order using the maximum gene end as length. Link arcs connect pairs when both genes are in the GFF, and highlighted genes are marked with their colour.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default MultipleSynteny.png)</property><property name="hexpand">true</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the figure</property></object></child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child><object class="GtkButton" id="run_button"><property name="label">Run</property><style><class name="suggested-action"/></style></object></child>
+        <child><object class="GtkProgressBar" id="progress_bar"><property name="valign">center</property><property name="hexpand">true</property><property name="show-text">false</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
         <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="result_textview"><property name="editable">false</property><property name="monospace">true</property><property name="wrap-mode">none</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Result</property></object></child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="log_textview"><property name="editable">false</property><property name="monospace">true</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Log</property></object></child>
       </object>
     </child>
   </object>

@@ -123,6 +123,9 @@ figure path and a short summary.
    * - **Text Transformat for Micro-Synteny View**
      - Gene pair or BLAST tabular file, optional simplified GFF
      - Linked-region table for the multiple GFF synteny viewer.
+   * - **Multiple Synteny Plot**
+     - Chromosome layout, simplified GFF, gene pairs
+     - Stacked genome tracks with syntenic link arcs.
 
 PCA Analysis
 ------------
@@ -700,6 +703,22 @@ Text Transformat for Micro-Synteny View
   subject, subject start/end, bit score and E-value. Output defaults to
   ``LinkedRegion.txt`` and is byte-identical to TBtools'
   ``FormatTranformerForMultipleGffViewer``.
+
+Multiple Synteny Plot
+---------------------
+
+**Graphics → Comparative Genomics → Multiple Synteny Plot**
+
+* The **layout** file lists one genome per line as ``name: chr1 chr2 ...``
+  (optionally ``name: R,G,B chr1 ...`` for a track colour, and a leading ``-``
+  on a chromosome to reverse it). Chromosome lengths come from the maximum gene
+  end in the **simplified GFF** (``chr<TAB>gene<TAB>start<TAB>end`` with
+  optional display columns).
+* Genomes are stacked as horizontal tracks of concatenated chromosomes; **gene
+  pairs** draw arcs between genomes and **highlight** genes (``gene<TAB>R,G,B``
+  or ``gene<TAB>#rrggbb``) are marked with coloured ticks and optional labels.
+  PNG output defaults to ``MultipleSynteny.png``; this is a static matplotlib
+  replacement for TBtools' interactive Multiple Synteny viewer.
 
 .. note::
 

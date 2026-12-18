@@ -136,6 +136,7 @@ explains, and pauses.
   Genome Length Filter → `genome_length_filter.py`
   Text Merge for MCScanX → `mcscanx_text_merge.py`
   Text Transformat for Micro-Synteny View → `micro_synteny_format.py`
+  Multiple Synteny Plot → `multiple_synteny_plot.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -481,6 +482,8 @@ plain/gz fixtures, 12/12 combinations).
   to `PrepareFileFromMCScanXtoTBtools`, collinear pair-set verified.
 - Text Transformat for Micro-Synteny View: gene-pair or BLAST tabular to linked
   region table; byte-identical to `FormatTranformerForMultipleGffViewer`.
+- Multiple Synteny Plot: stacked genome tracks from a layout + simplified GFF
+  with gene-pair arcs and highlighted genes.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.
 - GFA Viz: GFA segments (LN tag or sequence length) and links as a BFS-ordered
@@ -532,7 +535,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (19 leaves) and Others (57); most
+- Placeholder pages remain across Graphics (18 leaves) and Others (57); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
