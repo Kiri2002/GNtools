@@ -144,6 +144,7 @@ Tool modules
    gntools.tools.trans_value_sum
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer
+   gntools.tools.unrooted_tree_view
    gntools.tools.upset_plot
    gntools.tools.venn_diagram
    gntools.tools.volcano_plot

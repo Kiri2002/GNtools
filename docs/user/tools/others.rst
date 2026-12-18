@@ -88,6 +88,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Simple q-PCR Summary**
      - q-PCR table (sample, control Ct, gene Ct)
      - 2^-ddCt mean and standard deviation per sample.
+   * - **Unrooted Tree Viz**
+     - Newick tree file
+     - Radial equal-angle tree drawing with rotated leaf names.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -385,6 +388,21 @@ Simple Tree View
 * The tree is saved as a PNG (``SimpleTree.png`` by default) with a branch
   length axis; this replaces TBtools' interactive Simple Tree View window with a
   static figure.
+
+Unrooted Tree Viz
+-----------------
+
+**Others → Phylogenetics → Unrooted Tree Viz**
+
+* Reads a Newick file and draws it radially: leaves are spread evenly around
+  the circle, internal nodes take the mean angle of their children, and branch
+  lengths (or equal unit branches, when **Use Branch Lengths** is off) set the
+  radius.
+* **Ladderize** orders clades by size; **Show Leaf Names** can be disabled.
+  Labels sit just outside the tips, left-aligned on the right half and
+  right-aligned on the left half.
+* The figure is saved as a PNG (``UnrootedTree.png`` by default) with an equal
+  aspect ratio and no axes.
 
 Simple q-PCR Summary
 --------------------

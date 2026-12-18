@@ -607,6 +607,14 @@ class PageLoader:
                 page.controller = ExpressionPlotController(
                     builder, page, self.app_window
                 )
+            elif title == "Unrooted Tree Viz":
+                from gntools.tools.unrooted_tree_view import (
+                    UnrootedTreeViewController,
+                )
+
+                page.controller = UnrootedTreeViewController(
+                    builder, page, self.app_window
+                )
             elif title == "Newick SubTree":
                 from gntools.tools.newick_subtree import (
                     NewickSubTreeController,
