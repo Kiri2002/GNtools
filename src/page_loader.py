@@ -423,6 +423,12 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Multi. Ab1 Align":
+                from gntools.tools.ab1_align import Ab1AlignController
+
+                page.controller = Ab1AlignController(
+                    builder, page, self.app_window
+                )
             elif title == "Multi. Ab1 View":
                 from gntools.tools.ab1_view import Ab1ViewController
 

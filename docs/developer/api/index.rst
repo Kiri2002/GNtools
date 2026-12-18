@@ -27,6 +27,7 @@ Tool modules
    :toctree: generated
    :nosignatures:
 
+   gntools.tools.ab1_align
    gntools.tools.ab1_utils
    gntools.tools.ab1_view
    gntools.tools.admixture_viz

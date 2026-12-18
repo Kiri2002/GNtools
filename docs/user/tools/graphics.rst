@@ -869,6 +869,21 @@ Multi. Ab1 View
   name. **Show Called Bases** toggles the base letters; output defaults to
   ``Ab1View.png``.
 
+Multi. Ab1 Align
+----------------
+
+**Graphics → Multi. Ab1 Viz → Multi. Ab1 Align**
+
+* Aligns every read globally to the **first** file's read (match 1, mismatch
+  -1, gap open -2, gap extend -1) with free 3' overhangs and penalised 5'
+  gaps, so the reference starts at column 1. Each row is drawn as coloured
+  bases: matches keep their base colour, substitutions are red, insertions
+  relative to the reference are blue, and gaps are grey dashes.
+* **Columns per Block** splits long alignments into readable blocks; **Max
+  Reads** limits the number of reads. Output defaults to ``Ab1Align.png``.
+  This is a static matplotlib replacement for TBtools' interactive
+  ``SangerPeakVisualizerTBtoolsPanel``.
+
 .. note::
 
    Both new matplotlib renderings of the TBtools "Simple PCA

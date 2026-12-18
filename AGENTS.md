@@ -148,6 +148,7 @@ explains, and pauses.
   Unlimited Synteny Plot for MCScanX → `micro_synteny_plot.py`
   Multiple Micro-synteny View → `micro_synteny_view.py`
   Multi. Ab1 View → `ab1_view.py` (+ `ab1_utils.py`)
+  Multi. Ab1 Align → `ab1_align.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -518,6 +519,9 @@ plain/gz fixtures, 12/12 combinations).
   shaded band, highlighted genes and per-panel titles.
 - Multi. Ab1 View: stacked Sanger chromatograms from ABIF trace channels with
   base calls, using the shared `ab1_utils.read_ab1` reader.
+- Multi. Ab1 Align: global alignment of all reads to the first read as a
+  coloured base grid with substitution/insertion highlighting and block
+  splitting.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.
 - GFA Viz: GFA segments (LN tag or sequence length) and links as a BFS-ordered
@@ -569,7 +573,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (9 leaves) and Others (55); most
+- Placeholder pages remain across Graphics (8 leaves) and Others (55); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
