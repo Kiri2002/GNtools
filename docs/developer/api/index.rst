@@ -48,6 +48,7 @@ Tool modules
    gntools.tools.fasta_subseq
    gntools.tools.fasta_to_table_convert
    gntools.tools.fasta_window_stat
+   gntools.tools.file_line_count
    gntools.tools.genbank_to_fasta
    gntools.tools.gene_family_structure
    gntools.tools.genome_walking

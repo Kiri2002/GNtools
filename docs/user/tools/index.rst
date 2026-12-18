@@ -15,3 +15,4 @@ the inputs, outputs and conventions of every implemented tool in that group.
    blast
    blast-xml
    go-kegg
+   others

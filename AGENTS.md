@@ -73,6 +73,7 @@ explains, and pauses.
   Sequence Download (Advanced) → `bulk_ncbi_sequence_download_advanced.py`;
   NCBI Smart Mixed-ID Fetch → `ncbi_smart_mixed_id_fetch.py`; GenBank to Fasta
   → `genbank_to_fasta.py`
+- File Line Count → `file_line_count.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -218,6 +219,11 @@ explains, and pauses.
   new implementation (TBtools uses feijipan backend files), live-verified.
 - KEGG Pathway Map: paints KEGG html/png maps with Pillow (log2FC or RGB mode),
   map html + summary htmls; synthetic fixture verified.
+
+**Others** — File Line Count: count lines of a plain/`.gz` file or pasted
+text, optional empty-line and annotation-prefix filters; output
+`Number of Line:<n>` (byte-identical count to TBtools `FileLineCounts` on
+plain/gz fixtures, 12/12 combinations).
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
@@ -384,5 +390,6 @@ No fixed pending feature. When asked for the next tool:
 2. Read the decompiled source under `/home/kiri/Develop/TBtools-reverse/`.
 3. Follow the neighbouring controller conventions, implement the `.ui`,
    controller and `page_loader.py` branch.
-4. Verify headlessly, update this guide and `README.md`, and pause with
+4. Verify headlessly, update this guide, `docs/user/tools/<group>.rst`
+   and the API index, then pause with
    `[WAITING FOR USER TO COMMIT AND TEST]`.

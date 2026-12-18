@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "File Line Count":
+                from gntools.tools.file_line_count import (
+                    FileLineCountController,
+                )
+
+                page.controller = FileLineCountController(
+                    builder, page, self.app_window
+                )
             elif title == "GXF Fix":
                 from gntools.tools.gxf_fix import GxfFixController
 
