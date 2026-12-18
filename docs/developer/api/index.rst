@@ -38,6 +38,7 @@ Tool modules
    gntools.tools.blast_xml_plots
    gntools.tools.blast_xml_tables
    gntools.tools.blast_zone
+   gntools.tools.blosum62_data
    gntools.tools.browse_matrix
    gntools.tools.bulk_ncbi_sequence_download_advanced
    gntools.tools.circle_gene_view
@@ -121,6 +122,7 @@ Tool modules
    gntools.tools.plantcare_classify
    gntools.tools.pretty_table
    gntools.tools.primer_check
+   gntools.tools.protein_similarity_matrix
    gntools.tools.qpcr_summary
    gntools.tools.random_item_select
    gntools.tools.rpkm_tpm_calculate

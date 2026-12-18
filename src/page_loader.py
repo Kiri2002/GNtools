@@ -615,6 +615,14 @@ class PageLoader:
                 page.controller = ExpressionPlotController(
                     builder, page, self.app_window
                 )
+            elif title == "Protein Pairwise Similarity Matrix":
+                from gntools.tools.protein_similarity_matrix import (
+                    ProteinSimilarityController,
+                )
+
+                page.controller = ProteinSimilarityController(
+                    builder, page, self.app_window
+                )
             elif title == "Simple MSA Viewer":
                 from gntools.tools.msa_viewer import MsaViewerController
 

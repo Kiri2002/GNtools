@@ -97,6 +97,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Simple MSA Viewer**
      - Aligned FASTA file
      - Coloured, block-wrapped alignment figure.
+   * - **Protein Pairwise Similarity Matrix**
+     - Protein FASTA file
+     - Global alignment of every pair, similarity percentages matrix.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -425,6 +428,21 @@ Simple MSA Viewer
 * Each block starts with its 1-based alignment position, so long alignments
   remain readable. The result is a PNG (``MSAView.png`` by default); TBtools'
   version is an interactive JIGplot window.
+
+Protein Pairwise Similarity Matrix
+----------------------------------
+
+**Others → Phylogenetics → Protein Pairwise Similarity Matrix**
+
+* Reads a protein FASTA and globally aligns every ordered pair with the
+  BLOSUM62 matrix bundled with TBtools, gap open 10, gap extension 0.5 and free
+  end gaps (TBtools' default settings).
+* Similarity counts identical residues plus substitutions whose BLOSUM62 score
+  is positive, divided by the alignment length and written as a percentage with
+  two decimals; the matrix has sequence IDs as both header and row names.
+* This is a direct port of TBtools' ``NeedleManWunschAlign`` /
+  ``CalculateSimilarity``; the matrix (including its asymmetric values for
+  swapped pairs) is byte-identical to TBtools.
 
 Expression Correlation Calc
 ---------------------------
