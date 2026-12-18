@@ -129,6 +129,9 @@ figure path and a short summary.
    * - **Dual Systemy Plot for MCscanX**
      - CTL, simplified GFF, collinearity file
      - Two-genome synteny figure with block arcs.
+   * - **Prepare TGA Info. Files**
+     - A TGA image
+     - Colour-code table plus a swatch preview PNG.
 
 PCA Analysis
 ------------
@@ -738,6 +741,19 @@ Dual Systemy Plot for MCscanX
   **gene labels** mark selected genes. Same-genome pair filters and a title are
   available. PNG output defaults to ``DualSynteny.png``; this is a static
   matplotlib replacement for TBtools' interactive dual synteny window.
+
+Prepare TGA Info. Files
+-----------------------
+
+**Graphics → HeatMap Illustrator → Super HeatMap Browser → Prepare TGA Info. Files**
+
+* Reads a TGA image (via Pillow) and collects every unique RGB colour in
+  first-seen order scanning columns then rows, matching TBtools'
+  ``parseColorCode``.
+* Writes a ``#Sample<TAB>ColorCode`` table with one tab-prefixed
+  ``R,G,B`` row per colour (byte-identical to TBtools on the test palette) and
+  an optional swatch preview PNG. Default names are ``ColorCode.tab.xls`` and
+  ``ColorCode.png``.
 
 .. note::
 

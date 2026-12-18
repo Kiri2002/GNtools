@@ -169,6 +169,7 @@ Tool modules
    gntools.tools.table_transposition
    gntools.tools.tau_calc
    gntools.tools.text_block_extract
+   gntools.tools.tga_color_code
    gntools.tools.trans_value_sum
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer

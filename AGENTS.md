@@ -138,6 +138,7 @@ explains, and pauses.
   Text Transformat for Micro-Synteny View → `micro_synteny_format.py`
   Multiple Synteny Plot → `multiple_synteny_plot.py`
   Dual Systemy Plot for MCscanX → `dual_synteny_plot.py`
+  Prepare TGA Info. Files → `tga_color_code.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -487,6 +488,8 @@ plain/gz fixtures, 12/12 combinations).
   with gene-pair arcs and highlighted genes.
 - Dual Systemy Plot for MCscanX: two-genome chromosome tracks from CTL + GFF
   with colour-coded collinear blocks, block-size filter and gene labels.
+- Prepare TGA Info. Files: unique TGA colours to a colour-code table plus a
+  swatch preview; table byte-identical to TBtools `parseColorCode`.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.
 - GFA Viz: GFA segments (LN tag or sequence length) and links as a BFS-ordered
@@ -538,7 +541,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (17 leaves) and Others (57); most
+- Placeholder pages remain across Graphics (16 leaves) and Others (57); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

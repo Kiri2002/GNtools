@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Prepare TGA Info. Files":
+                from gntools.tools.tga_color_code import (
+                    TgaColorCodeController,
+                )
+
+                page.controller = TgaColorCodeController(
+                    builder, page, self.app_window
+                )
             elif title == "Dual Systemy Plot for MCscanX":
                 from gntools.tools.dual_synteny_plot import (
                     DualSyntenyController,
