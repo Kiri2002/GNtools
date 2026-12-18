@@ -457,7 +457,7 @@ Parse MAST XML File
   ``<input>_SequenceInfo.tab`` next to the XML.
 
 Visualize Motif Pattern (from meme.xml/mast.xml)
------------------------------------------------
+------------------------------------------------
 
 **Graphics → BioSequence Structure Illustrator → Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))**
 
@@ -504,7 +504,7 @@ MEME/MAST Xml to Tab
   formats; default file name is ``MemeMastXml.tab`` next to the XML.
 
 Generate Motif Matrix from Sequences
------------------------------------
+------------------------------------
 
 **Graphics → MEME Suite Wrapper → Generate Motif Matrix from Sequences**
 
@@ -634,7 +634,7 @@ Gene Structure View (Advanced)
   ``GeneStructureAdvanced.png``.
 
 Visualize Domain Pattern (from NCBI Batch-CDD)
----------------------------------------------
+----------------------------------------------
 
 **Graphics → BioSequence Structure Illustrator → Visualize Domain Pattern (from NCBI Batch-CDD)**
 
@@ -648,7 +648,7 @@ Visualize Domain Pattern (from NCBI Batch-CDD)
   ``CDDDomainPattern.png``.
 
 Visualize Pfam Result (from InterPro Web)
-----------------------------------------
+-----------------------------------------
 
 **Graphics → BioSequence Structure Illustrator → Visualize Pfam Result (from InterPro Web)**
 
@@ -709,7 +709,7 @@ Text Merge for MCScanX
   name ``MergedMCScanX.txt``.
 
 Text Transformat for Micro-Synteny View
---------------------------------------
+---------------------------------------
 
 **Graphics → Comparative Genomics → Text Transformat for Micro-Synteny View**
 
@@ -768,7 +768,7 @@ Prepare TGA Info. Files
   ``ColorCode.png``.
 
 eFP Browser
-------------
+-----------
 
 **Graphics → HeatMap Illustrator → Super HeatMap Browser → eFP Browser**
 
