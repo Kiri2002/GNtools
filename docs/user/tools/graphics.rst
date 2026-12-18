@@ -45,6 +45,9 @@ figure path and a short summary.
    * - **Circle Gene View**
      - Table (chromosome, start, end, ID)
      - Circular chromosome ideogram with gene ticks around the circle.
+   * - **Basic Circos**
+     - Chromosome lengths, optional feature and link tables
+     - Circular ideogram with feature ticks and linking curves.
    * - **Grouped Distribution Plot**
      - Two-column table (group, value)
      - Bar, box, violin or swarm plot of grouped replicate values.
@@ -306,6 +309,23 @@ Circle Gene View
 * **Show Gene Labels** adds the gene IDs, rotated to follow the circle; the
   figure is saved with a tight bounding box so labels are not clipped. Default
   output is ``CircleGeneView.png``.
+
+Basic Circos
+------------
+
+**Graphics → Show Genes on Chromosome → Basic Circos**
+
+* The **chromosome lengths** table uses ``chromosome<TAB>length`` (a third
+  column, if present, is used as the length). Chromosome arcs are proportional
+  to those lengths and separated by **Gap (degrees)**.
+* The optional **feature table** is ``chromosome<TAB>start<TAB>end``; each
+  feature adds ticks at both ends between the inner and outer ring.
+* The optional **link table** has six tab-separated columns — chromosome 1,
+  start 1, end 1, chromosome 2, start 2, end 2 — and each link is drawn as a
+  quadratic curve between the midpoints of the two regions, coloured by link
+  order.
+* Chromosome names are written outside the ring. Default output is
+  ``BasicCircos.png`` next to the chromosome table.
 
 .. note::
 

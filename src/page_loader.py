@@ -431,6 +431,12 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "Basic Circos":
+                from gntools.tools.basic_circos import BasicCircosController
+
+                page.controller = BasicCircosController(
+                    builder, page, self.app_window
+                )
             elif title == "Circle Gene View":
                 from gntools.tools.circle_gene_view import (
                     CircleGeneViewController,
