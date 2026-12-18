@@ -826,7 +826,7 @@ Genome Analysis Init
   stripped from the output stem).
 
 Unlimited Synteny Plot for MCScanX
----------------------------------
+----------------------------------
 
 **Graphics → Comparative Genomics → Unlimited Synteny Plot for MCScanX**
 
