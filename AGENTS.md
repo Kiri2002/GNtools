@@ -98,6 +98,7 @@ explains, and pauses.
   Admixture Qmatrix Viz → `admixture_viz.py`
   SRA XML to Table → `sra_xml_to_table.py`
   SRA Run to Info. Tab → `sra_run_info.py`
+  Differential Expression Analysis Prepare → `de_comparison_prepare.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -371,6 +372,8 @@ plain/gz fixtures, 12/12 combinations).
   study summary; byte-identical to `ParseSRAXml2Table`, multi-root supported.
 - SRA Run to Info. Tab: batches of SRA accessions via NCBI `efetch(db=sra)`
   merged into one run table; live-verified byte-identical to `SRANum2Info`.
+- Differential Expression Analysis Prepare: GTK sample grouping and
+  comparison builder writing `sample.info` and `comp.info` for DE analysis.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -514,7 +517,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (23 leaves) and Others (59); most
+- Placeholder pages remain across Graphics (23 leaves) and Others (58); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

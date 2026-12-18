@@ -701,6 +701,14 @@ class PageLoader:
                 page.controller = UnrootedTreeViewController(
                     builder, page, self.app_window
                 )
+            elif title == "Differential Expression Analysis Prepare":
+                from gntools.tools.de_comparison_prepare import (
+                    DeComparisonPrepareController,
+                )
+
+                page.controller = DeComparisonPrepareController(
+                    builder, page, self.app_window
+                )
             elif title == "SRA Run to Info. Tab":
                 from gntools.tools.sra_run_info import SraRunInfoController
 

@@ -118,6 +118,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **SRA Run to Info. Tab**
      - List of SRA accessions
      - Combined run table fetched from NCBI E-utilities.
+   * - **Differential Expression Analysis Prepare**
+     - Expression matrix with sample header
+     - sample.info / comp.info metadata files for DE analysis.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -477,6 +480,21 @@ Needleman Wunsch (Global Alignment)
   similarity and gap statistics followed by 50-column blocks with positions) or
   plain FASTA. Both formats, including the position and percentage formatting,
   are byte-identical to TBtools' ``NeedleManWunschAlign``.
+
+Differential Expression Analysis Prepare
+----------------------------------------
+
+**Others → HTS Data → Differential Expression Analysis Prepare**
+
+* Load the sample names from the header of an expression matrix (the first
+  column holds row names; tab or comma separated). Select samples with
+  Ctrl+click, type a group name and press **Add**; repeat for each group.
+* Select exactly two groups and press **Compare Selected Groups** to record a
+  comparison (the first selected group comes first). **Remove** deletes
+  selected comparisons. **Export Files** writes ``sample.info``
+  (``sample<TAB>flag<TAB>group``) and ``comp.info`` (``first<TAB>second``) into
+  the chosen directory, creating it when needed. The Result tab previews both
+  files.
 
 SRA Run to Info. Tab
 --------------------
