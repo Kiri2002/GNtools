@@ -82,6 +82,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Simple Tree View**
      - Newick tree file
      - Rectangular cladogram or phylogram with leaf names.
+   * - **Newick SubTree**
+     - Newick tree, taxon list
+     - Prunes a tree down to the listed taxa and collapses single-child nodes.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -379,6 +382,21 @@ Simple Tree View
 * The tree is saved as a PNG (``SimpleTree.png`` by default) with a branch
   length axis; this replaces TBtools' interactive Simple Tree View window with a
   static figure.
+
+Newick SubTree
+--------------
+
+**Others → Phylogenetics → Newick SubTree**
+
+* Reads a Newick tree and a taxon list (one name per line). In exact mode a
+  leaf is kept only when its name equals a listed name; with **Taxon Contain
+  Mode** a leaf is kept when its name contains any listed name.
+* Unmatched leaves are removed, empty internal branches are dropped, and
+  single-child nodes are collapsed with their branch lengths summed (so the
+  sub-tree keeps the original root-to-tip distances).
+* The result is written as standard Newick (``SubTree.nwk`` by default) and
+  shown in the Result tab; an empty taxon list or a list that matches nothing
+  produces a clear error.
 
 Expression Calculate (RPKM/FPKM/TPM)
 ------------------------------------

@@ -607,6 +607,14 @@ class PageLoader:
                 page.controller = ExpressionPlotController(
                     builder, page, self.app_window
                 )
+            elif title == "Newick SubTree":
+                from gntools.tools.newick_subtree import (
+                    NewickSubTreeController,
+                )
+
+                page.controller = NewickSubTreeController(
+                    builder, page, self.app_window
+                )
             elif title == "Simple Tree View":
                 from gntools.tools.simple_tree_view import (
                     SimpleTreeViewController,

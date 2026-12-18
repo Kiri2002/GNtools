@@ -86,6 +86,7 @@ explains, and pauses.
   Expression Plot → `expression_plot.py`
   Expression Calculate (RPKM/FPKM/TPM) → `rpkm_tpm_calculate.py`
   Simple Tree View → `simple_tree_view.py`
+  Newick SubTree → `newick_subtree.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -324,6 +325,8 @@ plain/gz fixtures, 12/12 combinations).
   byte-identical to TBtools' `RPKMcalculator` and `TPMcalculator`.
 - Simple Tree View: Newick to a rectangular phylogram/cladogram PNG via
   Biopython (branch-length and ladderize options, leaf labels).
+- Newick SubTree: keeps listed taxa (exact or contain mode), prunes the rest,
+  collapses single-child nodes with summed branch lengths, writes Newick.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -443,7 +446,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (32 leaves) and Others (71); most
+- Placeholder pages remain across Graphics (32 leaves) and Others (70); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
