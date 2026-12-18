@@ -107,6 +107,7 @@ explains, and pauses.
   Visualize Gene Structure (from GTF/GFF3 File) → `gene_structure_gxf.py`
   Parse MAST XML File → `mast_xml_parse.py`
   Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite)) → `motif_pattern.py`
+  Simple PlantCARE Classify → `plantcare_classify.py` (+ `plantcare_classes.py`)
   Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
   ColorPicker → `color_picker.py`
   Discrete Color Scheme Generator → `discrete_color_scheme.py`
@@ -383,6 +384,9 @@ plain/gz fixtures, 12/12 combinations).
 - Visualize Motif Pattern (from meme.xml/mast.xml): static motif-hit figure
   for MEME and MAST XML, sequence lines, coloured motif blocks, motif numbers,
   max-motif filter.
+- Simple PlantCARE Classify: appends TBtools' category/sub-category to each
+  PlantCARE row from the bundled 98-entry table; short rows get NA instead of
+  crashing.
 - Browse Matrix: paged aligned viewer for large numeric/design tables,
   configurable separator/comment prefix/rows per page, header repeated, max 40
   columns, gzip; reuses `big_file_preview.table_page`.
@@ -422,7 +426,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (35 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (34 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

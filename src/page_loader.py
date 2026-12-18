@@ -439,6 +439,14 @@ class PageLoader:
                 page.controller = MotifPatternController(
                     builder, page, self.app_window
                 )
+            elif title == "Simple PlantCARE Classify":
+                from gntools.tools.plantcare_classify import (
+                    PlantCareClassifyController,
+                )
+
+                page.controller = PlantCareClassifyController(
+                    builder, page, self.app_window
+                )
             elif title == "Parse MAST XML File":
                 from gntools.tools.mast_xml_parse import (
                     MastXmlParseController,

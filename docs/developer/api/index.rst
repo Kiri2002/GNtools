@@ -111,6 +111,8 @@ Tool modules
    gntools.tools.ncbi_smart_mixed_id_fetch
    gntools.tools.ncbi_utils
    gntools.tools.orf_utils
+   gntools.tools.plantcare_classes
+   gntools.tools.plantcare_classify
    gntools.tools.pretty_table
    gntools.tools.primer_check
    gntools.tools.seq_logo

@@ -66,6 +66,9 @@ figure path and a short summary.
    * - **Visualize Motif Pattern (from meme.xml/mast.xml)**
      - MEME or MAST XML result
      - Motif hits drawn as coloured blocks along sequence lines.
+   * - **Simple PlantCARE Classify**
+     - PlantCARE result table
+     - Appends category and sub-category columns to each row.
    * - **Browse Matrix (Design Matrix Explorer)**
      - Large table file
      - Paged, aligned view of a numeric or design matrix.
@@ -403,6 +406,22 @@ Visualize Motif Pattern (from meme.xml/mast.xml)
   number. **Max Motif Number** drops hits above the limit.
 * Default output is ``MotifPattern.png`` next to the XML. This replaces
   TBtools' interactive JIGplot window with a static PNG.
+
+Simple PlantCARE Classify
+-------------------------
+
+**Graphics → BioSequence Structure Illustrator → Simple PlantCARE Classify**
+
+* Reads a PlantCARE result table and appends two tab-separated columns to every
+  line: the element **category** and its **sub-category**. The description used
+  for the lookup is column 8 (index 7), exactly as in TBtools.
+* The 98-entry classification table bundled with TBtools 2.570 is embedded in
+  ``plantcare_classes.py``; descriptions not found in it (and rows with fewer
+  than eight columns) receive ``NA`` and ``NA``.
+* Output defaults to ``PlantCARE_Classified.tab`` next to the input; valid rows
+  are byte-identical to TBtools' ``PlantCAREResultClassify``. Short rows are
+  written with ``NA`` instead of raising ``ArrayIndexOutOfBoundsException``
+  (documented deviation).
 
 .. note::
 
