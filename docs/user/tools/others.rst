@@ -35,6 +35,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Table file or pasted text
      - Counts the unique values of one column, optionally with a header row,
        frequency sorting and a Frequency column.
+   * - **Table Append**
+     - Two table files, one key column each
+     - Appends the matching rows of the second table to every row of the first
+       table; duplicate keys are joined with ``;``.
 
 File Line Count
 ---------------
@@ -136,6 +140,23 @@ Table Column Unique
 * TBtools counts comment lines after the header and crashes on blank lines
   (empty split → index out of range). GNtools skips lines that are too short
   with a Log message, so blank lines and ragged tables are safe.
+
+Table Append
+------------
+
+**Others → Table/Text File Manipulator → Table Append**
+
+* Both tables are tab-separated. **KeyCol Index** is 0-based for each table.
+* The second table is indexed by its key column; its value is all remaining
+  columns joined by tabs. When a key occurs several times, the values are
+  joined with ``;`` in input order.
+* Every row of the first table gets ``<TAB><value>`` appended; rows whose key is
+  absent get a trailing tab and an empty value.
+* Short rows are reported as warnings and skipped when the key column is
+  missing; rows with a valid key but fewer other columns are kept.
+* TBtools removes the **first table's** key index from the second table's value
+  (a bug — it should use the second table's index). This quirk is reproduced so
+  output stays byte-identical; when both indexes are equal it has no effect.
 
 .. note::
 

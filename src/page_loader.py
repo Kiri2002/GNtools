@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Table Append":
+                from gntools.tools.table_append import TableAppendController
+
+                page.controller = TableAppendController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Column Unique":
                 from gntools.tools.table_column_unique import (
                     TableColumnUniqueController,
