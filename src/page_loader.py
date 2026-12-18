@@ -371,6 +371,30 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Big Text View":
+                from gntools.tools.big_file_preview import (
+                    BigTextViewerController,
+                )
+
+                page.controller = BigTextViewerController(
+                    builder, page, self.app_window
+                )
+            elif title == "Big Text Preview":
+                from gntools.tools.big_file_preview import (
+                    BigTextPreviewController,
+                )
+
+                page.controller = BigTextPreviewController(
+                    builder, page, self.app_window
+                )
+            elif title == "Big Table Preview":
+                from gntools.tools.big_file_preview import (
+                    BigTablePreviewController,
+                )
+
+                page.controller = BigTablePreviewController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Collapse":
                 from gntools.tools.table_collapse import (
                     TableCollapseController,

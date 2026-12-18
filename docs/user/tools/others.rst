@@ -55,6 +55,16 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Table file, key column
      - Collapses rows sharing a key into one row, joining each column's values
        with ``;`` and optionally removing empty or duplicate values.
+   * - **Big Text View**
+     - Text file (plain or ``.gz``)
+     - Shows the start of a large text file with a character cap.
+   * - **Big Text Preview**
+     - Text file (plain or ``.gz``)
+     - Pages through a large text file with adjustable rows and characters per
+       page.
+   * - **Big Table Preview**
+     - Table file (plain or ``.gz``)
+     - Pages through a large table with aligned columns.
 
 File Line Count
 ---------------
@@ -242,6 +252,23 @@ Table Collapse
   search but *are* collapsed as data afterwards (TBtools behaves the same way).
 * Each cell is split on ``;`` before de-duplication, so values that themselves
   contain ``;`` are treated as lists — a TBtools quirk that is reproduced.
+
+Big File Previewer
+------------------
+
+**Others → Big File Previewer** provides three read-only viewers for large
+files. All of them accept plain text or gzip-compressed files and show the
+content in the Result tab.
+
+* **Big Text View** — shows the first *Max Characters* of a file (default
+  2,000,000) and notes when the preview was truncated.
+* **Big Text Preview** — pages through the file with *Rows per Page* and
+  *Max Chars per Page*; **Previous** and **Next** move between pages, and the
+  Log reports whether more content follows.
+* **Big Table Preview** — pages through a table using *Column Separator*
+  (default tab), *Skip Lines Start With* (default ``#``) and *Rows per Page*;
+  columns are padded so the table stays readable. The header row is repeated on
+  every page, and at most 40 columns are shown.
 
 .. note::
 
