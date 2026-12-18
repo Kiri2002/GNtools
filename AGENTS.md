@@ -92,6 +92,7 @@ explains, and pauses.
   Expression Correlation Calc → `expression_correlation.py`
   Simple MSA Viewer → `msa_viewer.py`
   Protein Pairwise Similarity Matrix → `protein_similarity_matrix.py` (+ `blosum62_data.py`)
+  Needleman Wunsch (Global Alignment) → `needleman_wunsch.py` (+ `dnafull_data.py`)
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -344,6 +345,9 @@ plain/gz fixtures, 12/12 combinations).
 - Protein Pairwise Similarity Matrix: port of TBtools' affine-gap
   Needleman-Wunsch (BLOSUM62, free end gaps) with percentage similarity matrix;
   byte-identical to `CalculateSimilarity`.
+- Needleman Wunsch (Global Alignment): two sequences → EMBOSS or FASTA global
+  alignment with BLOSUM62/DNAFULL and configurable gaps; byte-identical to
+  `NeedleManWunschAlign`.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -468,7 +472,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (31 leaves) and Others (65); most
+- Placeholder pages remain across Graphics (31 leaves) and Others (64); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

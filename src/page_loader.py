@@ -615,6 +615,14 @@ class PageLoader:
                 page.controller = ExpressionPlotController(
                     builder, page, self.app_window
                 )
+            elif title == "Needleman Wunsch (Global Alignment)":
+                from gntools.tools.needleman_wunsch import (
+                    NeedlemanWunschController,
+                )
+
+                page.controller = NeedlemanWunschController(
+                    builder, page, self.app_window
+                )
             elif title == "Protein Pairwise Similarity Matrix":
                 from gntools.tools.protein_similarity_matrix import (
                     ProteinSimilarityController,

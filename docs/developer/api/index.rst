@@ -48,6 +48,7 @@ Tool modules
    gntools.tools.cubic_heatmap
    gntools.tools.degs_dist_plot
    gntools.tools.discrete_color_scheme
+   gntools.tools.dnafull_data
    gntools.tools.eggnog_helper
    gntools.tools.enrichment_bar_plot
    gntools.tools.expression_correlation
@@ -116,6 +117,7 @@ Tool modules
    gntools.tools.ncbi_sequence_download_basic
    gntools.tools.ncbi_smart_mixed_id_fetch
    gntools.tools.ncbi_utils
+   gntools.tools.needleman_wunsch
    gntools.tools.newick_subtree
    gntools.tools.orf_utils
    gntools.tools.plantcare_classes

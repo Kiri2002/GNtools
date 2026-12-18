@@ -100,6 +100,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Protein Pairwise Similarity Matrix**
      - Protein FASTA file
      - Global alignment of every pair, similarity percentages matrix.
+   * - **Needleman Wunsch (Global Alignment)**
+     - Two sequences (files or pasted), gap settings
+     - EMBOSS-style or FASTA global alignment.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -443,6 +446,22 @@ Protein Pairwise Similarity Matrix
 * This is a direct port of TBtools' ``NeedleManWunschAlign`` /
   ``CalculateSimilarity``; the matrix (including its asymmetric values for
   swapped pairs) is byte-identical to TBtools.
+
+Needleman Wunsch (Global Alignment)
+-----------------------------------
+
+**Others → Phylogenetics → Needleman Wunsch (Global Alignment)**
+
+* Aligns two sequences globally with the same affine-gap engine as TBtools:
+  BLOSUM62 for **Protein** and DNAFULL for **DNA**, with configurable **Gap
+  Open**, **Gap Extend**, **End Gap Open** and **End Gap Extend**. As in
+  TBtools, end-gap values are only applied when **Weight End Gaps** is checked.
+* Each sequence can come from a file or be pasted directly; headers provide the
+  IDs (otherwise the file stem is used).
+* **Output** selects EMBOSS-style blocks (score, align length, identity,
+  similarity and gap statistics followed by 50-column blocks with positions) or
+  plain FASTA. Both formats, including the position and percentage formatting,
+  are byte-identical to TBtools' ``NeedleManWunschAlign``.
 
 Expression Correlation Calc
 ---------------------------

@@ -49,27 +49,29 @@ def read_fasta(path, log=None):
     return records
 
 
-def _score(first, second):
-    return BLOSUM62.get(f"{first}-{second}", BLOSUM62["*-*"])
+def _score(first, second, matrix=BLOSUM62):
+    value = matrix.get(f"{first}-{second}")
+    if value is not None:
+        return value
+    return matrix.get("*-*", -4)
 
 
-def align(first, second, gap_open=10.0, gap_extension=0.5):
+def align(first, second, gap_open=10.0, gap_extension=0.5,
+          matrix=BLOSUM62, end_gap_open=0.0, end_gap_extend=0.0):
     x = list(first.upper())
     y = list(second.upper())
     n = len(x)
     m = len(y)
     if n == 0 or m == 0:
         raise ValueError("Empty sequences cannot be aligned.")
-    end_gap_open = 0.0
-    end_gap_extend = 0.0
     match = [[0.0] * m for _ in range(n)]
     xgap = [[0.0] * m for _ in range(n)]
     ygap = [[0.0] * m for _ in range(n)]
-    match[0][0] = _score(x[0], y[0])
+    match[0][0] = _score(x[0], y[0], matrix)
     ygap[0][0] = -end_gap_open - gap_open
     xgap[0][0] = -end_gap_open - gap_open
     for xp in range(1, n):
-        match[xp][0] = _score(x[xp], y[0]) - (
+        match[xp][0] = _score(x[xp], y[0], matrix) - (
             end_gap_open + (xp - 1) * end_gap_extend)
         open_score = match[xp - 1][0] - gap_open
         extend_score = xgap[xp - 1][0] - gap_extension
@@ -77,7 +79,7 @@ def align(first, second, gap_open=10.0, gap_extension=0.5):
         ygap[xp][0] = -end_gap_open - xp * end_gap_extend - gap_open
     ygap[n - 1][0] = ygap[n - 1][0] - end_gap_open + gap_open
     for yp in range(1, m):
-        match[0][yp] = _score(x[0], y[yp]) - (
+        match[0][yp] = _score(x[0], y[yp], matrix) - (
             end_gap_open + (yp - 1) * end_gap_extend)
         open_score = match[0][yp - 1] - gap_open
         extend_score = ygap[0][yp - 1] - gap_extension
@@ -86,7 +88,7 @@ def align(first, second, gap_open=10.0, gap_extension=0.5):
     xgap[0][m - 1] = xgap[0][m - 1] - end_gap_open + gap_open
     for yp in range(1, m):
         for xp in range(1, n):
-            current = _score(x[xp], y[yp])
+            current = _score(x[xp], y[yp], matrix)
             previous_match = match[xp - 1][yp - 1]
             previous_xgap = xgap[xp - 1][yp - 1]
             previous_ygap = ygap[xp - 1][yp - 1]
@@ -197,13 +199,18 @@ def align(first, second, gap_open=10.0, gap_extension=0.5):
             identity += 1
             similarity += 1
         elif x_char != "-" and y_char != "-" and \
-                _score(x_char, y_char) > 0.0:
+                _score(x_char, y_char, matrix) > 0.0:
             similarity += 1
     length = len(x_alignment)
+    score = max(match[n - 1][m - 1], xgap[n - 1][m - 1],
+                ygap[n - 1][m - 1])
     return {
         "identity": identity,
         "similarity": similarity,
         "length": length,
+        "score": score,
+        "x_alignment": "".join(x_alignment),
+        "y_alignment": "".join(y_alignment),
     }
 
 
