@@ -80,6 +80,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Trans Value Sum**
      - Transcript matrix, transcript-to-gene map
      - Sums transcript values into gene-level values.
+   * - **Table Column(Simple) Manipulate**
+     - Table file, column names
+     - Keeps only the listed columns, in the order given.
 
 File Line Count
 ---------------
@@ -351,6 +354,20 @@ Trans Value Sum
   the first such transcript is reported in the Log (TBtools' warning quirk).
 * Rows with fewer columns than the header raise a clear error instead of an
   ``ArrayIndexOutOfBoundsException``.
+
+Table Column(Simple) Manipulate
+-------------------------------
+
+**Others → Table/Text File Manipulator → Table Column(Simple) Manipulate**
+
+* **Column Separator** can be Tab, Comma or Space (whitespace runs).
+* With **Contain Header** on (default), the listed names are matched against the
+  header row; with it off, use ``Column 1``, ``Column 2``, … (0-based indexes).
+* The output contains exactly the listed columns in the listed order, with tab
+  separators. Blank lines and comment lines are skipped; gzip input is
+  supported.
+* Missing header names raise a clear error (TBtools throws a
+  NullPointerException); short data rows are skipped with a Log message.
 
 .. note::
 

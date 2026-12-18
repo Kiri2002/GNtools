@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Table Column(Simple) Manipulate":
+                from gntools.tools.table_column_select import (
+                    TableColumnSelectController,
+                )
+
+                page.controller = TableColumnSelectController(
+                    builder, page, self.app_window
+                )
             elif title == "Trans Value Sum":
                 from gntools.tools.trans_value_sum import (
                     TransValueSumController,
