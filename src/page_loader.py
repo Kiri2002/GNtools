@@ -701,6 +701,12 @@ class PageLoader:
                 page.controller = UnrootedTreeViewController(
                     builder, page, self.app_window
                 )
+            elif title == "SRA Run to Info. Tab":
+                from gntools.tools.sra_run_info import SraRunInfoController
+
+                page.controller = SraRunInfoController(
+                    builder, page, self.app_window
+                )
             elif title == "SRA XML to Table":
                 from gntools.tools.sra_xml_to_table import (
                     SraXmlToTableController,

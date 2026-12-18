@@ -115,6 +115,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **SRA XML to Table**
      - NCBI SRA ExperimentPackage XML
      - Run-level table with download links plus a study summary.
+   * - **SRA Run to Info. Tab**
+     - List of SRA accessions
+     - Combined run table fetched from NCBI E-utilities.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -475,6 +478,20 @@ Needleman Wunsch (Global Alignment)
   plain FASTA. Both formats, including the position and percentage formatting,
   are byte-identical to TBtools' ``NeedleManWunschAlign``.
 
+SRA Run to Info. Tab
+--------------------
+
+**Others → HTS Data → SRA Run to Info. Tab**
+
+* Accepts a list of SRA accessions (one per line, or comma/space separated,
+  from a file or pasted) and fetches them in batches of 10 through NCBI
+  ``efetch(db=sra)``. Each batch is expanded with the SRA XML parser and the
+  rows are merged under a single header.
+* A configurable **Delay Between Batches** keeps requests polite (default 1 s;
+  TBtools waits 3 s). Failed batches are reported in the log instead of
+  aborting the run. Output defaults to ``SraRunInfo.tab`` with the same
+  columns as the SRA XML table, and matches TBtools' ``SRANum2Info`` output.
+
 SRA XML to Table
 ----------------
 
@@ -487,8 +504,10 @@ SRA XML to Table
   and sample attributes (``[tag]:value``, values truncated at 100 characters).
 * A side file ``<output>.StudyInfo.tab.xls`` lists each study once with its ID,
   title and abstract. Fields match TBtools' ``ParseSRAXml2Table`` byte for
-  byte; concatenated multi-root files are handled correctly (TBtools fails on
-  those when XML declarations separate the documents).
+  byte (including the literal ``null`` for a missing sample alias and the
+  missing trailing attribute column when a sample has no attributes);
+  concatenated multi-root files are handled correctly (TBtools fails on those
+  when XML declarations separate the documents).
 
 Admixture Qmatrix Viz
 ---------------------

@@ -34,7 +34,7 @@ def _text(element, path, default=""):
     return found.text
 
 
-def _attr(element, name, default=""):
+def _attr(element, name, default="null"):
     if element is None:
         return default
     return element.get(name, default)
@@ -149,10 +149,9 @@ def parse_sra_xml(xml_path, out_path, log=None):
                         url = record.get("url")
                         if url is not None:
                             https_link = url
-            attributes = ""
+            attribute_values = []
             sample_attributes = sample.find("SAMPLE_ATTRIBUTES") if sample is not None else None
             if sample_attributes is not None:
-                parts = []
                 for attribute in sample_attributes.findall("SAMPLE_ATTRIBUTE"):
                     tag = _text(attribute, "TAG")
                     value = _text(attribute, "VALUE")
@@ -160,8 +159,7 @@ def parse_sra_xml(xml_path, out_path, log=None):
                         continue
                     if len(value) > 100:
                         value = value[:100] + "..."
-                    parts.append(f"[{tag}]:{value}")
-                attributes = "".join("\t" + part for part in parts)
+                    attribute_values.append(f"[{tag}]:{value}")
             rows.append(
                 [
                     ",".join(run_numbers), accession, alias, exp_primary,
@@ -180,13 +178,10 @@ def parse_sra_xml(xml_path, out_path, log=None):
                     _text(study, "DESCRIPTOR/STUDY_TITLE"),
                     _text(study, "DESCRIPTOR/STUDY_ABSTRACT"),
                 ])
-            if attributes:
-                rows[-1].append(attributes.lstrip("\t"))
+            rows[-1].extend(attribute_values)
     with open(out_path, "w", encoding="utf-8", newline="\n") as writer:
         writer.write("\t".join(HEADER) + "\n")
         for row in rows:
-            if len(row) == 20:
-                row.append("")
             writer.write("\t".join(row) + "\n")
     study_path = out_path + ".StudyInfo.tab.xls"
     with open(study_path, "w", encoding="utf-8", newline="\n") as writer:
