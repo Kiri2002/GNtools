@@ -106,6 +106,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Multiple Alignment Trimming**
      - Aligned FASTA file, minimum non-gap fraction
      - Trimmed alignment with low-coverage columns removed.
+   * - **Protein Parameter Calc**
+     - Protein FASTA or pasted sequences
+     - Length, MW, pI, instability, aliphatic index, GRAVY, aromaticity table.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -465,6 +468,21 @@ Needleman Wunsch (Global Alignment)
   similarity and gap statistics followed by 50-column blocks with positions) or
   plain FASTA. Both formats, including the position and percentage formatting,
   are byte-identical to TBtools' ``NeedleManWunschAlign``.
+
+Protein Parameter Calc
+----------------------
+
+**Others → Phylogenetics → Protein Parameter Calc**
+
+* Analyses each protein FASTA record and writes one tab-separated row with
+  **Protein**, **Length**, **MolecularWeight**, **TheoreticalPI**,
+  **InstabilityIndex**, **AliphaticIndex**, **GRAVY** and **Aromaticity**.
+  Sequences can come from a file or the paste area; non-letter characters are
+  ignored before analysis.
+* Values come from Biopython's ``ProteinAnalysis`` (molecular weight, pI,
+  instability index, GRAVY, aromaticity) plus the standard aliphatic index
+  formula ``A% + 2.9·V% + 3.9·(I% + L%)``. Output defaults to
+  ``ProteinParameters.tab``.
 
 Multiple Alignment Trimming
 ---------------------------

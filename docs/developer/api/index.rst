@@ -133,6 +133,7 @@ Tool modules
    gntools.tools.plantcare_classify
    gntools.tools.pretty_table
    gntools.tools.primer_check
+   gntools.tools.protein_parameter_calc
    gntools.tools.protein_similarity_matrix
    gntools.tools.qpcr_summary
    gntools.tools.random_item_select

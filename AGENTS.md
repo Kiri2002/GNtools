@@ -94,6 +94,7 @@ explains, and pauses.
   Protein Pairwise Similarity Matrix → `protein_similarity_matrix.py` (+ `blosum62_data.py`)
   Needleman Wunsch (Global Alignment) → `needleman_wunsch.py` (+ `dnafull_data.py`)
   Multiple Alignment Trimming → `msa_trim.py`
+  Protein Parameter Calc → `protein_parameter_calc.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -359,6 +360,8 @@ plain/gz fixtures, 12/12 combinations).
   `NeedleManWunschAlign`.
 - Multiple Alignment Trimming: drops columns below a non-gap fraction,
   renames duplicate IDs and wraps at 60 columns; byte-identical to `trimMSA`.
+- Protein Parameter Calc: length, MW, pI, instability index, aliphatic index,
+  GRAVY and aromaticity per protein via Biopython ProtParam.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -502,7 +505,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (23 leaves) and Others (63); most
+- Placeholder pages remain across Graphics (23 leaves) and Others (62); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

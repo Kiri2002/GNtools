@@ -701,6 +701,14 @@ class PageLoader:
                 page.controller = UnrootedTreeViewController(
                     builder, page, self.app_window
                 )
+            elif title == "Protein Parameter Calc":
+                from gntools.tools.protein_parameter_calc import (
+                    ProteinParameterController,
+                )
+
+                page.controller = ProteinParameterController(
+                    builder, page, self.app_window
+                )
             elif title == "Multiple Alignment Trimming":
                 from gntools.tools.msa_trim import MsaTrimController
 
