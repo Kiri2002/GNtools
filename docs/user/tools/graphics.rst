@@ -884,6 +884,21 @@ Multi. Ab1 Align
   This is a static matplotlib replacement for TBtools' interactive
   ``SangerPeakVisualizerTBtoolsPanel``.
 
+Map Genes on Genome from Sequence Files
+---------------------------------------
+
+**Graphics → Show Genes on Chromosome → Map Genes on Genome from Sequence Files**
+
+* Takes a gene-sequence FASTA and a genome FASTA, builds a temporary BLAST
+  database and keeps the highest-bitscore hit per gene (identity breaks ties)
+  under the chosen maximum E-value. This leaf has no TBtools 2.570 reference
+  implementation; it is a new BLAST-based tool.
+* Chromosome lengths come from the genome FASTA; hits are drawn as red marks
+  at their midpoint with optional gene labels. The Result tab shows gene,
+  chromosome, 1-based start/end, strand, identity, E-value and bitscore, and
+  the optional table path writes the same rows as TSV. PNG output defaults to
+  ``GenesOnGenome.png``. Requires NCBI BLAST+ (``makeblastdb``, ``blastn``).
+
 .. note::
 
    Both new matplotlib renderings of the TBtools "Simple PCA

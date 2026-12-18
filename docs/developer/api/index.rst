@@ -126,6 +126,7 @@ Tool modules
    gntools.tools.kegg_enrichment
    gntools.tools.kegg_map
    gntools.tools.layout_heatmap
+   gntools.tools.map_genes_on_genome
    gntools.tools.mast_xml_parse
    gntools.tools.mcscanx_text_merge
    gntools.tools.meme_mast_xml_to_tab

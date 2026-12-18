@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Map Genes on Genome from Sequence Files":
+                from gntools.tools.map_genes_on_genome import (
+                    MapGenesOnGenomeController,
+                )
+
+                page.controller = MapGenesOnGenomeController(
+                    builder, page, self.app_window
+                )
             elif title == "Multi. Ab1 Align":
                 from gntools.tools.ab1_align import Ab1AlignController
 

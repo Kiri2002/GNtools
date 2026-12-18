@@ -149,6 +149,7 @@ explains, and pauses.
   Multiple Micro-synteny View → `micro_synteny_view.py`
   Multi. Ab1 View → `ab1_view.py` (+ `ab1_utils.py`)
   Multi. Ab1 Align → `ab1_align.py`
+  Map Genes on Genome from Sequence Files → `map_genes_on_genome.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -522,6 +523,8 @@ plain/gz fixtures, 12/12 combinations).
 - Multi. Ab1 Align: global alignment of all reads to the first read as a
   coloured base grid with substitution/insertion highlighting and block
   splitting.
+- Map Genes on Genome from Sequence Files: BLAST-based new implementation (no
+  TBtools 2.570 reference); best hit per gene plus chromosome map and TSV.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.
 - GFA Viz: GFA segments (LN tag or sequence length) and links as a BFS-ordered
@@ -573,7 +576,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (8 leaves) and Others (55); most
+- Placeholder pages remain across Graphics (7 leaves) and Others (55); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
