@@ -99,6 +99,7 @@ explains, and pauses.
   Layout Heatmap → `layout_heatmap.py`
   Gene Location Visualize (Basic) → `gene_location_basic.py`
   Gene Location Visualize from GTF/GFF → `gene_location_from_gxf.py`
+  Circle Gene View → `circle_gene_view.py`
   Grouped Distribution Plot → `grouped_distribution.py`
   SeqLogo → `seq_logo.py`
   Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
@@ -356,6 +357,8 @@ plain/gz fixtures, 12/12 combinations).
   with midpoint gene marks and optional labels; matplotlib PNG.
 - Gene Location Visualize from GTF/GFF: GFF3/GTF via `iter_gxf`, gene/mRNA/both
   features drawn as blocks on chromosome bars with optional labels.
+- Circle Gene View: circular chromosome ideogram from the basic gene table,
+  arcs proportional to chromosome length, radial gene ticks and labels.
 - Grouped Distribution Plot: long-format group/value table (header optional,
   gzip), input/alphabetical order, Bar (mean ± SEM/SD with points), Box,
   Violin and Swarm plots via matplotlib; no significance letters.
@@ -401,7 +404,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (41 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (40 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

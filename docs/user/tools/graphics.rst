@@ -42,6 +42,9 @@ figure path and a short summary.
    * - **Gene Location Visualize from GTF/GFF**
      - GFF3 or GTF annotation
      - Chromosome bars with gene/mRNA features and optional labels.
+   * - **Circle Gene View**
+     - Table (chromosome, start, end, ID)
+     - Circular chromosome ideogram with gene ticks around the circle.
    * - **Grouped Distribution Plot**
      - Two-column table (group, value)
      - Bar, box, violin or swarm plot of grouped replicate values.
@@ -288,6 +291,21 @@ Layout Heatmap
 * All strips share one value range and colour bar; strips are stacked with
   vertical spacing and gene names are shown on each strip. Default output is
   ``LayoutHeatMap.png`` next to the matrix.
+
+Circle Gene View
+----------------
+
+**Graphics → Show Genes on Chromosome → Circle Gene View**
+
+* Uses the same table as **Gene Location Visualize (Basic)**
+  (``chromosome<TAB>start<TAB>end<TAB>gene ID``, optional header).
+* Chromosomes are drawn as concentric angular sectors of a circle, their arc
+  lengths proportional to the largest gene end on each chromosome, separated by
+  two-degree gaps. Gene positions appear as radial ticks at the outer edge and
+  chromosome names sit outside the circle.
+* **Show Gene Labels** adds the gene IDs, rotated to follow the circle; the
+  figure is saved with a tight bounding box so labels are not clipped. Default
+  output is ``CircleGeneView.png``.
 
 .. note::
 

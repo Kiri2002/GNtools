@@ -431,6 +431,14 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "Circle Gene View":
+                from gntools.tools.circle_gene_view import (
+                    CircleGeneViewController,
+                )
+
+                page.controller = CircleGeneViewController(
+                    builder, page, self.app_window
+                )
             elif title == "Gene Location Visualize from GTF/GFF":
                 from gntools.tools.gene_location_from_gxf import (
                     GeneLocationGxfController,

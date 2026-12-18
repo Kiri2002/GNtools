@@ -39,6 +39,7 @@ Tool modules
    gntools.tools.blast_zone
    gntools.tools.browse_matrix
    gntools.tools.bulk_ncbi_sequence_download_advanced
+   gntools.tools.circle_gene_view
    gntools.tools.color_picker
    gntools.tools.complete_orf_predict_batch_mode
    gntools.tools.complete_partial_orf_predict_single_mode
