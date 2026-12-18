@@ -97,6 +97,7 @@ Tool modules
    gntools.tools.simple_enrich
    gntools.tools.six_frame_translate
    gntools.tools.ssrminer
+   gntools.tools.table_transposition
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer
    gntools.tools.widgets

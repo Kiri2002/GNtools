@@ -19,6 +19,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - List of file paths
      - Computes the MD5 checksum of every existing file and writes
        ``path<TAB>checksum`` rows.
+   * - **Table Transposition**
+     - Table file, input/output separators
+     - Rotates a table so columns become rows. Blank lines and ``#`` comment
+       lines are skipped; rows may have different lengths.
 
 File Line Count
 ---------------
@@ -47,6 +51,26 @@ File MD5Sum
   is exactly what TBtools writes. ``md5sum`` pads to 32 characters, so a
   checksum starting with zero (for example ``862dda…`` for ``x3``) looks one
   character shorter here; this is intentional.
+
+Table Transposition
+--------------------
+
+**Others → Table/Text File Manipulator → Table Transposition**
+
+* **Input Separator** is a regular expression; the default ``\t`` matches a
+  tab, and ``,`` works for CSV files.
+* **Output Separator** uses the same convention: ``\t`` writes a real tab, and
+  any other text is written literally.
+* Blank lines and lines starting with ``#`` are dropped. Rows with fewer
+  columns than the longest row are padded by omission, exactly like TBtools:
+  the output row only contains the values that exist.
+* Point the output at a directory to get
+  ``<input_stem>.transposed.xls``; leave it empty to see the table in the
+  Result tab.
+* TBtools trims the last character of each output row after appending the
+  separator. With a single-character separator that simply removes the
+  separator, but a multi-character separator loses its final character — this
+  quirk is reproduced for byte compatibility.
 
 .. note::
 

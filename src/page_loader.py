@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Table Transposition":
+                from gntools.tools.table_transposition import (
+                    TableTranspositionController,
+                )
+
+                page.controller = TableTranspositionController(
+                    builder, page, self.app_window
+                )
             elif title == "File MD5Sum":
                 from gntools.tools.file_md5sum import FileMd5SumController
 

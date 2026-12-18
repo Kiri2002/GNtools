@@ -73,7 +73,8 @@ explains, and pauses.
   Sequence Download (Advanced) → `bulk_ncbi_sequence_download_advanced.py`;
   NCBI Smart Mixed-ID Fetch → `ncbi_smart_mixed_id_fetch.py`; GenBank to Fasta
   → `genbank_to_fasta.py`
-- File Line Count → `file_line_count.py`; File MD5Sum → `file_md5sum.py`
+- File Line Count → `file_line_count.py`; File MD5Sum → `file_md5sum.py`;
+  Table Transposition → `table_transposition.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -228,6 +229,10 @@ plain/gz fixtures, 12/12 combinations).
   checksums drop leading zero nibbles like `BigInteger(1, digest).toString(16)`,
   byte-identical to TBtools `FileMD5Sum` (including the 31-char quirk), missing
   files skipped and logged.
+- Table Transposition: rotate a table, regex input separator (default `\t`),
+  output separator with panel's `\t`→tab conversion, Java `String.split`
+  trailing-empty semantics and the multi-character trailing-char trim quirk;
+  byte-identical to TBtools `TableTransposer` on 5 separator/format cases.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
