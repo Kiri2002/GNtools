@@ -26,6 +26,9 @@ figure path and a short summary.
    * - **Grouped Distribution Plot**
      - Two-column table (group, value)
      - Bar, box, violin or swarm plot of grouped replicate values.
+   * - **SeqLogo**
+     - Aligned FASTA file
+     - Information-content sequence logo of equal-length sequences.
 
 PCA Analysis
 ------------
@@ -105,6 +108,21 @@ Grouped Distribution Plot
   sets the figure title.
 * Default output is ``GroupedDistribution.png`` next to the input. Significance
   letters from TBtools are not drawn.
+
+SeqLogo
+-------
+
+**Graphics → SeqLogo**
+
+* Input is a FASTA file whose sequences all have the same length (an
+  alignment). Gaps (``-`` and ``.``) are ignored when computing each column's
+  composition.
+* **Molecule** is Auto (DNA when only A/C/G/T/U/N/X occur), DNA or Protein; the
+  maximum information is 2 bits for DNA and log2(20) ≈ 4.32 bits for protein.
+* Each column stacks its letters in proportion to frequency × information
+  content, coloured A green, C blue, G orange, T/U red (protein blue).
+* **Title** sets the figure title; the default output is ``SeqLogo.png`` next
+  to the input.
 
 .. note::
 

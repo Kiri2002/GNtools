@@ -93,6 +93,7 @@ explains, and pauses.
   Basic PCA Analysis → `simple_pca.py`; Volcano Plot → `volcano_plot.py`
   UpSet Plot (Up to Any Sets) → `upset_plot.py`
   Grouped Distribution Plot → `grouped_distribution.py`
+  SeqLogo → `seq_logo.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -330,6 +331,9 @@ plain/gz fixtures, 12/12 combinations).
 - Grouped Distribution Plot: long-format group/value table (header optional,
   gzip), input/alphabetical order, Bar (mean ± SEM/SD with points), Box,
   Violin and Swarm plots via matplotlib; no significance letters.
+- SeqLogo: equal-length aligned FASTA, DNA/protein detection, per-column
+  information content (bits) with frequency-scaled coloured letters; gaps
+  ignored, N/X counted; matplotlib PNG.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

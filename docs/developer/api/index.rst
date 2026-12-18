@@ -37,6 +37,7 @@ Tool modules
    gntools.tools.blast_xml_plots
    gntools.tools.blast_xml_tables
    gntools.tools.blast_zone
+   gntools.tools.browse_matrix
    gntools.tools.bulk_ncbi_sequence_download_advanced
    gntools.tools.complete_orf_predict_batch_mode
    gntools.tools.complete_partial_orf_predict_single_mode
@@ -99,6 +100,7 @@ Tool modules
    gntools.tools.orf_utils
    gntools.tools.pretty_table
    gntools.tools.primer_check
+   gntools.tools.seq_logo
    gntools.tools.sequence_manipulate
    gntools.tools.sequence_pattern_locate
    gntools.tools.simple_enrich
