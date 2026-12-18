@@ -112,6 +112,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Admixture Qmatrix Viz**
      - ADMIXTURE .Q matrix, optional IDs and groups
      - Stacked ancestry bar chart.
+   * - **SRA XML to Table**
+     - NCBI SRA ExperimentPackage XML
+     - Run-level table with download links plus a study summary.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -471,6 +474,21 @@ Needleman Wunsch (Global Alignment)
   similarity and gap statistics followed by 50-column blocks with positions) or
   plain FASTA. Both formats, including the position and percentage formatting,
   are byte-identical to TBtools' ``NeedleManWunschAlign``.
+
+SRA XML to Table
+----------------
+
+**Others → HTS Data → SRA XML to Table**
+
+* Parses an NCBI SRA ``ExperimentPackage`` XML and writes one row per
+  experiment with 20 columns: run numbers (comma joined), experiment and
+  sample identifiers, title, study, publication date, library metadata,
+  platform, scientific name, NCBI/DDBJ FTP links, the HTTPS URL, Aspera link
+  and sample attributes (``[tag]:value``, values truncated at 100 characters).
+* A side file ``<output>.StudyInfo.tab.xls`` lists each study once with its ID,
+  title and abstract. Fields match TBtools' ``ParseSRAXml2Table`` byte for
+  byte; concatenated multi-root files are handled correctly (TBtools fails on
+  those when XML declarations separate the documents).
 
 Admixture Qmatrix Viz
 ---------------------

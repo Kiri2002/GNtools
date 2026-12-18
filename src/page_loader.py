@@ -701,6 +701,14 @@ class PageLoader:
                 page.controller = UnrootedTreeViewController(
                     builder, page, self.app_window
                 )
+            elif title == "SRA XML to Table":
+                from gntools.tools.sra_xml_to_table import (
+                    SraXmlToTableController,
+                )
+
+                page.controller = SraXmlToTableController(
+                    builder, page, self.app_window
+                )
             elif title == "Admixture Qmatrix Viz":
                 from gntools.tools.admixture_viz import (
                     AdmixtureVizController,

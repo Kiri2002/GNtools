@@ -96,6 +96,7 @@ explains, and pauses.
   Multiple Alignment Trimming → `msa_trim.py`
   Protein Parameter Calc → `protein_parameter_calc.py`
   Admixture Qmatrix Viz → `admixture_viz.py`
+  SRA XML to Table → `sra_xml_to_table.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -365,6 +366,8 @@ plain/gz fixtures, 12/12 combinations).
   GRAVY and aromaticity per protein via Biopython ProtParam.
 - Admixture Qmatrix Viz: stacked `.Q` ancestry bars with sample IDs, group
   brackets and Qratio/lexical/none sorting.
+- SRA XML to Table: SRA ExperimentPackage XML to a 20-column run table plus a
+  study summary; byte-identical to `ParseSRAXml2Table`, multi-root supported.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -508,7 +511,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (23 leaves) and Others (61); most
+- Placeholder pages remain across Graphics (23 leaves) and Others (60); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
