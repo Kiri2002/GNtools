@@ -94,6 +94,7 @@ explains, and pauses.
   UpSet Plot (Up to Any Sets) → `upset_plot.py`
   Grouped Distribution Plot → `grouped_distribution.py`
   SeqLogo → `seq_logo.py`
+  Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -334,6 +335,9 @@ plain/gz fixtures, 12/12 combinations).
 - SeqLogo: equal-length aligned FASTA, DNA/protein detection, per-column
   information content (bits) with frequency-scaled coloured letters; gaps
   ignored, N/X counted; matplotlib PNG.
+- Browse Matrix: paged aligned viewer for large numeric/design tables,
+  configurable separator/comment prefix/rows per page, header repeated, max 40
+  columns, gzip; reuses `big_file_preview.table_page`.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
@@ -366,7 +370,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (51 leaves) and Others (75); most
+- Placeholder pages remain across Graphics (49 leaves) and Others (75); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

@@ -391,6 +391,12 @@ class PageLoader:
                 page.controller = TableColumnBatchSelectController(
                     builder, page, self.app_window
                 )
+            elif title == "Browse Matrix (Design Matrix Explorer)":
+                from gntools.tools.browse_matrix import BrowseMatrixController
+
+                page.controller = BrowseMatrixController(
+                    builder, page, self.app_window
+                )
             elif title == "SeqLogo":
                 from gntools.tools.seq_logo import SeqLogoController
 

@@ -29,6 +29,9 @@ figure path and a short summary.
    * - **SeqLogo**
      - Aligned FASTA file
      - Information-content sequence logo of equal-length sequences.
+   * - **Browse Matrix (Design Matrix Explorer)**
+     - Large table file
+     - Paged, aligned view of a numeric or design matrix.
 
 PCA Analysis
 ------------
@@ -123,6 +126,20 @@ SeqLogo
   content, coloured A green, C blue, G orange, T/U red (protein blue).
 * **Title** sets the figure title; the default output is ``SeqLogo.png`` next
   to the input.
+
+Browse Matrix (Design Matrix Explorer)
+--------------------------------------
+
+**Graphics → Browse Matrix (Design Matrix Explorer)**
+
+* A read-only, paged viewer for large numeric or design tables; nothing is
+  modified. **Column Separator** is a regular expression (default ``\t``),
+  **Skip Lines Start With** drops comment or annotation rows, and **Rows per
+  Page** controls the page size.
+* The header row is repeated on each page, columns are padded so the matrix
+  stays readable, at most 40 columns are shown, and **Previous**/**Next** move
+  between pages while the Log reports whether more rows follow.
+* Gzip-compressed files are supported.
 
 .. note::
 
