@@ -701,6 +701,14 @@ class PageLoader:
                 page.controller = UnrootedTreeViewController(
                     builder, page, self.app_window
                 )
+            elif title == "Admixture Qmatrix Viz":
+                from gntools.tools.admixture_viz import (
+                    AdmixtureVizController,
+                )
+
+                page.controller = AdmixtureVizController(
+                    builder, page, self.app_window
+                )
             elif title == "Protein Parameter Calc":
                 from gntools.tools.protein_parameter_calc import (
                     ProteinParameterController,

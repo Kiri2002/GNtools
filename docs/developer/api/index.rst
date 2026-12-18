@@ -27,6 +27,7 @@ Tool modules
    :toctree: generated
    :nosignatures:
 
+   gntools.tools.admixture_viz
    gntools.tools.basic_circos
    gntools.tools.batch_string_replace
    gntools.tools.batch_translate_cds_to_protein

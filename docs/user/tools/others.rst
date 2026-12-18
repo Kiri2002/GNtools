@@ -109,6 +109,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Protein Parameter Calc**
      - Protein FASTA or pasted sequences
      - Length, MW, pI, instability, aliphatic index, GRAVY, aromaticity table.
+   * - **Admixture Qmatrix Viz**
+     - ADMIXTURE .Q matrix, optional IDs and groups
+     - Stacked ancestry bar chart.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -468,6 +471,19 @@ Needleman Wunsch (Global Alignment)
   similarity and gap statistics followed by 50-column blocks with positions) or
   plain FASTA. Both formats, including the position and percentage formatting,
   are byte-identical to TBtools' ``NeedleManWunschAlign``.
+
+Admixture Qmatrix Viz
+---------------------
+
+**Others → HTS Data → Admixture Qmatrix Viz**
+
+* Reads an ADMIXTURE ``.Q`` matrix (rows are samples, columns are K ancestry
+  components) and draws one stacked bar per sample with a colour legend.
+* Optional **Sample IDs** name the rows in matrix order, and an optional
+  **Groups** map (``sample<TAB>group``) groups the bars with brackets and group
+  names above the chart. **Sort** offers ``Qratio`` (dominant-component
+  clusters, then descending component value), ``Lexical`` (sample name) and
+  ``None``. PNG output defaults to ``AdmixtureQmatrix.png``.
 
 Protein Parameter Calc
 ----------------------
