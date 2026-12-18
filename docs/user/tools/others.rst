@@ -27,6 +27,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Text file, ``pattern<TAB>replacement`` map
      - Applies ordered regular-expression replacements to every line, with an
        optional full-word match.
+   * - **Invalid Char Clean**
+     - Text file
+     - Replaces every character that is not a tab or printable ASCII with an
+       underscore and drops blank lines.
 
 File Line Count
 ---------------
@@ -94,6 +98,22 @@ Batch String Replace
 * Map lines without a tab-separated replacement and invalid regular
   expressions are skipped with a Log message (TBtools would stop with an
   error).
+
+Invalid Char Clean
+------------------
+
+**Others → Table/Text File Manipulator → Invalid Char Clean**
+
+* Allowed characters are the tab (``\t``) and printable ASCII
+  (``0x20``–``0x7E``). Every other character — control characters, accented
+  letters, CJK text, emoji — is replaced by ``_``. Non-BMP characters count as
+  two UTF-16 code units in TBtools and therefore become ``__``, which is
+  reproduced here.
+* Lines that are empty or contain only whitespace are removed entirely.
+* The Log reports the first invalid character of each affected line and echoes
+  the line, mirroring TBtools' console output.
+* CRLF and lone-CR line endings are normalised to ``\n``; the output file uses
+  ``\n``.
 
 .. note::
 

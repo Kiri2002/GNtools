@@ -85,6 +85,7 @@ Tool modules
    gntools.tools.id_prefix
    gntools.tools.id_rename
    gntools.tools.id_simplify
+   gntools.tools.invalid_char_clean
    gntools.tools.kegg_enrichment
    gntools.tools.kegg_map
    gntools.tools.merge_and_split

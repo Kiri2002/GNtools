@@ -75,7 +75,7 @@ explains, and pauses.
   → `genbank_to_fasta.py`
 - File Line Count → `file_line_count.py`; File MD5Sum → `file_md5sum.py`;
   Table Transposition → `table_transposition.py`; Batch String Replace →
-  `batch_string_replace.py`
+  `batch_string_replace.py`; Invalid Char Clean → `invalid_char_clean.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -239,6 +239,9 @@ plain/gz fixtures, 12/12 combinations).
   replacement references (translated to Python callbacks); byte-identical to
   TBtools `BatchStringReplace` with full-word on/off. Malformed map lines are
   skipped instead of crashing.
+- Invalid Char Clean: replace non-tab/non-ASCII with `_`, drop whitespace-only
+  lines, non-BMP chars counted as two UTF-16 units (so `__`), first bad char
+  per line logged; byte-identical to TBtools `FileCleaner.simplifyFile`.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

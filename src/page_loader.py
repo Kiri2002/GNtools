@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Invalid Char Clean":
+                from gntools.tools.invalid_char_clean import (
+                    InvalidCharCleanController,
+                )
+
+                page.controller = InvalidCharCleanController(
+                    builder, page, self.app_window
+                )
             elif title == "Batch String Replace":
                 from gntools.tools.batch_string_replace import (
                     BatchStringReplaceController,
