@@ -51,6 +51,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Three-column table (row, column, value)
      - Casts the long table into a wide matrix, filling missing cells with a
        configurable value (default ``NA``).
+   * - **Table Collapse**
+     - Table file, key column
+     - Collapses rows sharing a key into one row, joining each column's values
+       with ``;`` and optionally removing empty or duplicate values.
 
 File Line Count
 ---------------
@@ -220,6 +224,24 @@ Table Cast
 * Missing cells use the **Missing Value** (default ``NA``).
 * Lines with fewer than three columns are skipped with a Log message (TBtools
   stops with an exception).
+
+Table Collapse
+--------------
+
+**Others → Table/Text File Manipulator → Table Collapse**
+
+* Rows are split on **Separator** (a regular expression, default ``\t``) and
+  grouped by **Key Column Index** (0-based).
+* For each duplicate key, every non-key column gets the new value appended
+  after a ``;``; missing columns use **Missing Value** (default ``NA``).
+* **Remove Empty** drops empty values before joining; **Remove Duplicate**
+  drops repeated values (case-sensitive, first occurrence kept in order).
+* **Only Retain First** keeps the first row of each key and ignores the rest.
+* **Contain Header** writes the first non-comment line unchanged and treats it
+  as the header; lines starting with **Comment Flag** are skipped in the header
+  search but *are* collapsed as data afterwards (TBtools behaves the same way).
+* Each cell is split on ``;`` before de-duplication, so values that themselves
+  contain ``;`` are treated as lists — a TBtools quirk that is reproduced.
 
 .. note::
 

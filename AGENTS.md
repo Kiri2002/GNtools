@@ -78,7 +78,8 @@ explains, and pauses.
   `batch_string_replace.py`; Invalid Char Clean → `invalid_char_clean.py`;
   Table Column Unique → `table_column_unique.py`; Table Append →
   `table_append.py`; Pretty Table → `pretty_table.py`; Text Block Extract →
-  `text_block_extract.py`; Table Cast → `table_cast.py`
+  `text_block_extract.py`; Table Cast → `table_cast.py`; Table Collapse →
+  `table_collapse.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -266,6 +267,10 @@ plain/gz fixtures, 12/12 combinations).
 - Table Cast: long (row, column, value) table to a wide matrix, first-seen
   column/row order, `;` joins for duplicate cells, configurable NA; byte-identical
   to TBtools `TableCast`; short lines skipped instead of crashing.
+- Table Collapse: group rows by key, `;`-join non-key columns, optional empty/
+  duplicate removal (splitting each cell on `;` first), NA filling, header and
+  comment handling; byte-identical to TBtools `TableCollasper` on 5 option
+  combinations.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

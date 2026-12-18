@@ -102,6 +102,7 @@ Tool modules
    gntools.tools.ssrminer
    gntools.tools.table_append
    gntools.tools.table_cast
+   gntools.tools.table_collapse
    gntools.tools.table_column_unique
    gntools.tools.table_transposition
    gntools.tools.text_block_extract

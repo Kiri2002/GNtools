@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Table Collapse":
+                from gntools.tools.table_collapse import (
+                    TableCollapseController,
+                )
+
+                page.controller = TableCollapseController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Cast":
                 from gntools.tools.table_cast import TableCastController
 
