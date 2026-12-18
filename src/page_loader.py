@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Trans Value Sum":
+                from gntools.tools.trans_value_sum import (
+                    TransValueSumController,
+                )
+
+                page.controller = TransValueSumController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Column Collapse":
                 from gntools.tools.table_column_collapse import (
                     TableColumnCollapseController,

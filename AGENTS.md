@@ -84,6 +84,7 @@ explains, and pauses.
   Genbank Info. Extract → `genbank_info_extract.py`
   Tissue Specificity Index (TAU) Calc → `tau_calc.py`
   Table Column Collapse → `table_column_collapse.py`
+  Trans Value Sum → `trans_value_sum.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -289,6 +290,9 @@ plain/gz fixtures, 12/12 combinations).
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
   byte-identical to TBtools `TableColCollaspe` for all six aggregation types.
+- Trans Value Sum: sum transcript values per gene from a map, HashSet-ordered
+  transcript iteration for bit-identical floats, missing transcripts add zero
+  and only the first is warned about; byte-identical to TBtools `TransValueSum`.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

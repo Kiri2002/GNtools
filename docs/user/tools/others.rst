@@ -77,6 +77,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
        Std.
+   * - **Trans Value Sum**
+     - Transcript matrix, transcript-to-gene map
+     - Sums transcript values into gene-level values.
 
 File Line Count
 ---------------
@@ -333,6 +336,21 @@ Table Column Collapse
   formatting of every value match TBtools exactly.
 * The output header is ``<TAB>group1<TAB>group2…`` and each data row keeps the
   row name in the first column.
+
+Trans Value Sum
+---------------
+
+**Others → Table/Text File Manipulator → Trans Value Sum**
+
+* Input is a transcript-level expression matrix (first row header, first column
+  transcript ID) and a `transcript<TAB>gene` map.
+* Every gene row lists the sum of its transcripts' values for each sample;
+  transcript iteration follows ``java.util.HashSet`` order (emulated), so the
+  floating-point sums and ``Double.toString`` output match TBtools exactly.
+* Transcripts present in the map but missing from the matrix contribute zero;
+  the first such transcript is reported in the Log (TBtools' warning quirk).
+* Rows with fewer columns than the header raise a clear error instead of an
+  ``ArrayIndexOutOfBoundsException``.
 
 .. note::
 
