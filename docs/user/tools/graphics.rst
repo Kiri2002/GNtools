@@ -23,6 +23,9 @@ figure path and a short summary.
    * - **UpSet Plot (Up to Any Sets)**
      - Set file with ``#SetName`` sections
      - Intersection sizes of any number of ID sets, as bars over a dot matrix.
+   * - **Grouped Distribution Plot**
+     - Two-column table (group, value)
+     - Bar, box, violin or swarm plot of grouped replicate values.
 
 PCA Analysis
 ------------
@@ -82,6 +85,26 @@ UpSet Plot (Up to Any Sets)
   filled dots mark the sets in the intersection, connected by a line, and the
   row labels carry each set's total size.
 * Default output is ``UpSetPlot.png`` next to the input file.
+
+Grouped Distribution Plot
+-------------------------
+
+**Graphics → Grouped Distribution Plot**
+
+* Input is a tab-separated table with ``group<TAB>value`` rows (optionally with
+  a header row); each group needs at least two replicate values. Blank lines and
+  ``#`` comments are skipped, and gzip input is supported.
+* **Group Order** keeps the first-seen order or sorts the group names
+  alphabetically.
+* **Plot Type** draws:
+  * **Bar** — group means with error bars and the individual points,
+  * **Box** — box-and-whisker plots including outliers,
+  * **Violin** — kernel density shapes with means and extrema,
+  * **Swarm** — jittered points per group.
+* **Error Bar** selects SEM or standard deviation for bar plots, and **Title**
+  sets the figure title.
+* Default output is ``GroupedDistribution.png`` next to the input. Significance
+  letters from TBtools are not drawn.
 
 .. note::
 

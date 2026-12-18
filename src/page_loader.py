@@ -391,6 +391,14 @@ class PageLoader:
                 page.controller = TableColumnBatchSelectController(
                     builder, page, self.app_window
                 )
+            elif title == "Grouped Distribution Plot":
+                from gntools.tools.grouped_distribution import (
+                    GroupedDistributionController,
+                )
+
+                page.controller = GroupedDistributionController(
+                    builder, page, self.app_window
+                )
             elif title == "UpSet Plot (Up to Any Sets)":
                 from gntools.tools.upset_plot import UpSetPlotController
 
