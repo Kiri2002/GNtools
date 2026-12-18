@@ -124,6 +124,7 @@ explains, and pauses.
   ColorPicker → `color_picker.py`
   Discrete Color Scheme Generator → `discrete_color_scheme.py`
   Random Item/Figure Select → `random_item_select.py`
+  PAF Viz → `paf_viz.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -437,6 +438,9 @@ plain/gz fixtures, 12/12 combinations).
   column, golden-angle HSV colours, keeps repeated values consistent.
 - Random Item/Figure Select: animated random draw from a pasted list, optional
   removal of the winner; GTK-only, no files.
+- PAF Viz: PAF alignments as a dot-plot style PNG with cumulative query/target
+  chromosomes, colour modes, strand colouring, min-length filter and natural
+  name/length sorting.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
@@ -472,7 +476,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (31 leaves) and Others (64); most
+- Placeholder pages remain across Graphics (30 leaves) and Others (64); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

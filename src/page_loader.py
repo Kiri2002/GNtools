@@ -405,6 +405,12 @@ class PageLoader:
                 page.controller = DiscreteColorSchemeController(
                     builder, page, self.app_window
                 )
+            elif title == "PAF Viz":
+                from gntools.tools.paf_viz import PafVizController
+
+                page.controller = PafVizController(
+                    builder, page, self.app_window
+                )
             elif title == "Random Item/Figure Select":
                 from gntools.tools.random_item_select import (
                     RandomItemSelectController,

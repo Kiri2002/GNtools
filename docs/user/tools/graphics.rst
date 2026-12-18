@@ -87,6 +87,9 @@ figure path and a short summary.
    * - **Random Item/Figure Select**
      - List of items
      - Animated random draw of one item.
+   * - **PAF Viz**
+     - PAF alignment file
+     - Dot-plot overview of alignments between query and target chromosomes.
 
 PCA Analysis
 ------------
@@ -476,6 +479,24 @@ Random Item/Figure Select
   repeated clicks produce a random ordering without repeats; **Clear** empties
   the list and the result. The draw uses Python's `random` module, so it is not
   reproducible between runs.
+
+PAF Viz
+-------
+
+**Graphics → Comparative Genomics → PAF Viz**
+
+* Parses a PAF file (minimap2 and friends) and draws each alignment as a line
+  between the query and target positions. Query chromosomes are laid out along
+  the x axis and target chromosomes along the y axis, both in cumulative
+  length order with a one-unit gap.
+* **Min Alignment** drops short hits. **Colour Mode** colours the hits by
+  target chromosome, by query chromosome, or uniformly; **Colour Seed** makes
+  the random colours reproducible (``-1`` uses a golden-angle palette).
+  **Switch Query / Target** swaps the axes, and **Reverse Strand Colour** draws
+  ``-`` hits in red.
+* **Sort** orders chromosomes by their natural name (with numeric suffixes) or
+  by total length. The figure is saved as a square PNG (``PAFViz.png`` by
+  default); this replaces TBtools' interactive PAF Viz window.
 
 .. note::
 
