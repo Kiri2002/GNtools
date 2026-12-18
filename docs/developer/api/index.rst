@@ -58,6 +58,7 @@ Tool modules
    gntools.tools.genbank_info_extract
    gntools.tools.genbank_to_fasta
    gntools.tools.gene_family_structure
+   gntools.tools.gene_location_basic
    gntools.tools.genome_walking
    gntools.tools.go_annotation
    gntools.tools.go_bingo

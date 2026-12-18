@@ -30,6 +30,9 @@ figure path and a short summary.
    * - **HeatMap**
      - Numeric matrix (header row, row names)
      - Heat map with optional per-row z-score scaling, colour bar and labels.
+   * - **Gene Location Visualize (Basic)**
+     - Table (chromosome, start, end, ID)
+     - Chromosome bars with gene positions and optional gene labels.
    * - **Grouped Distribution Plot**
      - Two-column table (group, value)
      - Bar, box, violin or swarm plot of grouped replicate values.
@@ -214,6 +217,22 @@ HeatMap
   figure grows with the matrix size. Clustering/dendrograms from TBtools are
   not included.
 * Default output is ``HeatMap.png`` next to the input matrix.
+
+Gene Location Visualize (Basic)
+-------------------------------
+
+**Graphics → Show Genes on Chromosome → Gene Location Visualize (Basic)**
+
+* Input is a tab-separated table with chromosome, start, end and gene ID in the
+  first four columns; an optional header row is skipped with **Contain Header**
+  on. Blank lines and ``#`` comments are ignored, and start/end may be swapped.
+* Chromosomes are stacked vertically; each chromosome is drawn from 0 to its
+  largest gene end, with a vertical mark at every gene midpoint and the gene ID
+  written above it when **Show Gene Labels** is on.
+* **Title** sets the figure title; the default output is ``GeneLocation.png``
+  next to the input table.
+* This basic view does not draw chromosome-length ticks or feature shapes from
+  GFF/GTF; use the Advanced/GTF variants for that.
 
 .. note::
 

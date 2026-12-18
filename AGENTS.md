@@ -95,6 +95,7 @@ explains, and pauses.
   UpSet Plot (Up to Any Sets) → `upset_plot.py`
   Venn (Up to Six Sets) → `venn_diagram.py`
   HeatMap → `heatmap.py`
+  Gene Location Visualize (Basic) → `gene_location_basic.py`
   Grouped Distribution Plot → `grouped_distribution.py`
   SeqLogo → `seq_logo.py`
   Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
@@ -343,6 +344,8 @@ plain/gz fixtures, 12/12 combinations).
   deviation from the menu title).
 - HeatMap: matrix heat map (header row/row names) with optional per-row
   z-score scaling, five colormaps, labels and colour bar; no clustering.
+- Gene Location Visualize (Basic): chr/start/end/ID table, chromosome bars
+  with midpoint gene marks and optional labels; matplotlib PNG.
 - Grouped Distribution Plot: long-format group/value table (header optional,
   gzip), input/alphabetical order, Bar (mean ± SEM/SD with points), Box,
   Violin and Swarm plots via matplotlib; no significance letters.
@@ -388,7 +391,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (45 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (44 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

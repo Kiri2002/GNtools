@@ -431,6 +431,14 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "Gene Location Visualize (Basic)":
+                from gntools.tools.gene_location_basic import (
+                    GeneLocationBasicController,
+                )
+
+                page.controller = GeneLocationBasicController(
+                    builder, page, self.app_window
+                )
             elif title == "HeatMap":
                 from gntools.tools.heatmap import HeatMapController
 
