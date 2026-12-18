@@ -423,6 +423,12 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Multi. Ab1 View":
+                from gntools.tools.ab1_view import Ab1ViewController
+
+                page.controller = Ab1ViewController(
+                    builder, page, self.app_window
+                )
             elif title == "Multiple Micro-synteny View":
                 from gntools.tools.micro_synteny_view import (
                     MicroSyntenyViewController,

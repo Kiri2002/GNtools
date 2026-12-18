@@ -856,6 +856,19 @@ Multiple Micro-synteny View
   vertical label. **Max Panels** limits the number of linked regions drawn.
   Output defaults to ``MicroSyntenyView.png``.
 
+Multi. Ab1 View
+---------------
+
+**Graphics → Multi. Ab1 Viz → Multi. Ab1 View**
+
+* Stacks any number of Sanger ``.ab1`` files (from a list file or pasted
+  paths); **Max Reads** limits how many are drawn. Each panel shows the A
+  (green), C (blue), G (black) and T (red) traces from the ABIF ``DATA9``–``DATA12``
+  channels, with called bases placed at their ``PLOC2`` scan positions.
+* The sample name comes from the ABIF ``SMPL`` tag, falling back to the file
+  name. **Show Called Bases** toggles the base letters; output defaults to
+  ``Ab1View.png``.
+
 .. note::
 
    Both new matplotlib renderings of the TBtools "Simple PCA

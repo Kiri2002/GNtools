@@ -27,6 +27,8 @@ Tool modules
    :toctree: generated
    :nosignatures:
 
+   gntools.tools.ab1_utils
+   gntools.tools.ab1_view
    gntools.tools.admixture_viz
    gntools.tools.basic_circos
    gntools.tools.batch_string_replace
