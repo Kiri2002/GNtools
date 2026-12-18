@@ -379,6 +379,18 @@ class PageLoader:
                 page.controller = TableColumnBatchSelectController(
                     builder, page, self.app_window
                 )
+            elif title == "Volcano Plot":
+                from gntools.tools.volcano_plot import VolcanoPlotController
+
+                page.controller = VolcanoPlotController(
+                    builder, page, self.app_window
+                )
+            elif title == "Basic PCA Analysis":
+                from gntools.tools.simple_pca import SimplePcaController
+
+                page.controller = SimplePcaController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Row Manipulate":
                 from gntools.tools.table_row_manipulate import (
                     TableRowManipulateController,

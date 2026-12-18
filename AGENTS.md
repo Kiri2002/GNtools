@@ -88,6 +88,7 @@ explains, and pauses.
   Table Column(Simple) Manipulate → `table_column_select.py`
   Table Row Manipulate → `table_row_manipulate.py`
   Table Column(Batch) Manipulate → `table_column_batch_select.py`
+  Basic PCA Analysis → `simple_pca.py`; Volcano Plot → `volcano_plot.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -308,6 +309,12 @@ plain/gz fixtures, 12/12 combinations).
   ownership and pattern-order sorting; 5/5 byte-identical to `TableColSelector`;
   empty matches error instead of crashing.
 
+**Graphics** (new matplotlib implementations, PNG output)
+- Basic PCA Analysis: samples × features matrix, optional per-feature z-score
+  scaling, SVD PCA, PC1/PC2 scatter with explained variance and labels.
+- Volcano Plot: gene/FC/p-value columns, optional log2 FC and -log10 p,
+  p/FC cut-offs, up/down/not-significant colours and top-N gene labels.
+
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
 modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
@@ -339,7 +346,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (55 leaves) and Others (79); most
+- Placeholder pages remain across Graphics (53 leaves) and Others (77); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

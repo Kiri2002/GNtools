@@ -1,0 +1,63 @@
+Graphics
+========
+
+Plotting and visualization tools. The tools below render PNG figures with
+matplotlib and write them to a path you choose; the Result tab reports the
+figure path and a short summary.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 30 42
+
+   * - Tool
+     - Inputs
+     - What it does
+   * - **Basic PCA Analysis**
+     - Numeric matrix (samples in columns, features in rows)
+     - Principal component analysis with optional scaling, drawn as a PC1/PC2
+       scatter with sample labels.
+   * - **Volcano Plot**
+     - Table with gene, fold-change and p-value columns
+     - Volcano plot with significance cut-offs, up/down/non-significant
+       colours and optional labels for the most significant genes.
+
+PCA Analysis
+------------
+
+**Graphics → Basic PCA Analysis**
+
+* The matrix is tab-separated: the first row holds the sample names (the first
+  cell is ignored when **Contain Row Names** is on) and each following row is a
+  feature with its values.
+* **Contain Column Names** and **Contain Row Names** describe the table
+  layout; without row names, rows are numbered.
+* With **Scale Data** (default) every feature is z-scored before the
+  decomposition; without it the features keep their original scale.
+* PCA uses an SVD of the centred, transposed matrix (samples × features), so
+  points are samples. The PNG shows PC1 against PC2 with the explained
+  variance in the axis labels, and **Show Labels** toggles the sample names.
+* Default output is ``PCAplot.png`` next to the input matrix.
+
+Volcano Plot
+------------
+
+**Graphics → Volcano Plot**
+
+* The input is a tab-separated table with a header row. **Gene Name Column**,
+  **Fold Change Column** and **P-value Column** are 0-based indexes.
+* **log2 Fold Change** applies log2 to the fold-change values (non-positive
+  values become 0), and **-log10 P-value** plots the transformed p-value on the
+  y axis (default on).
+* Points are significant when ``p < P Cutoff`` and ``|fold change| > FC
+  Cutoff`` (the fold-change cut-off is log2-transformed when that option is
+  on); up-points are red, down-points blue and the rest grey, with dashed
+  cut-off lines.
+* **Top Labels** annotates that many most-significant points with their gene
+  names.
+* Default output is ``VolcanoPlot.png`` next to the input table.
+
+.. note::
+
+   Both plots are new matplotlib renderings of the TBtools "Simple PCA
+   Analysis" and "Fancy Volcano Plot" tools. They produce the same kind of
+   figure, not byte-identical images of the original Java drawings.
