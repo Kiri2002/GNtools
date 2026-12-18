@@ -93,6 +93,9 @@ figure path and a short summary.
    * - **PAF Ref. Cov Calc**
      - PAF file with CIGAR tags
      - Reference base coverage table per target sequence.
+   * - **GFA Viz**
+     - GFA assembly graph
+     - Segment boxes with directed link arrows.
 
 PCA Analysis
 ------------
@@ -514,6 +517,21 @@ PAF Ref. Cov Calc
   length<TAB>coverage %`` (Java ``Double.toString`` formatting).
 * Results are byte-identical to TBtools' ``PafRefBaseCoverCalc``; default file
   name is ``PafRefCoverage.tab`` next to the PAF.
+
+GFA Viz
+-------
+
+**Graphics → Comparative Genomics → GFA Viz**
+
+* Reads the ``S`` (segment) and ``L`` (link) records of a GFA assembly graph.
+  Segment lengths come from an ``LN:i:`` tag when present, otherwise from the
+  sequence length; ``*`` sequences are allowed.
+* Segments are ordered by a breadth-first walk over the links starting from the
+  first segment in the file, then wrapped into rows of **Segments per Row**.
+  Each box shows the segment name with its length below.
+* Links are drawn as curved arrows between boxes: green when both ends share the
+  same orientation, red when the orientations differ. The figure is a static PNG
+  (``GFAViz.png`` by default) replacing TBtools' interactive layout window.
 
 .. note::
 
