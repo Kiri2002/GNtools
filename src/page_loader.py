@@ -431,6 +431,14 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))":
+                from gntools.tools.motif_pattern import (
+                    MotifPatternController,
+                )
+
+                page.controller = MotifPatternController(
+                    builder, page, self.app_window
+                )
             elif title == "Parse MAST XML File":
                 from gntools.tools.mast_xml_parse import (
                     MastXmlParseController,

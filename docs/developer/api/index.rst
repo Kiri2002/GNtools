@@ -106,6 +106,7 @@ Tool modules
    gntools.tools.layout_heatmap
    gntools.tools.mast_xml_parse
    gntools.tools.merge_and_split
+   gntools.tools.motif_pattern
    gntools.tools.ncbi_sequence_download_basic
    gntools.tools.ncbi_smart_mixed_id_fetch
    gntools.tools.ncbi_utils

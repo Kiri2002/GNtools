@@ -63,6 +63,9 @@ figure path and a short summary.
    * - **Parse MAST XML File**
      - MAST XML result from the MEME suite
      - Motif region table plus a derived sequence/motif table.
+   * - **Visualize Motif Pattern (from meme.xml/mast.xml)**
+     - MEME or MAST XML result
+     - Motif hits drawn as coloured blocks along sequence lines.
    * - **Browse Matrix (Design Matrix Explorer)**
      - Large table file
      - Paged, aligned view of a numeric or design matrix.
@@ -383,6 +386,23 @@ Parse MAST XML File
   TBtools' ``parseMastXmlMotif2Tablle`` / ``MEMESuiteXMLtoTab`` output.
 * Leave a path empty to derive ``<input>_MotifRegion.tab`` and
   ``<input>_SequenceInfo.tab`` next to the XML.
+
+Visualize Motif Pattern (from meme.xml/mast.xml)
+-----------------------------------------------
+
+**Graphics → BioSequence Structure Illustrator → Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))**
+
+* Accepts both MEME (``meme.xml``) and MAST (``mast.xml``) results; the root
+  element decides the parser.
+* MAST: every ``<hit>`` becomes a block whose width is the reported match
+  length, with the ``idx`` number shown. MEME: scanned sites with
+  p-value ≤ 1e-5 are kept, the block width is the motif width, and the motif
+  number is the numeric part of ``motif_<n>`` minus one (TBtools convention).
+* Each sequence is a horizontal line scaled to its length, with sequence names
+  on the left, motif numbers above the blocks and a palette colour per motif
+  number. **Max Motif Number** drops hits above the limit.
+* Default output is ``MotifPattern.png`` next to the XML. This replaces
+  TBtools' interactive JIGplot window with a static PNG.
 
 .. note::
 
