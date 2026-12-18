@@ -83,6 +83,7 @@ explains, and pauses.
   `table_collapse.py`
   Genbank Info. Extract → `genbank_info_extract.py`
   Tissue Specificity Index (TAU) Calc → `tau_calc.py`
+  Table Column Collapse → `table_column_collapse.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -284,6 +285,10 @@ plain/gz fixtures, 12/12 combinations).
 - TAU Calc: `sum(1 - x/max)/(n-1)` per row, preferred sample = first maximum,
   Java `Double.toString` output; byte-identical to `TAUCalc` for normal and
   negative rows; invalid values write `NA` instead of crashing.
+- Table Column Collapse: group columns via a sample map and aggregate with
+  Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
+  `JavaHashSet` emulator (verified against Java on 5 orders), so results are
+  byte-identical to TBtools `TableColCollaspe` for all six aggregation types.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

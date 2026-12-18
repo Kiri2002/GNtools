@@ -73,6 +73,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Expression matrix
      - Computes the TAU index per row and names the sample with the highest
        expression.
+   * - **Table Column Collapse**
+     - Value matrix, sample-to-group map
+     - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
+       Std.
 
 File Line Count
 ---------------
@@ -312,6 +316,23 @@ Tissue Specificity Index (TAU) Calc
 * Non-numeric values produce an ``NA  NA`` prefix instead of the
   ``ArrayIndexOutOfBoundsException`` TBtools throws; negative values keep
   TBtools' behaviour (the TAU index is ``NaN``).
+
+Table Column Collapse
+---------------------
+
+**Others → Table/Text File Manipulator → Table Column Collapse**
+
+* Input is a value matrix with a header row and row names in the first column.
+* The **sample-to-group map** contains ``sample<TAB>group`` lines; groups keep
+  first-seen order.
+* **Collapse Type** offers Mean, Sum, Max, Min, Var and Std. Variance is the
+  sample variance (``n−1``), and Std is its square root; NaN values are skipped
+  where TBtools skips them.
+* Sample order inside a group follows ``java.util.HashSet`` iteration order
+  (emulated in ``java_collections.py``), so floating-point sums and the
+  formatting of every value match TBtools exactly.
+* The output header is ``<TAB>group1<TAB>group2…`` and each data row keeps the
+  row name in the first column.
 
 .. note::
 

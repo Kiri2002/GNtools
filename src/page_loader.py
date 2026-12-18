@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Table Column Collapse":
+                from gntools.tools.table_column_collapse import (
+                    TableColumnCollapseController,
+                )
+
+                page.controller = TableColumnCollapseController(
+                    builder, page, self.app_window
+                )
             elif title == "Tissue Specificity Index (TAU) Calc":
                 from gntools.tools.tau_calc import TauCalcController
 

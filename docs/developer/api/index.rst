@@ -88,6 +88,7 @@ Tool modules
    gntools.tools.id_rename
    gntools.tools.id_simplify
    gntools.tools.invalid_char_clean
+   gntools.tools.java_collections
    gntools.tools.kegg_enrichment
    gntools.tools.kegg_map
    gntools.tools.merge_and_split
@@ -105,10 +106,13 @@ Tool modules
    gntools.tools.table_append
    gntools.tools.table_cast
    gntools.tools.table_collapse
+   gntools.tools.table_column_collapse
+   gntools.tools.table_column_select
    gntools.tools.table_column_unique
    gntools.tools.table_transposition
    gntools.tools.tau_calc
    gntools.tools.text_block_extract
+   gntools.tools.trans_value_sum
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer
    gntools.tools.widgets
