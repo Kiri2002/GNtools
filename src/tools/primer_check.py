@@ -28,9 +28,11 @@ def parse_primer_pairs(text):
     """Parse primer info.
 
     Supports either:
-      - two lines per primer pair: primer_ID<TAB>sequence, or
-      - FASTA records paired consecutively (first = forward, second = reverse).
-    Returns (pairs, errors).
+
+    - two lines per primer pair: ``primer_ID<TAB>sequence``, or
+    - FASTA records paired consecutively (first = forward, second = reverse).
+
+    Returns ``(pairs, errors)``.
     """
     pairs = []
     errors = []

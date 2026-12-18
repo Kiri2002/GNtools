@@ -50,6 +50,10 @@ explains, and pauses.
 - Build: `meson setup build --prefix=/usr/local`, `meson compile -C build`,
   `meson install -C build`. `meson test -C build` validates desktop entry,
   AppStream and the GSettings schema only (there is no app test suite).
+- Docs (Sphinx, two sites): `make -C docs user` -> `docs/_build/user`,
+  `make -C docs developer` -> `docs/_build/developer`; regenerate the API index
+  with `cd docs && python3 update_api_index.py`. Keep both builds warning-free
+  and update `docs/user/tools/<group>.rst` plus `README.md` for new tools.
 - `src/menu_structure.py` is a nested dict (`menu_structure`) mirroring the
   sidebar; most Graphics/Others leaves are placeholder `.ui` pages.
 
@@ -346,6 +350,7 @@ Use a temporary script (delete it and any screenshots afterwards):
 GNtools/
 ├── meson.build, README.md, AGENTS.md, COPYING, NEWS, AUTHORS
 ├── io.github.Kiri2002.GNtools.json      # Flatpak manifest
+├── docs/                                # Sphinx user + developer guides
 ├── assets/                              # README assets
 ├── data/                                # desktop, metainfo, schema, service, icons
 ├── po/                                  # gettext scaffold

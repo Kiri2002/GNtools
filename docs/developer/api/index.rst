@@ -1,0 +1,100 @@
+API reference
+=============
+
+Generated module reference. Every module listed here is imported from the
+source tree by Sphinx; see :doc:`../architecture` and :doc:`../helpers` for the
+prose overview.
+
+Regenerate this index with ``python3 update_api_index.py`` (run from ``docs/``)
+after adding or renaming a module.
+
+Application modules
+-------------------
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   gntools.app_info
+   gntools.config
+   gntools.page_loader
+   gntools.menu_structure
+
+Tool modules
+------------
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+
+   gntools.tools.batch_translate_cds_to_protein
+   gntools.tools.blast_anno
+   gntools.tools.blast_extra
+   gntools.tools.blast_remote
+   gntools.tools.blast_wrappers
+   gntools.tools.blast_xml_plots
+   gntools.tools.blast_xml_tables
+   gntools.tools.blast_zone
+   gntools.tools.bulk_ncbi_sequence_download_advanced
+   gntools.tools.complete_orf_predict_batch_mode
+   gntools.tools.complete_partial_orf_predict_single_mode
+   gntools.tools.eggnog_helper
+   gntools.tools.enrichment_bar_plot
+   gntools.tools.fasta_extract
+   gntools.tools.fasta_extract_recommended
+   gntools.tools.fasta_get_representative
+   gntools.tools.fasta_id_utils
+   gntools.tools.fasta_stats
+   gntools.tools.fasta_subseq
+   gntools.tools.fasta_to_table_convert
+   gntools.tools.fasta_window_stat
+   gntools.tools.genbank_to_fasta
+   gntools.tools.gene_family_structure
+   gntools.tools.genome_walking
+   gntools.tools.go_annotation
+   gntools.tools.go_bingo
+   gntools.tools.go_enrichment
+   gntools.tools.go_level_compare
+   gntools.tools.go_level_count
+   gntools.tools.go_term_parse
+   gntools.tools.gxf_cat
+   gntools.tools.gxf_fix
+   gntools.tools.gxf_gene_density
+   gntools.tools.gxf_gene_position_info_extract
+   gntools.tools.gxf_genome_match_test
+   gntools.tools.gxf_id_prefix
+   gntools.tools.gxf_io
+   gntools.tools.gxf_mrna_feature_re_calc
+   gntools.tools.gxf_page_base
+   gntools.tools.gxf_patch
+   gntools.tools.gxf_phase_check
+   gntools.tools.gxf_quick_diagnosis
+   gntools.tools.gxf_re_build_from_sequences
+   gntools.tools.gxf_region_overlap
+   gntools.tools.gxf_rename
+   gntools.tools.gxf_representative_gxf
+   gntools.tools.gxf_representative_id
+   gntools.tools.gxf_select
+   gntools.tools.gxf_sequences_extract
+   gntools.tools.gxf_split
+   gntools.tools.gxf_stat
+   gntools.tools.gxf_struct_compare
+   gntools.tools.id_prefix
+   gntools.tools.id_rename
+   gntools.tools.id_simplify
+   gntools.tools.kegg_enrichment
+   gntools.tools.kegg_map
+   gntools.tools.merge_and_split
+   gntools.tools.ncbi_sequence_download_basic
+   gntools.tools.ncbi_smart_mixed_id_fetch
+   gntools.tools.ncbi_utils
+   gntools.tools.orf_utils
+   gntools.tools.primer_check
+   gntools.tools.sequence_manipulate
+   gntools.tools.sequence_pattern_locate
+   gntools.tools.simple_enrich
+   gntools.tools.six_frame_translate
+   gntools.tools.ssrminer
+   gntools.tools.tree_builder
+   gntools.tools.tree_visualizer
+   gntools.tools.widgets

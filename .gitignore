@@ -31,3 +31,9 @@ db_groups.json
 
 # Local TBtools distribution used for reference/verification (not part of the app)
 tb_tools/
+
+# user manual
+log.txt
+
+# Sphinx autosummary output (regenerated on build)
+docs/developer/api/generated/
