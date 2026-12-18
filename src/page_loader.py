@@ -615,6 +615,12 @@ class PageLoader:
                 page.controller = ExpressionPlotController(
                     builder, page, self.app_window
                 )
+            elif title == "Simple MSA Viewer":
+                from gntools.tools.msa_viewer import MsaViewerController
+
+                page.controller = MsaViewerController(
+                    builder, page, self.app_window
+                )
             elif title == "Unrooted Tree Viz":
                 from gntools.tools.unrooted_tree_view import (
                     UnrootedTreeViewController,

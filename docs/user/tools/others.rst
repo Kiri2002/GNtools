@@ -94,6 +94,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Expression Correlation Calc**
      - Expression matrix
      - Pearson correlation matrix of the sample columns.
+   * - **Simple MSA Viewer**
+     - Aligned FASTA file
+     - Coloured, block-wrapped alignment figure.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -406,6 +409,22 @@ Unrooted Tree Viz
   right-aligned on the left half.
 * The figure is saved as a PNG (``UnrootedTree.png`` by default) with an equal
   aspect ratio and no axes.
+
+Simple MSA Viewer
+-----------------
+
+**Others → Phylogenetics → Simple MSA Viewer**
+
+* Reads an aligned FASTA (all sequences must have the same length) and renders
+  the alignment as text blocks wrapped every **Chars per Line** characters.
+* Nucleotide vs protein input is detected automatically. Nucleotides use
+  TBtools' palette (A green, C blue, G orange, T/U red); proteins use the
+  repeating four-colour palette from TBtools. **Colour Letters** and
+  **Fill Blocks** control letter colour and background boxes, and
+  **Show Seq. Names** toggles the left-hand sequence IDs.
+* Each block starts with its 1-based alignment position, so long alignments
+  remain readable. The result is a PNG (``MSAView.png`` by default); TBtools'
+  version is an interactive JIGplot window.
 
 Expression Correlation Calc
 ---------------------------
