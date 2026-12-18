@@ -447,6 +447,12 @@ class PageLoader:
                 page.controller = GeneLocationBasicController(
                     builder, page, self.app_window
                 )
+            elif title == "Cubic HeatMap":
+                from gntools.tools.cubic_heatmap import CubicHeatMapController
+
+                page.controller = CubicHeatMapController(
+                    builder, page, self.app_window
+                )
             elif title == "HeatMap":
                 from gntools.tools.heatmap import HeatMapController
 

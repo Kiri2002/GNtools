@@ -30,6 +30,9 @@ figure path and a short summary.
    * - **HeatMap**
      - Numeric matrix (header row, row names)
      - Heat map with optional per-row z-score scaling, colour bar and labels.
+   * - **Cubic HeatMap**
+     - Numeric matrix, optional row/column arrangement files
+     - Heat map whose rows and columns follow the supplied arrangements.
    * - **Gene Location Visualize (Basic)**
      - Table (chromosome, start, end, ID)
      - Chromosome bars with gene positions and optional gene labels.
@@ -251,6 +254,20 @@ Gene Location Visualize from GTF/GFF
   ``Parent``, falling back to ``chr:start-end``; **Show Labels** toggles them.
 * Chromosomes are stacked vertically and scaled to their largest feature end;
   the default output is ``GeneLocationGXF.png`` next to the annotation.
+
+Cubic HeatMap
+-------------
+
+**Graphics → HeatMap Illustrator → Cubic HeatMap**
+
+* Draws a matrix like **HeatMap**, but reorders rows and columns according to
+  optional arrangement files (one name per line): the row file lists gene/row
+  names and the column file lists sample names.
+* Arranged names come first in the given order; names missing from the
+  arrangement follow in their original order, and arranged names that are not
+  in the matrix are reported in the Log.
+* The colour bar is labelled ``Value`` and the plot border can be coloured;
+  default output is ``CubicHeatMap.png`` next to the input.
 
 .. note::
 
