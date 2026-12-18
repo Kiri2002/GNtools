@@ -69,6 +69,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - GenBank flat file (plain or ``.gz``)
      - Writes one row per record with locus, definition, accession, version,
        source and FEATURES/source metadata.
+   * - **Tissue Specificity Index (TAU) Calc**
+     - Expression matrix
+     - Computes the TAU index per row and names the sample with the highest
+       expression.
 
 File Line Count
 ---------------
@@ -290,6 +294,24 @@ Genbank Info. Extract
   embedding the raw ``[line, line, …]`` list text for multi-line
   DEFINITION/ACCESSION/VERSION/KEYWORDS values. This keeps output
   byte-identical; it is not a general-purpose GenBank parser.
+
+Tissue Specificity Index (TAU) Calc
+-----------------------------------
+
+**Others → Gene Expression → Tissue Specificity Index (TAU) Calc**
+
+* Input is a tab-separated expression matrix: first row is the header
+  (first column is the ID column name) and the first column of each data row is
+  the gene/feature ID.
+* For every row the tool computes
+  ``TAU = sum(1 - x_i / max(x)) / (n - 1)`` over the sample columns, where
+  ``n`` is the number of samples. All-zero rows get ``0.0``.
+* The output keeps the input row and prepends two columns:
+  ``Preferred Sample`` (the first sample holding the maximum value) and
+  ``TAU Index`` (Java ``Double.toString`` formatting).
+* Non-numeric values produce an ``NA  NA`` prefix instead of the
+  ``ArrayIndexOutOfBoundsException`` TBtools throws; negative values keep
+  TBtools' behaviour (the TAU index is ``NaN``).
 
 .. note::
 

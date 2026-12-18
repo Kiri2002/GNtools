@@ -82,6 +82,7 @@ explains, and pauses.
   `text_block_extract.py`; Table Cast → `table_cast.py`; Table Collapse →
   `table_collapse.py`
   Genbank Info. Extract → `genbank_info_extract.py`
+  Tissue Specificity Index (TAU) Calc → `tau_calc.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -280,6 +281,9 @@ plain/gz fixtures, 12/12 combinations).
 - Big File Previewer: text head view with character cap, paged text preview and
   paged aligned table preview (plain or `.gz`, header repeated per page, max 40
   columns); new GTK implementations replacing TBtools' Swing viewers.
+- TAU Calc: `sum(1 - x/max)/(n-1)` per row, preferred sample = first maximum,
+  Java `Double.toString` output; byte-identical to `TAUCalc` for normal and
+  negative rows; invalid values write `NA` instead of crashing.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

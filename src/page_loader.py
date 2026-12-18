@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Tissue Specificity Index (TAU) Calc":
+                from gntools.tools.tau_calc import TauCalcController
+
+                page.controller = TauCalcController(
+                    builder, page, self.app_window
+                )
             elif title == "Genbank Info. Extract":
                 from gntools.tools.genbank_info_extract import (
                     GenbankInfoExtractController,
