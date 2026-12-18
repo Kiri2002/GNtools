@@ -73,6 +73,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Expression matrix
      - Computes the TAU index per row and names the sample with the highest
        expression.
+   * - **Expression Plot**
+     - Expression matrix, optional gene list
+     - Line plot with one line per gene across the samples.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -341,6 +344,20 @@ Tissue Specificity Index (TAU) Calc
 * Non-numeric values produce an ``NA  NA`` prefix instead of the
   ``ArrayIndexOutOfBoundsException`` TBtools throws; negative values keep
   TBtools' behaviour (the TAU index is ``NaN``).
+
+Expression Plot
+---------------
+
+**Others → Gene Expression → Expression Plot**
+
+* Reads the usual expression matrix (header row of sample names, gene names in
+  the first column) and draws one line per gene across the samples, with
+  markers, rotated sample names and a legend.
+* **Gene IDs** (one per line) restricts the plot; names missing from the matrix
+  are reported in the Log. **Max Genes** caps the number of lines (0 shows every
+  selected gene). Default output is ``ExpressionPlot.png`` next to the matrix.
+* The matplotlib PNG replaces TBtools' interactive per-gene Expression Shower
+  windows, which opened one window per gene (documented deviation).
 
 Table Column Collapse
 ---------------------

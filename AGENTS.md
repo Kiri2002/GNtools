@@ -83,6 +83,7 @@ explains, and pauses.
   `table_collapse.py`
   Genbank Info. Extract → `genbank_info_extract.py`
   Tissue Specificity Index (TAU) Calc → `tau_calc.py`
+  Expression Plot → `expression_plot.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -314,6 +315,9 @@ plain/gz fixtures, 12/12 combinations).
 - TAU Calc: `sum(1 - x/max)/(n-1)` per row, preferred sample = first maximum,
   Java `Double.toString` output; byte-identical to `TAUCalc` for normal and
   negative rows; invalid values write `NA` instead of crashing.
+- Expression Plot: matrix + optional gene list to a multi-line expression
+  figure (markers, legend, max-gene cap); matplotlib replacement for the
+  interactive Expression Shower.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -433,7 +437,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (32 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (32 leaves) and Others (73); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
