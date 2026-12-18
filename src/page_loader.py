@@ -391,6 +391,14 @@ class PageLoader:
                 page.controller = TableColumnBatchSelectController(
                     builder, page, self.app_window
                 )
+            elif title == "Discrete Color Scheme Generator":
+                from gntools.tools.discrete_color_scheme import (
+                    DiscreteColorSchemeController,
+                )
+
+                page.controller = DiscreteColorSchemeController(
+                    builder, page, self.app_window
+                )
             elif title == "ColorPicker":
                 from gntools.tools.color_picker import ColorPickerController
 

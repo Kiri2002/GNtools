@@ -35,6 +35,9 @@ figure path and a short summary.
    * - **ColorPicker**
      - None
      - Pick a colour and copy its HEX, 0-255 RGB or 0-1 RGB values.
+   * - **Discrete Color Scheme Generator**
+     - Tab-delimited table, colour column index
+     - Appends a distinct ``r,g,b`` colour per unique value to every line.
 
 PCA Analysis
 ------------
@@ -154,6 +157,21 @@ ColorPicker
   0-1 RGB.
 * **Copy** buttons place the HEX or RGB value on the clipboard, for use in
   TBtools colour-scheme files (which expect ``r,g,b``).
+
+Discrete Color Scheme Generator
+-------------------------------
+
+**Graphics → Color Palette → Discrete Color Scheme Generator**
+
+* Reads a tab-delimited table and appends a colour to each line as
+  ``r,g,b`` (0-255), ready for TBtools style files.
+* **Color Column Index** (0-based) selects the value used for grouping: every
+  distinct value gets one colour, and repeated values reuse it.
+* Colours are generated with a golden-angle HSV walk, so successive values are
+  well separated. Empty lines are kept, and short lines are left untouched
+  with a Log message.
+* The output defaults to ``<input>_colored.tsv`` and is shown in the Result
+  tab (first 100,000 characters).
 
 .. note::
 
