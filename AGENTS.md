@@ -73,7 +73,7 @@ explains, and pauses.
   Sequence Download (Advanced) → `bulk_ncbi_sequence_download_advanced.py`;
   NCBI Smart Mixed-ID Fetch → `ncbi_smart_mixed_id_fetch.py`; GenBank to Fasta
   → `genbank_to_fasta.py`
-- File Line Count → `file_line_count.py`
+- File Line Count → `file_line_count.py`; File MD5Sum → `file_md5sum.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -224,6 +224,10 @@ explains, and pauses.
 text, optional empty-line and annotation-prefix filters; output
 `Number of Line:<n>` (byte-identical count to TBtools `FileLineCounts` on
 plain/gz fixtures, 12/12 combinations).
+- File MD5Sum: MD5 every file in a path list, `path<TAB>checksum` rows;
+  checksums drop leading zero nibbles like `BigInteger(1, digest).toString(16)`,
+  byte-identical to TBtools `FileMD5Sum` (including the 31-char quirk), missing
+  files skipped and logged.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

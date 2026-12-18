@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "File MD5Sum":
+                from gntools.tools.file_md5sum import FileMd5SumController
+
+                page.controller = FileMd5SumController(
+                    builder, page, self.app_window
+                )
             elif title == "File Line Count":
                 from gntools.tools.file_line_count import (
                     FileLineCountController,

@@ -15,6 +15,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Text file (plain or ``.gz``) or pasted text
      - Counts lines, optionally skipping empty lines and lines that start with
        an annotation flag (for example ``#``).
+   * - **File MD5Sum**
+     - List of file paths
+     - Computes the MD5 checksum of every existing file and writes
+       ``path<TAB>checksum`` rows.
 
 File Line Count
 ---------------
@@ -29,6 +33,20 @@ File Line Count
   empty to keep all lines.
 * The output file receives exactly ``Number of Line:<n>``. Leave the output
   empty to see the same line in the Result tab.
+
+File MD5Sum
+-----------
+
+**Others → Table/Text File Manipulator → File MD5Sum**
+
+* Add files with the ``...`` button (multi-select) or drop files onto the text
+  area; each path goes on its own line. Plain paths can be pasted as well.
+* The result is one ``path<TAB>checksum`` row per existing regular file.
+  Missing paths and directories are skipped and listed in the Log.
+* The checksum is the lowercase hex MD5 **without leading zero nibbles**, which
+  is exactly what TBtools writes. ``md5sum`` pads to 32 characters, so a
+  checksum starting with zero (for example ``862dda…`` for ``x3``) looks one
+  character shorter here; this is intentional.
 
 .. note::
 
