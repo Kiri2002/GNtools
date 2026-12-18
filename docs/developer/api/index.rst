@@ -101,18 +101,22 @@ Tool modules
    gntools.tools.sequence_manipulate
    gntools.tools.sequence_pattern_locate
    gntools.tools.simple_enrich
+   gntools.tools.simple_pca
    gntools.tools.six_frame_translate
    gntools.tools.ssrminer
    gntools.tools.table_append
    gntools.tools.table_cast
    gntools.tools.table_collapse
+   gntools.tools.table_column_batch_select
    gntools.tools.table_column_collapse
    gntools.tools.table_column_select
    gntools.tools.table_column_unique
+   gntools.tools.table_row_manipulate
    gntools.tools.table_transposition
    gntools.tools.tau_calc
    gntools.tools.text_block_extract
    gntools.tools.trans_value_sum
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer
+   gntools.tools.volcano_plot
    gntools.tools.widgets

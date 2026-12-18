@@ -83,6 +83,13 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Table Column(Simple) Manipulate**
      - Table file, column names
      - Keeps only the listed columns, in the order given.
+   * - **Table Row Manipulate**
+     - Table file, value list, column name
+     - Extracts or filters rows by whole value, substring, regex or numeric
+       comparison, optionally sorted by the value list.
+   * - **Table Column(Batch) Manipulate**
+     - Table file, pattern list
+     - Selects many columns at once by regular expressions on the header row.
 
 File Line Count
 ---------------
@@ -368,6 +375,35 @@ Table Column(Simple) Manipulate
   supported.
 * Missing header names raise a clear error (TBtools throws a
   NullPointerException); short data rows are skipped with a Log message.
+
+Table Row Manipulate
+---------------------
+
+**Others → Table/Text File Manipulator → Table Row Manipulate**
+
+* **Selected Column** is a header name (or ``Column N`` when **Contain Header**
+  is off) and **Column Separator** is Tab, Comma or Space.
+* **Condition** is Match (whole value), Contain (substring), Equal, Bigger or
+  Smaller. Match and Contain work with **Case Sensitive** and **Regex**;
+  numeric conditions compare only the first list value, reproducing TBtools.
+* **Mode** is Extract (keep hits) or Filter (keep non-hits). Extract with
+  **Sort by ID List** writes rows grouped and ordered by the list; without it
+  rows keep their original order.
+* The header row is copied to the output; blank and comment lines are skipped,
+  and short lines are skipped with a Log message instead of aborting.
+
+Table Column(Batch) Manipulate
+------------------------------
+
+**Others → Table/Text File Manipulator → Table Column(Batch) Manipulate**
+
+* Lists one regular expression per line; each column is owned by the first
+  pattern that matches its header name (Match = whole header, Contain =
+  substring).
+* **Sort by Input List** emits the columns grouped by pattern order; with it
+  off, columns keep their header order.
+* Case sensitivity and Tab/Comma/Space separators are configurable. A pattern
+  list that matches nothing raises a clear error (TBtools crashes).
 
 .. note::
 

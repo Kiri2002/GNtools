@@ -86,6 +86,8 @@ explains, and pauses.
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
+  Table Row Manipulate → `table_row_manipulate.py`
+  Table Column(Batch) Manipulate → `table_column_batch_select.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -298,6 +300,13 @@ plain/gz fixtures, 12/12 combinations).
   `Column N` without header), Tab/Comma/Space separators, gzip input; 5/5
   byte-identical to TBtools `TableColManipulator`; missing names error instead
   of NPE.
+- Table Row Manipulate: extract/filter rows by match/contain/equal/bigger/
+  smaller, case and regex options, sort by value list; reproduces TBtools'
+  first-value-only numeric comparison; 8/8 byte-identical to
+  `TableRowManipulator`.
+- Table Column(Batch) Manipulate: regex column selection with first-match
+  ownership and pattern-order sorting; 5/5 byte-identical to `TableColSelector`;
+  empty matches error instead of crashing.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

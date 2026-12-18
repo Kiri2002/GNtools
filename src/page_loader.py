@@ -371,6 +371,22 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Table Column(Batch) Manipulate":
+                from gntools.tools.table_column_batch_select import (
+                    TableColumnBatchSelectController,
+                )
+
+                page.controller = TableColumnBatchSelectController(
+                    builder, page, self.app_window
+                )
+            elif title == "Table Row Manipulate":
+                from gntools.tools.table_row_manipulate import (
+                    TableRowManipulateController,
+                )
+
+                page.controller = TableRowManipulateController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Column(Simple) Manipulate":
                 from gntools.tools.table_column_select import (
                     TableColumnSelectController,
