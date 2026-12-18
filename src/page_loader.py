@@ -423,6 +423,12 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Find Gene Block Evolutionary Path by Gene Pairs":
+                from gntools.tools.synteny_path import SyntenyPathController
+
+                page.controller = SyntenyPathController(
+                    builder, page, self.app_window
+                )
             elif title == "Map Genes on Genome from Sequence Files":
                 from gntools.tools.map_genes_on_genome import (
                     MapGenesOnGenomeController,

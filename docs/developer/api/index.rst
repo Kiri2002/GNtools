@@ -168,6 +168,7 @@ Tool modules
    gntools.tools.sra_xml_to_table
    gntools.tools.srr_to_ena_info
    gntools.tools.ssrminer
+   gntools.tools.synteny_path
    gntools.tools.table_append
    gntools.tools.table_cast
    gntools.tools.table_collapse

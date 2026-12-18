@@ -899,6 +899,21 @@ Map Genes on Genome from Sequence Files
   the optional table path writes the same rows as TSV. PNG output defaults to
   ``GenesOnGenome.png``. Requires NCBI BLAST+ (``makeblastdb``, ``blastn``).
 
+Find Gene Block Evolutionary Path by Gene Pairs
+---------------------------------------------
+
+**Graphics → Comparative Genomics → Find Gene Block Evolutionary Path by Gene Pairs**
+
+* Give an ordered list of simplified GFFs (the first is the query genome), a
+  two-column gene pair table and a **Query Region** (``chr#start#end``,
+  ``geneA#geneB`` on one chromosome, or a single gene using ±5 flanking genes).
+* For each successive genome the genes paired with the current layer's genes
+  are grouped by chromosome while rank gaps stay within **Max Rank Distance**;
+  groups below **Min Block Genes** are dropped. The figure stacks one row per
+  genome layer with the reached block genes and curves for every pair between
+  adjacent layers. This is a simplified static port of TBtools'
+  BoomSynteny ``FindPathBySynteny`` (no interactive Bloom graph).
+
 .. note::
 
    Both new matplotlib renderings of the TBtools "Simple PCA
