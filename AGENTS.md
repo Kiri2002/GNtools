@@ -109,6 +109,7 @@ explains, and pauses.
   Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite)) → `motif_pattern.py`
   Simple PlantCARE Classify → `plantcare_classify.py` (+ `plantcare_classes.py`)
   MEME/MAST Xml to Tab → `meme_mast_xml_to_tab.py`
+  Generate Motif Matrix from Sequences → `motif_matrix_generate.py`
   Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
   ColorPicker → `color_picker.py`
   Discrete Color Scheme Generator → `discrete_color_scheme.py`
@@ -390,6 +391,9 @@ plain/gz fixtures, 12/12 combinations).
   crashing.
 - MEME/MAST Xml to Tab: MEME or MAST XML to SeqID/SeqLength/MotifId/Start/
   Length TSV, byte-identical to `MEMESuiteXMLtoTab` for both formats.
+- Generate Motif Matrix from Sequences: equal-length sequences to a MEME
+  letter-probability matrix for DNA/RNA/Protein; byte-identical to
+  `GenerateMotifFromSequences`, unequal lengths rejected with a clear error.
 - Browse Matrix: paged aligned viewer for large numeric/design tables,
   configurable separator/comment prefix/rows per page, header repeated, max 40
   columns, gzip; reuses `big_file_preview.table_page`.
@@ -429,7 +433,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (33 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (32 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

@@ -72,6 +72,9 @@ figure path and a short summary.
    * - **MEME/MAST Xml to Tab**
      - MEME or MAST XML result
      - Tab table of SeqID, SeqLength, MotifId, Start and Length.
+   * - **Generate Motif Matrix from Sequences**
+     - Equal-length sequences (one per line), molecule type
+     - MEME-style letter-probability matrix.
    * - **Browse Matrix (Design Matrix Explorer)**
      - Large table file
      - Paged, aligned view of a numeric or design matrix.
@@ -439,6 +442,23 @@ MEME/MAST Xml to Tab
   lengths from the ``training_set``.
 * Output is **byte-identical** to TBtools' ``MEMESuiteXMLtoTab`` for both
   formats; default file name is ``MemeMastXml.tab`` next to the XML.
+
+Generate Motif Matrix from Sequences
+-----------------------------------
+
+**Graphics → MEME Suite Wrapper → Generate Motif Matrix from Sequences**
+
+* Paste equal-length sequences (one per line); blank lines and lines starting
+  with ``#`` are ignored, and a text file can be dropped onto the editor.
+* **Molecule Type** selects the alphabet: DNA ``ACGT``, RNA ``ACGU`` or
+  Protein ``ACDEFGHIKLMNPQRSTVWY``.
+* The output is a MEME-style motif file (``MEME version 4``, ``ALPHABET=``,
+  ``MOTIF TBtools``, ``letter-probability matrix:``) with one tab-separated row
+  per position. Frequencies are counts divided by the number of sequences; the
+  last alphabet letter absorbs the remainder so each row sums to 1.0.
+* Sequences of unequal length are rejected with a clear error (TBtools raises
+  ``StringIndexOutOfBoundsException``). Output is byte-identical to TBtools'
+  ``GenerateMotifFromSequences`` for valid DNA/RNA/Protein input.
 
 .. note::
 

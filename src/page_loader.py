@@ -439,6 +439,14 @@ class PageLoader:
                 page.controller = MotifPatternController(
                     builder, page, self.app_window
                 )
+            elif title == "Generate Motif Matrix from Sequences":
+                from gntools.tools.motif_matrix_generate import (
+                    MotifMatrixController,
+                )
+
+                page.controller = MotifMatrixController(
+                    builder, page, self.app_window
+                )
             elif title == "MEME/MAST Xml to Tab":
                 from gntools.tools.meme_mast_xml_to_tab import (
                     MemeMastXmlToTabController,
