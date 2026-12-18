@@ -841,6 +841,21 @@ Unlimited Synteny Plot for MCScanX
   matplotlib micro-synteny view inspired by TBtools' interactive unlimited
   synteny plot.
 
+Multiple Micro-synteny View
+----------------------------
+
+**Graphics → Comparative Genomics → Multiple Micro-synteny View**
+
+* Reads a simplified GFF and the linked-region table produced by **Text
+  Transformat for Micro-Synteny View** (``chrA, startA, endA, chrB, startB,
+  endB [, title]``). Each region pair becomes a panel: genes overlapping the
+  first region are drawn in genomic order on a shared scale, the second region
+  is drawn as a second track, and a translucent band joins the regions.
+* Genes are blue boxes by default; paste highlighted genes (``gene`` or
+  ``gene<TAB>R,G,B``/``#rrggbb``) to mark them red (or the given colour) with a
+  vertical label. **Max Panels** limits the number of linked regions drawn.
+  Output defaults to ``MicroSyntenyView.png``.
+
 .. note::
 
    Both new matplotlib renderings of the TBtools "Simple PCA

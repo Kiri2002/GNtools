@@ -129,6 +129,7 @@ Tool modules
    gntools.tools.merge_and_split
    gntools.tools.micro_synteny_format
    gntools.tools.micro_synteny_plot
+   gntools.tools.micro_synteny_view
    gntools.tools.motif_matrix_generate
    gntools.tools.motif_pattern
    gntools.tools.msa_trim

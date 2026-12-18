@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Multiple Micro-synteny View":
+                from gntools.tools.micro_synteny_view import (
+                    MicroSyntenyViewController,
+                )
+
+                page.controller = MicroSyntenyViewController(
+                    builder, page, self.app_window
+                )
             elif title == "Unlimited Synteny Plot for MCScanX":
                 from gntools.tools.micro_synteny_plot import (
                     UnlimitedSyntenyController,
