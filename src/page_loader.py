@@ -405,6 +405,12 @@ class PageLoader:
                 page.controller = DiscreteColorSchemeController(
                     builder, page, self.app_window
                 )
+            elif title == "PAF Ref. Cov Calc":
+                from gntools.tools.paf_ref_cov import PafRefCovController
+
+                page.controller = PafRefCovController(
+                    builder, page, self.app_window
+                )
             elif title == "PAF Viz":
                 from gntools.tools.paf_viz import PafVizController
 

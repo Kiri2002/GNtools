@@ -90,6 +90,9 @@ figure path and a short summary.
    * - **PAF Viz**
      - PAF alignment file
      - Dot-plot overview of alignments between query and target chromosomes.
+   * - **PAF Ref. Cov Calc**
+     - PAF file with CIGAR tags
+     - Reference base coverage table per target sequence.
 
 PCA Analysis
 ------------
@@ -497,6 +500,20 @@ PAF Viz
 * **Sort** orders chromosomes by their natural name (with numeric suffixes) or
   by total length. The figure is saved as a square PNG (``PAFViz.png`` by
   default); this replaces TBtools' interactive PAF Viz window.
+
+PAF Ref. Cov Calc
+-----------------
+
+**Graphics → Comparative Genomics → PAF Ref. Cov Calc**
+
+* Requires a PAF produced by minimap2 with ``-c``/``--cs`` so that each record
+  carries a ``cg:Z:`` CIGAR tag. M operations cover the reference, D operations
+  skip ahead, and other operations are ignored, exactly as in TBtools.
+* Covered intervals are merged per target sequence per round of overlap, then
+  summed; the output rows are ``reference<TAB>covered bases<TAB>reference
+  length<TAB>coverage %`` (Java ``Double.toString`` formatting).
+* Results are byte-identical to TBtools' ``PafRefBaseCoverCalc``; default file
+  name is ``PafRefCoverage.tab`` next to the PAF.
 
 .. note::
 

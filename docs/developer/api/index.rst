@@ -120,6 +120,7 @@ Tool modules
    gntools.tools.needleman_wunsch
    gntools.tools.newick_subtree
    gntools.tools.orf_utils
+   gntools.tools.paf_ref_cov
    gntools.tools.paf_viz
    gntools.tools.plantcare_classes
    gntools.tools.plantcare_classify
