@@ -54,6 +54,7 @@ Tool modules
    gntools.tools.discrete_color_scheme
    gntools.tools.dnafull_data
    gntools.tools.dual_synteny_plot
+   gntools.tools.efp_browser
    gntools.tools.eggnog_helper
    gntools.tools.enrichment_bar_plot
    gntools.tools.expression_correlation

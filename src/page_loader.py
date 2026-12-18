@@ -423,6 +423,12 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "eFP Browser":
+                from gntools.tools.efp_browser import EfpBrowserController
+
+                page.controller = EfpBrowserController(
+                    builder, page, self.app_window
+                )
             elif title == "Prepare TGA Info. Files":
                 from gntools.tools.tga_color_code import (
                     TgaColorCodeController,

@@ -132,6 +132,9 @@ figure path and a short summary.
    * - **Prepare TGA Info. Files**
      - A TGA image
      - Colour-code table plus a swatch preview PNG.
+   * - **eFP Browser**
+     - TGA pictograph, sample colours, expression matrix
+     - Recoloured pictograph PNG plus a colour legend.
 
 PCA Analysis
 ------------
@@ -754,6 +757,20 @@ Prepare TGA Info. Files
   ``R,G,B`` row per colour (byte-identical to TBtools on the test palette) and
   an optional swatch preview PNG. Default names are ``ColorCode.tab.xls`` and
   ``ColorCode.png``.
+
+eFP Browser
+------------
+
+**Graphics → HeatMap Illustrator → Super HeatMap Browser → eFP Browser**
+
+* Provide the pictograph **TGA** image, a **sample colour** table
+  (``sample<TAB>R,G,B``) and a **gene expression** matrix whose first row lists
+  sample names. The chosen gene's values recolour every pixel whose colour
+  appears in the sample table, using a low → mid → high colour scale (editable
+  hex colours) with an optional fixed legend range.
+* The recoloured image is saved as PNG (default ``<gene>_eFP.png``) with a
+  ``<output>.legend.png`` gradient legend. "List Genes" previews the matrix
+  contents. Colours not present in the pictograph are simply unused.
 
 .. note::
 
