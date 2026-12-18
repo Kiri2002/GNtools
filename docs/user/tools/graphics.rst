@@ -825,6 +825,22 @@ Genome Analysis Init
   and without a prefix (including the quirk that a plain ``.fa`` suffix is not
   stripped from the output stem).
 
+Unlimited Synteny Plot for MCScanX
+---------------------------------
+
+**Graphics → Comparative Genomics → Unlimited Synteny Plot for MCScanX**
+
+* Provide a list of simplified GFFs (one per genome; the file name names the
+  genome), a list of MCScanX collinearity files and the genes to inspect. Each
+  selected gene becomes a panel: every genome that shares a collinear block
+  with it is drawn as a row of gene arrows for the surrounding chromosome
+  segment, expanded by **Flanking Genes**.
+* Arrows follow the GFF strand, the anchor gene is highlighted red, and curves
+  connect collinear pairs; **Max Panels** limits how many selected genes are
+  drawn. Output defaults to ``UnlimitedSynteny.png``. This is a static
+  matplotlib micro-synteny view inspired by TBtools' interactive unlimited
+  synteny plot.
+
 .. note::
 
    Both new matplotlib renderings of the TBtools "Simple PCA

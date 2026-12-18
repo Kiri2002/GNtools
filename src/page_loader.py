@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Unlimited Synteny Plot for MCScanX":
+                from gntools.tools.micro_synteny_plot import (
+                    UnlimitedSyntenyController,
+                )
+
+                page.controller = UnlimitedSyntenyController(
+                    builder, page, self.app_window
+                )
             elif title == "e-GelImage":
                 from gntools.tools.egel_image import EGelImageController
 
