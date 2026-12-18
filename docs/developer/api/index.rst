@@ -111,6 +111,7 @@ Tool modules
    gntools.tools.table_column_collapse
    gntools.tools.table_column_select
    gntools.tools.table_column_unique
+   gntools.tools.table_merge
    gntools.tools.table_row_manipulate
    gntools.tools.table_transposition
    gntools.tools.tau_calc
@@ -118,5 +119,6 @@ Tool modules
    gntools.tools.trans_value_sum
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer
+   gntools.tools.upset_plot
    gntools.tools.volcano_plot
    gntools.tools.widgets

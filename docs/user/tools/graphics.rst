@@ -20,6 +20,9 @@ figure path and a short summary.
      - Table with gene, fold-change and p-value columns
      - Volcano plot with significance cut-offs, up/down/non-significant
        colours and optional labels for the most significant genes.
+   * - **UpSet Plot (Up to Any Sets)**
+     - Set file with ``#SetName`` sections
+     - Intersection sizes of any number of ID sets, as bars over a dot matrix.
 
 PCA Analysis
 ------------
@@ -56,8 +59,32 @@ Volcano Plot
   names.
 * Default output is ``VolcanoPlot.png`` next to the input table.
 
+UpSet Plot (Up to Any Sets)
+---------------------------
+
+**Graphics → UpSet Plot (Up to Any Sets)**
+
+* The input file contains one or more sets. A line starting with ``#`` (or
+  ``>``) names a set and every following non-empty line is one of its IDs:
+
+  .. code-block:: text
+
+     #SetA
+     gene1
+     gene2
+     #SetB
+     gene2
+     gene3
+
+* **Min Overlap Set Size** drops intersections that involve fewer sets;
+  **Max Intersections** limits how many bars are drawn (largest first).
+* The figure has one bar per observed combination and a dot matrix below it:
+  filled dots mark the sets in the intersection, connected by a line, and the
+  row labels carry each set's total size.
+* Default output is ``UpSetPlot.png`` next to the input file.
+
 .. note::
 
-   Both plots are new matplotlib renderings of the TBtools "Simple PCA
+   Both new matplotlib renderings of the TBtools "Simple PCA
    Analysis" and "Fancy Volcano Plot" tools. They produce the same kind of
    figure, not byte-identical images of the original Java drawings.

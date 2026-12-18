@@ -89,6 +89,7 @@ explains, and pauses.
   Table Row Manipulate → `table_row_manipulate.py`
   Table Column(Batch) Manipulate → `table_column_batch_select.py`
   Basic PCA Analysis → `simple_pca.py`; Volcano Plot → `volcano_plot.py`
+  UpSet Plot (Up to Any Sets) → `upset_plot.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -314,6 +315,8 @@ plain/gz fixtures, 12/12 combinations).
   scaling, SVD PCA, PC1/PC2 scatter with explained variance and labels.
 - Volcano Plot: gene/FC/p-value columns, optional log2 FC and -log10 p,
   p/FC cut-offs, up/down/not-significant colours and top-N gene labels.
+- UpSet Plot (Up to Any Sets): `#SetName` sections, membership bitmasks,
+  min-set filter, top intersections as bars over a connected dot matrix.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

@@ -379,6 +379,12 @@ class PageLoader:
                 page.controller = TableColumnBatchSelectController(
                     builder, page, self.app_window
                 )
+            elif title == "UpSet Plot (Up to Any Sets)":
+                from gntools.tools.upset_plot import UpSetPlotController
+
+                page.controller = UpSetPlotController(
+                    builder, page, self.app_window
+                )
             elif title == "Volcano Plot":
                 from gntools.tools.volcano_plot import VolcanoPlotController
 
