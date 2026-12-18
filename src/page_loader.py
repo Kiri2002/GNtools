@@ -431,6 +431,14 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "Gene Location Visualize from GTF/GFF":
+                from gntools.tools.gene_location_from_gxf import (
+                    GeneLocationGxfController,
+                )
+
+                page.controller = GeneLocationGxfController(
+                    builder, page, self.app_window
+                )
             elif title == "Gene Location Visualize (Basic)":
                 from gntools.tools.gene_location_basic import (
                     GeneLocationBasicController,

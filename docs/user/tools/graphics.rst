@@ -33,6 +33,9 @@ figure path and a short summary.
    * - **Gene Location Visualize (Basic)**
      - Table (chromosome, start, end, ID)
      - Chromosome bars with gene positions and optional gene labels.
+   * - **Gene Location Visualize from GTF/GFF**
+     - GFF3 or GTF annotation
+     - Chromosome bars with gene/mRNA features and optional labels.
    * - **Grouped Distribution Plot**
      - Two-column table (group, value)
      - Bar, box, violin or swarm plot of grouped replicate values.
@@ -233,6 +236,21 @@ Gene Location Visualize (Basic)
   next to the input table.
 * This basic view does not draw chromosome-length ticks or feature shapes from
   GFF/GTF; use the Advanced/GTF variants for that.
+
+Gene Location Visualize from GTF/GFF
+------------------------------------
+
+**Graphics → Show Genes on Chromosome → Gene Location Visualize from GTF/GFF**
+
+* Reads a GFF3 or GTF annotation with the shared GXF parser; the format is
+  detected automatically and comments/blank lines are ignored.
+* **Feature** selects ``gene`` features, ``mRNA`` features or both. Feature
+  widths (start..end) are drawn as filled blocks on each chromosome bar, genes
+  in blue and mRNAs in red.
+* Feature labels come from ``ID``, then ``Name``/``gene_id``/``transcript_id``/
+  ``Parent``, falling back to ``chr:start-end``; **Show Labels** toggles them.
+* Chromosomes are stacked vertically and scaled to their largest feature end;
+  the default output is ``GeneLocationGXF.png`` next to the annotation.
 
 .. note::
 
