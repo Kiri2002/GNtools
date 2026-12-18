@@ -439,6 +439,14 @@ class PageLoader:
                 page.controller = MotifPatternController(
                     builder, page, self.app_window
                 )
+            elif title == "MEME/MAST Xml to Tab":
+                from gntools.tools.meme_mast_xml_to_tab import (
+                    MemeMastXmlToTabController,
+                )
+
+                page.controller = MemeMastXmlToTabController(
+                    builder, page, self.app_window
+                )
             elif title == "Simple PlantCARE Classify":
                 from gntools.tools.plantcare_classify import (
                     PlantCareClassifyController,

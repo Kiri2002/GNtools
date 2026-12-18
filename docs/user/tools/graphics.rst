@@ -69,6 +69,9 @@ figure path and a short summary.
    * - **Simple PlantCARE Classify**
      - PlantCARE result table
      - Appends category and sub-category columns to each row.
+   * - **MEME/MAST Xml to Tab**
+     - MEME or MAST XML result
+     - Tab table of SeqID, SeqLength, MotifId, Start and Length.
    * - **Browse Matrix (Design Matrix Explorer)**
      - Large table file
      - Paged, aligned view of a numeric or design matrix.
@@ -422,6 +425,20 @@ Simple PlantCARE Classify
   are byte-identical to TBtools' ``PlantCAREResultClassify``. Short rows are
   written with ``NA`` instead of raising ``ArrayIndexOutOfBoundsException``
   (documented deviation).
+
+MEME/MAST Xml to Tab
+--------------------
+
+**Graphics → MEME Suite Wrapper → MEME/MAST Xml to Tab**
+
+* Accepts a MEME or MAST XML result and writes the TSV with the header
+  ``SeqID, SeqLength, MotifId, Start, Length`` — one row per motif hit.
+* MAST rows keep the XML ``idx`` as MotifId and the match length as Length.
+  MEME rows keep scanned sites with p-value ≤ 1e-5, use the motif width as
+  Length and ``motif_<n>`` minus one as MotifId, and look up sequence names and
+  lengths from the ``training_set``.
+* Output is **byte-identical** to TBtools' ``MEMESuiteXMLtoTab`` for both
+  formats; default file name is ``MemeMastXml.tab`` next to the XML.
 
 .. note::
 

@@ -105,6 +105,7 @@ Tool modules
    gntools.tools.kegg_map
    gntools.tools.layout_heatmap
    gntools.tools.mast_xml_parse
+   gntools.tools.meme_mast_xml_to_tab
    gntools.tools.merge_and_split
    gntools.tools.motif_pattern
    gntools.tools.ncbi_sequence_download_basic
