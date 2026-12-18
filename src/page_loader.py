@@ -431,6 +431,12 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "HeatMap":
+                from gntools.tools.heatmap import HeatMapController
+
+                page.controller = HeatMapController(
+                    builder, page, self.app_window
+                )
             elif title == "Venn (Up to Six Sets)":
                 from gntools.tools.venn_diagram import VennDiagramController
 

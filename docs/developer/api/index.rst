@@ -88,6 +88,7 @@ Tool modules
    gntools.tools.gxf_split
    gntools.tools.gxf_stat
    gntools.tools.gxf_struct_compare
+   gntools.tools.heatmap
    gntools.tools.id_prefix
    gntools.tools.id_rename
    gntools.tools.id_simplify

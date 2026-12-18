@@ -27,6 +27,9 @@ figure path and a short summary.
      - Set file with ``#SetName`` sections
      - Venn diagram with region counts for two to four sets (five or more use
        the UpSet plot).
+   * - **HeatMap**
+     - Numeric matrix (header row, row names)
+     - Heat map with optional per-row z-score scaling, colour bar and labels.
    * - **Grouped Distribution Plot**
      - Two-column table (group, value)
      - Bar, box, violin or swarm plot of grouped replicate values.
@@ -193,6 +196,24 @@ Venn (Up to Six Sets)
   sets are drawn; five or more raise a clear message pointing to **UpSet Plot
   (Up to Any Sets)**, which handles any number of sets exactly. Reliable
   five/six-set ellipse layouts would need a dedicated geometry engine.
+
+HeatMap
+-------
+
+**Graphics → HeatMap Illustrator → HeatMap**
+
+* Input is a tab-separated matrix: the first row holds the column names and the
+  first column of each data row is the row name. Blank lines and ``#`` comment
+  lines are skipped.
+* **Scale Rows (z-score)** standardises each row before colouring, which is
+  useful when rows have different magnitudes; the colour bar then shows the
+  scaled value.
+* **Colormap** offers Viridis, RdBu, Coolwarm, YlGnBu and Magma; **Title** sets
+  the figure title.
+* Rows and columns are labelled along the axes (rotated column labels) and the
+  figure grows with the matrix size. Clustering/dendrograms from TBtools are
+  not included.
+* Default output is ``HeatMap.png`` next to the input matrix.
 
 .. note::
 
