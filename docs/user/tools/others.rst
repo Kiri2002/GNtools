@@ -39,6 +39,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Two table files, one key column each
      - Appends the matching rows of the second table to every row of the first
        table; duplicate keys are joined with ``;``.
+   * - **Pretty Table**
+     - Table file or pasted text
+     - Rewrites a table with a fixed output separator, an optional column-count
+       limit and a *separate from last* mode.
 
 File Line Count
 ---------------
@@ -157,6 +161,26 @@ Table Append
 * TBtools removes the **first table's** key index from the second table's value
   (a bug — it should use the second table's index). This quirk is reproduced so
   output stays byte-identical; when both indexes are equal it has no effect.
+
+Pretty Table
+------------
+
+**Others → Table/Text File Manipulator → Pretty Table**
+
+* **Input Sep** is a regular expression used to split each line; the default
+  ``\s+`` collapses arbitrary whitespace, and ``\t`` splits on tabs.
+* **Output Sep** understands the escapes ``\t``, ``\n`` and ``\r``; the
+  default writes tabs.
+* **Limit Split Column Num** (0 = no limit) caps the number of output columns.
+  With a limit and *Seperate from Last* off, the last column absorbs the rest of
+  the line (Java's `split(sep, limit)` semantics).
+* *Seperate from Last* merges the leading cells (without a separator, as
+  TBtools does) into the first column and keeps the final cells separate.
+  TBtools itself throws an `ArrayIndexOutOfBoundsException` for every row that
+  has at least ``limit`` columns, so GNtools implements the intended behaviour
+  instead.
+* Short rows keep their available columns; with a limit, missing columns are
+  written as empty fields.
 
 .. note::
 

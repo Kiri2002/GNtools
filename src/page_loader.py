@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Pretty Table":
+                from gntools.tools.pretty_table import PrettyTableController
+
+                page.controller = PrettyTableController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Append":
                 from gntools.tools.table_append import TableAppendController
 

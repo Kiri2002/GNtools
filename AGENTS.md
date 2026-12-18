@@ -77,7 +77,7 @@ explains, and pauses.
   Table Transposition → `table_transposition.py`; Batch String Replace →
   `batch_string_replace.py`; Invalid Char Clean → `invalid_char_clean.py`;
   Table Column Unique → `table_column_unique.py`; Table Append →
-  `table_append.py`
+  `table_append.py`; Pretty Table → `pretty_table.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -252,6 +252,11 @@ plain/gz fixtures, 12/12 combinations).
   duplicate keys with `;`, append to each table1 row; reproduces TBtools' bug of
   skipping **table1's** key index in table2's value; byte-identical to
   `TableAppend` on 4 index combinations.
+- Pretty Table: normalise separators with `\t`/`\n`/`\r` escape handling,
+  optional Java-limit column split, Java split trailing-empty semantics;
+  byte-identical to `TablePretty` on 5 non-from-last cases. The from-last branch
+  is reimplemented sanely because TBtools always throws AIOOBE there (documented
+  deviation).
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

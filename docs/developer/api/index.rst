@@ -93,6 +93,7 @@ Tool modules
    gntools.tools.ncbi_smart_mixed_id_fetch
    gntools.tools.ncbi_utils
    gntools.tools.orf_utils
+   gntools.tools.pretty_table
    gntools.tools.primer_check
    gntools.tools.sequence_manipulate
    gntools.tools.sequence_pattern_locate
