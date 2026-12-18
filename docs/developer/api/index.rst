@@ -150,6 +150,7 @@ Tool modules
    gntools.tools.six_frame_translate
    gntools.tools.sra_run_info
    gntools.tools.sra_xml_to_table
+   gntools.tools.srr_to_ena_info
    gntools.tools.ssrminer
    gntools.tools.table_append
    gntools.tools.table_cast

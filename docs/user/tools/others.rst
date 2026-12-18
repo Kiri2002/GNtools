@@ -121,6 +121,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Differential Expression Analysis Prepare**
      - Expression matrix with sample header
      - sample.info / comp.info metadata files for DE analysis.
+   * - **SRR Number to ENA Info.**
+     - List of SRA accessions
+     - ENA read_run metadata table.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -480,6 +483,20 @@ Needleman Wunsch (Global Alignment)
   similarity and gap statistics followed by 50-column blocks with positions) or
   plain FASTA. Both formats, including the position and percentage formatting,
   are byte-identical to TBtools' ``NeedleManWunschAlign``.
+
+SRR Number to ENA Info.
+-----------------------
+
+**Others → HTS Data → SRR Number to ENA Info.**
+
+* For each SRA accession, queries the ENA ``read_run`` filereport API with the
+  study/sample/experiment/taxonomy/instrument/library and fastq/submitted/sra
+  FTP/Aspera fields, and writes the first returned data row.
+* Output starts with TBtools' header, including its literal double spaces
+  before ``sra_aspera``/``fastq_aspera``, followed by one row per accession
+  (empty on failed lookups). A configurable delay between requests defaults to
+  0.3 s. The file matches TBtools' ``GetENALinksOfSRR`` output; default name
+  ``EnaInfo.tab``.
 
 Differential Expression Analysis Prepare
 ----------------------------------------

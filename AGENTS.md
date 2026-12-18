@@ -99,6 +99,7 @@ explains, and pauses.
   SRA XML to Table → `sra_xml_to_table.py`
   SRA Run to Info. Tab → `sra_run_info.py`
   Differential Expression Analysis Prepare → `de_comparison_prepare.py`
+  SRR Number to ENA Info. → `srr_to_ena_info.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -375,6 +376,8 @@ plain/gz fixtures, 12/12 combinations).
   merged into one run table; live-verified byte-identical to `SRANum2Info`.
 - Differential Expression Analysis Prepare: GTK sample grouping and
   comparison builder writing `sample.info` and `comp.info` for DE analysis.
+- SRR Number to ENA Info.: ENA read_run filereport metadata per accession;
+  live-verified byte-identical to `GetENALinksOfSRR`.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -520,7 +523,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (22 leaves) and Others (58); most
+- Placeholder pages remain across Graphics (22 leaves) and Others (57); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

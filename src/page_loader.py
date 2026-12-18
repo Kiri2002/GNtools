@@ -717,6 +717,14 @@ class PageLoader:
                 page.controller = DeComparisonPrepareController(
                     builder, page, self.app_window
                 )
+            elif title == "SRR Number to ENA Info.":
+                from gntools.tools.srr_to_ena_info import (
+                    SrrToEnaInfoController,
+                )
+
+                page.controller = SrrToEnaInfoController(
+                    builder, page, self.app_window
+                )
             elif title == "SRA Run to Info. Tab":
                 from gntools.tools.sra_run_info import SraRunInfoController
 
