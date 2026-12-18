@@ -62,6 +62,7 @@ Tool modules
    gntools.tools.go_level_compare
    gntools.tools.go_level_count
    gntools.tools.go_term_parse
+   gntools.tools.grouped_distribution
    gntools.tools.gxf_cat
    gntools.tools.gxf_fix
    gntools.tools.gxf_gene_density
@@ -122,3 +123,4 @@ Tool modules
    gntools.tools.upset_plot
    gntools.tools.volcano_plot
    gntools.tools.widgets
+   gntools.tools.zip_utils

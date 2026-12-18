@@ -94,6 +94,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Two or more tables with a shared key column
      - Joins the tables on the key, filling missing files with NA and
        optionally collapsing duplicate keys first.
+   * - **Zip Utils**
+     - Directory to pack or zip archive to unpack
+     - Packs a directory into a zip archive, or unpacks an archive into a
+       directory.
 
 File Line Count
 ---------------
@@ -430,6 +434,21 @@ Table Merge
   raise a clear error.
 * The implementation reproduces TBtools' padding and NA quirks; verified
   byte-identical on 5 merge scenarios.
+
+Zip Utils
+---------
+
+**Others → Table/Text File Manipulator → Zip Utils**
+
+* **Pack** compresses a directory recursively. The archive path defaults to
+  ``<directory>.zip`` and entries are stored relative to the directory's parent,
+  so unpacking recreates the directory itself.
+* **Unpack** extracts an archive into a directory (default: the archive's
+  parent). The tool refuses archive members whose paths would escape the
+  destination.
+* Both actions run in the background and report the number of files handled in
+  the Log and Result tabs. Split-volume archives are not supported (see
+  *Zip Utils (split volumes)*).
 
 .. note::
 

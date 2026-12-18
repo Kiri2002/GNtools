@@ -49,6 +49,8 @@ class GxfPageController:
 
     # ---------- Progress ----------
     def _start_pulse(self):
+        if self.progress_bar is None:
+            return
         self.progress_bar.set_fraction(0.0)
 
         def pulse():
@@ -61,7 +63,8 @@ class GxfPageController:
         if self._pulse_id is not None:
             GLib.source_remove(self._pulse_id)
             self._pulse_id = None
-        self.progress_bar.set_fraction(0.0)
+        if self.progress_bar is not None:
+            self.progress_bar.set_fraction(0.0)
 
     # ---------- Background work ----------
     def run_in_background(self, work, on_done):
@@ -69,12 +72,14 @@ class GxfPageController:
         if self._busy:
             return
         self._busy = True
-        self.run_btn.set_sensitive(False)
+        if self.run_btn is not None:
+            self.run_btn.set_sensitive(False)
         self._start_pulse()
 
         def finish(result, error):
             self._stop_pulse()
-            self.run_btn.set_sensitive(True)
+            if self.run_btn is not None:
+                self.run_btn.set_sensitive(True)
             self._busy = False
             on_done(result, error)
 

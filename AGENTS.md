@@ -89,6 +89,7 @@ explains, and pauses.
   Table Row Manipulate → `table_row_manipulate.py`
   Table Column(Batch) Manipulate → `table_column_batch_select.py`
   Table Merge → `table_merge.py`
+  Zip Utils → `zip_utils.py`
   Basic PCA Analysis → `simple_pca.py`; Volcano Plot → `volcano_plot.py`
   UpSet Plot (Up to Any Sets) → `upset_plot.py`
 - Complete/Partial ORF Predict (Single Mode) →
@@ -314,6 +315,9 @@ plain/gz fixtures, 12/12 combinations).
   row, append-only filter and auto-collapse of duplicate keys; duplicated file
   entries collapse like Java's `LinkedHashMap<File, …>`; 5/5 byte-identical to
   TBtools `TableMerger`.
+- Zip Utils: pack a directory recursively (entries relative to its parent) and
+  unpack archives with path-traversal protection; new Python `zipfile`
+  implementation replacing TBtools' `ZipUtils`; split volumes not supported.
 
 **Graphics** (new matplotlib implementations, PNG output)
 - Basic PCA Analysis: samples × features matrix, optional per-feature z-score

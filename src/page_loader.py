@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Zip Utils":
+                from gntools.tools.zip_utils import ZipUtilsController
+
+                page.controller = ZipUtilsController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Merge":
                 from gntools.tools.table_merge import TableMergeController
 
