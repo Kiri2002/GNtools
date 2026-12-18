@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Genome Assembly Sequencing Data Size Recommend":
+                from gntools.tools.sequencing_data_recommend import (
+                    SequencingDataRecommendController,
+                )
+
+                page.controller = SequencingDataRecommendController(
+                    builder, page, self.app_window
+                )
             elif title == "Genome Analysis Init":
                 from gntools.tools.genome_analysis_init import (
                     GenomeAnalysisInitController,

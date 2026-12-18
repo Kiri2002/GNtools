@@ -152,6 +152,7 @@ Tool modules
    gntools.tools.seq_logo
    gntools.tools.sequence_manipulate
    gntools.tools.sequence_pattern_locate
+   gntools.tools.sequencing_data_recommend
    gntools.tools.simple_enrich
    gntools.tools.simple_pca
    gntools.tools.simple_tree_view
