@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Batch String Replace":
+                from gntools.tools.batch_string_replace import (
+                    BatchStringReplaceController,
+                )
+
+                page.controller = BatchStringReplaceController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Transposition":
                 from gntools.tools.table_transposition import (
                     TableTranspositionController,

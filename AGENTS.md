@@ -74,7 +74,8 @@ explains, and pauses.
   NCBI Smart Mixed-ID Fetch → `ncbi_smart_mixed_id_fetch.py`; GenBank to Fasta
   → `genbank_to_fasta.py`
 - File Line Count → `file_line_count.py`; File MD5Sum → `file_md5sum.py`;
-  Table Transposition → `table_transposition.py`
+  Table Transposition → `table_transposition.py`; Batch String Replace →
+  `batch_string_replace.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -233,6 +234,11 @@ plain/gz fixtures, 12/12 combinations).
   output separator with panel's `\t`→tab conversion, Java `String.split`
   trailing-empty semantics and the multi-character trailing-char trim quirk;
   byte-identical to TBtools `TableTransposer` on 5 separator/format cases.
+- Batch String Replace: ordered regex replacements from a
+  `pattern<TAB>replacement` map, optional `\b` full-word wrapping, Java `$1`
+  replacement references (translated to Python callbacks); byte-identical to
+  TBtools `BatchStringReplace` with full-word on/off. Malformed map lines are
+  skipped instead of crashing.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

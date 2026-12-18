@@ -23,6 +23,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Table file, input/output separators
      - Rotates a table so columns become rows. Blank lines and ``#`` comment
        lines are skipped; rows may have different lengths.
+   * - **Batch String Replace**
+     - Text file, ``pattern<TAB>replacement`` map
+     - Applies ordered regular-expression replacements to every line, with an
+       optional full-word match.
 
 File Line Count
 ---------------
@@ -71,6 +75,25 @@ Table Transposition
   separator. With a single-character separator that simply removes the
   separator, but a multi-character separator loses its final character — this
   quirk is reproduced for byte compatibility.
+
+Batch String Replace
+--------------------
+
+**Others → Table/Text File Manipulator → Batch String Replace**
+
+* The **replacement map** is a text file with one
+  ``pattern<TAB>replacement`` pair per line. Patterns are **regular
+  expressions** (TBtools does not escape them); blank lines are ignored.
+* **Full Word Match** (default on) wraps every pattern in ``\b`` … ``\b`` so it
+  only matches whole words. Turn it off to replace substrings.
+* Rules are applied in file order to every line, each rule seeing the output of
+  the previous one. Java-style group references such as ``$1`` work in the
+  replacement.
+* The output is every input line with a trailing newline. Point the output at a
+  file to save it, or leave it empty to see the text in the Result tab.
+* Map lines without a tab-separated replacement and invalid regular
+  expressions are skipped with a Log message (TBtools would stop with an
+  error).
 
 .. note::
 

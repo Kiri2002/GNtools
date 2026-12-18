@@ -27,6 +27,7 @@ Tool modules
    :toctree: generated
    :nosignatures:
 
+   gntools.tools.batch_string_replace
    gntools.tools.batch_translate_cds_to_protein
    gntools.tools.blast_anno
    gntools.tools.blast_extra
