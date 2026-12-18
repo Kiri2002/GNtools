@@ -117,6 +117,7 @@ Tool modules
    gntools.tools.merge_and_split
    gntools.tools.motif_matrix_generate
    gntools.tools.motif_pattern
+   gntools.tools.msa_trim
    gntools.tools.msa_viewer
    gntools.tools.ncbi_sequence_download_basic
    gntools.tools.ncbi_smart_mixed_id_fetch

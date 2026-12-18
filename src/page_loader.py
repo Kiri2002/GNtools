@@ -685,6 +685,12 @@ class PageLoader:
                 page.controller = UnrootedTreeViewController(
                     builder, page, self.app_window
                 )
+            elif title == "Multiple Alignment Trimming":
+                from gntools.tools.msa_trim import MsaTrimController
+
+                page.controller = MsaTrimController(
+                    builder, page, self.app_window
+                )
             elif title == "Newick SubTree":
                 from gntools.tools.newick_subtree import (
                     NewickSubTreeController,

@@ -103,6 +103,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Needleman Wunsch (Global Alignment)**
      - Two sequences (files or pasted), gap settings
      - EMBOSS-style or FASTA global alignment.
+   * - **Multiple Alignment Trimming**
+     - Aligned FASTA file, minimum non-gap fraction
+     - Trimmed alignment with low-coverage columns removed.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -462,6 +465,19 @@ Needleman Wunsch (Global Alignment)
   similarity and gap statistics followed by 50-column blocks with positions) or
   plain FASTA. Both formats, including the position and percentage formatting,
   are byte-identical to TBtools' ``NeedleManWunschAlign``.
+
+Multiple Alignment Trimming
+---------------------------
+
+**Others → Phylogenetics → Multiple Alignment Trimming**
+
+* Removes alignment columns whose fraction of non-gap residues (anything except
+  ``-``) is below **Minimum Non-Gap Fraction** (default 0.95). All records must
+  share the same aligned length; the error reports the distinct lengths.
+* Duplicate FASTA IDs are renamed with a trailing counter, and trimmed
+  sequences are written with 60-column wrapping. The result is byte-identical
+  to TBtools' ``trimMSA`` (including its float comparison), with default output
+  ``<input>_trimmed.fasta``.
 
 Expression Correlation Calc
 ---------------------------
