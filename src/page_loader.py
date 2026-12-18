@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Text Transformat for Micro-Synteny View":
+                from gntools.tools.micro_synteny_format import (
+                    MicroSyntenyFormatController,
+                )
+
+                page.controller = MicroSyntenyFormatController(
+                    builder, page, self.app_window
+                )
             elif title == "Text Merge for MCScanX":
                 from gntools.tools.mcscanx_text_merge import (
                     McscanxTextMergeController,

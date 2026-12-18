@@ -120,6 +120,9 @@ figure path and a short summary.
    * - **Text Merge for MCScanX**
      - List of text/GXF/collinear files
      - Concatenated text, merged GXF position tables, or filtered collinear pairs.
+   * - **Text Transformat for Micro-Synteny View**
+     - Gene pair or BLAST tabular file, optional simplified GFF
+     - Linked-region table for the multiple GFF synteny viewer.
 
 PCA Analysis
 ------------
@@ -683,6 +686,20 @@ Text Merge for MCScanX
   ``mergedSimpleTextFile``/``mergedGXf2SimGff``; collinear output matches the
   same pair set and block ordering for small integer block IDs. Default output
   name ``MergedMCScanX.txt``.
+
+Text Transformat for Micro-Synteny View
+--------------------------------------
+
+**Graphics → Comparative Genomics → Text Transformat for Micro-Synteny View**
+
+* **GenePair** mode reads ``geneA<TAB>geneB`` pairs plus a simplified GFF
+  (``chr<TAB>gene<TAB>start<TAB>end``) and writes ``chrA, startA, endA, chrB,
+  startB, endB`` with the optional third input column appended. Pairs with an
+  unknown gene are skipped and counted.
+* **BlastTab6** mode reorders BLAST tabular columns into query, query start/end,
+  subject, subject start/end, bit score and E-value. Output defaults to
+  ``LinkedRegion.txt`` and is byte-identical to TBtools'
+  ``FormatTranformerForMultipleGffViewer``.
 
 .. note::
 
