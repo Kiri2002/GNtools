@@ -99,6 +99,9 @@ figure path and a short summary.
    * - **Genome Gene Dotplot**
      - Gene table, gene pairs, optional layout
      - Gene-rank dot plot of pairs between two genomes.
+   * - **Basic Biosequence View**
+     - Sequences and optional domains
+     - Sequence tracks with coloured domain blocks.
 
 PCA Analysis
 ------------
@@ -553,6 +556,24 @@ Genome Gene Dotplot
 * **Highlight genes** may be listed one per line, optionally with a
   ``#rrggbb`` colour, to draw guide lines and labels. **Mirror Plot** also plots
   the transposed dot. PNG output defaults to ``GenomeGeneDotplot.png``.
+
+Basic Biosequence View
+----------------------
+
+**Graphics → BioSequence Structure Illustrator → Basic Biosequence View**
+
+* Reads sequences from a FASTA file or an ``id<TAB>length`` table. Each
+  sequence becomes a horizontal track; optional domains are drawn as coloured
+  blocks on the track.
+* Domain rows are whitespace-separated ``id start end [label]`` lines, taken
+  from the file entry or pasted into the text area (the id may start with
+  ``>``). Positions are 1-based and drawn directly along the sequence length;
+  blocks with the same label share a colour and a legend is added.
+* A **renaming map** (``old<TAB>new``) changes the displayed track names and a
+  **Newick tree** orders the tracks by its leaf order, with the remaining
+  sequences following in input order. **Line Style**, **Shape** and
+  **Gradient** adjust the track drawing, and **Max Sequences** caps the figure.
+  PNG output defaults to ``BiosequenceView.png``.
 
 .. note::
 

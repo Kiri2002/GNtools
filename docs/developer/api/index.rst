@@ -31,6 +31,7 @@ Tool modules
    gntools.tools.batch_string_replace
    gntools.tools.batch_translate_cds_to_protein
    gntools.tools.big_file_preview
+   gntools.tools.biosequence_view
    gntools.tools.blast_anno
    gntools.tools.blast_extra
    gntools.tools.blast_remote

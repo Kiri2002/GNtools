@@ -503,6 +503,14 @@ class PageLoader:
                 page.controller = MastXmlParseController(
                     builder, page, self.app_window
                 )
+            elif title == "Basic Biosequence View":
+                from gntools.tools.biosequence_view import (
+                    BiosequenceViewController,
+                )
+
+                page.controller = BiosequenceViewController(
+                    builder, page, self.app_window
+                )
             elif title == "Visualize Gene Structure (from GTF/GFF3 File)":
                 from gntools.tools.gene_structure_gxf import (
                     GeneStructureGxfController,

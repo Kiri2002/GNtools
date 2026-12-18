@@ -128,6 +128,7 @@ explains, and pauses.
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
+  Basic Biosequence View → `biosequence_view.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -451,6 +452,8 @@ plain/gz fixtures, 12/12 combinations).
 - Genome Gene Dotplot: gene-rank dot plot between two genomes from a gene
   table, pair file and optional chromosome layout, with confidence colours,
   highlights and mirror mode.
+- Basic Biosequence View: FASTA/length-table sequence tracks with coloured
+  domain blocks, renaming map, Newick ordering, line styles and shapes.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
@@ -486,7 +489,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (27 leaves) and Others (64); most
+- Placeholder pages remain across Graphics (26 leaves) and Others (64); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
