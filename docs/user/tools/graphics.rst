@@ -84,6 +84,9 @@ figure path and a short summary.
    * - **Discrete Color Scheme Generator**
      - Tab-delimited table, colour column index
      - Appends a distinct ``r,g,b`` colour per unique value to every line.
+   * - **Random Item/Figure Select**
+     - List of items
+     - Animated random draw of one item.
 
 PCA Analysis
 ------------
@@ -459,6 +462,20 @@ Generate Motif Matrix from Sequences
 * Sequences of unequal length are rejected with a clear error (TBtools raises
   ``StringIndexOutOfBoundsException``). Output is byte-identical to TBtools'
   ``GenerateMotifFromSequences`` for valid DNA/RNA/Protein input.
+
+Random Item/Figure Select
+-------------------------
+
+**Graphics → Random Item/Figure Select**
+
+* Enter one item per line (figure names, sample names, group labels) and press
+  **Select Randomly**. The large label cycles quickly through the list for about
+  a second and then settles on the winner, which is also written to the Log and
+  the Result tab.
+* **Remove Selected Item** removes the winner from the list after the draw, so
+  repeated clicks produce a random ordering without repeats; **Clear** empties
+  the list and the result. The draw uses Python's `random` module, so it is not
+  reproducible between runs.
 
 .. note::
 

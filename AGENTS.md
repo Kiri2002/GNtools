@@ -120,6 +120,7 @@ explains, and pauses.
   Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
   ColorPicker → `color_picker.py`
   Discrete Color Scheme Generator → `discrete_color_scheme.py`
+  Random Item/Figure Select → `random_item_select.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -423,6 +424,8 @@ plain/gz fixtures, 12/12 combinations).
   and 0-1 RGB, with clipboard copy buttons; replaces Swing `ColorSelector`.
 - Discrete Color Scheme Generator: append `r,g,b` per unique value of a chosen
   column, golden-angle HSV colours, keeps repeated values consistent.
+- Random Item/Figure Select: animated random draw from a pasted list, optional
+  removal of the winner; GTK-only, no files.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
@@ -458,7 +461,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (32 leaves) and Others (67); most
+- Placeholder pages remain across Graphics (31 leaves) and Others (67); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
