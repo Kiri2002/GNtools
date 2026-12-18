@@ -790,6 +790,21 @@ Genome Assembly Sequencing Data Size Recommend
   TBtools' ``AssemblyGenomeDataSizeRecommand`` (96/96 parameter combinations
   verified, including Java ``Double.toString`` formatting).
 
+e-GelImage
+----------
+
+**Others → Web-Lab → e-GelImage**
+
+* Enter one lane per line as comma-separated fragment sizes (bp), with an
+  optional list of lane labels (defaults to ``Lane_1``, ``Lane_2``, …). **Size
+  Limit** accepts ``Auto`` (the smallest fragment) or an explicit value that
+  controls the lower end of the gel.
+* Bands are placed with TBtools' ``-450*log10(size)+1900`` mapping, clamped at
+  the gel bottom, and drawn as bright ellipses on a dark gel with a small
+  size-dependent brightness variation. **Show Fragment Sizes** adds labels,
+  spread vertically when bands are close. Output defaults to
+  ``eGelImage.png``.
+
 .. note::
 
    The remaining entries under **Others** (Gene Expression, MEME Suite

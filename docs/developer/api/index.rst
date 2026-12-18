@@ -56,6 +56,7 @@ Tool modules
    gntools.tools.dual_synteny_plot
    gntools.tools.efp_browser
    gntools.tools.efp_browser_multiple
+   gntools.tools.egel_image
    gntools.tools.eggnog_helper
    gntools.tools.enrichment_bar_plot
    gntools.tools.expression_correlation

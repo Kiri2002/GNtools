@@ -144,6 +144,7 @@ explains, and pauses.
   UpSet Plot (Batch) → `upset_plot_batch.py`
   Genome Analysis Init → `genome_analysis_init.py`
   Genome Assembly Sequencing Data Size Recommend → `sequencing_data_recommend.py`
+  e-GelImage → `egel_image.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -506,6 +507,8 @@ plain/gz fixtures, 12/12 combinations).
 - Sequencing Data Size Recommend: HiFi/HiC/UltraLong depth and data-size report
   from genome size, ploidy, heterozygosity and assembly objective; report text
   byte-identical to `AssemblyGenomeDataSizeRecommand` (96/96 combos).
+- e-GelImage: simulated agarose gel from per-lane fragment sizes using TBtools'
+  log-size placement, optional labels and size annotations.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.
 - GFA Viz: GFA segments (LN tag or sequence length) and links as a BFS-ordered
@@ -557,7 +560,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (12 leaves) and Others (56); most
+- Placeholder pages remain across Graphics (12 leaves) and Others (55); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

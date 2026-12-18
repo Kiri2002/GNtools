@@ -423,6 +423,12 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "e-GelImage":
+                from gntools.tools.egel_image import EGelImageController
+
+                page.controller = EGelImageController(
+                    builder, page, self.app_window
+                )
             elif title == "Genome Assembly Sequencing Data Size Recommend":
                 from gntools.tools.sequencing_data_recommend import (
                     SequencingDataRecommendController,
