@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
+  <object class="GtkAdjustment" id="flank_adj">
+    <property name="lower">0</property>
+    <property name="upper">100</property>
+    <property name="value">4</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">5</property>
+  </object>
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,35 +16,147 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">Pseudo Synteny Gene Block</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">Graphics / Comparative Genomics / Pseudo Synteny Gene Block</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child><object class="GtkLabel" id="page_title"><property name="label">Pseudo Synteny Gene Block</property><property name="xalign">0</property><style><class name="title-2"/></style></object></child>
+        <child><object class="GtkLabel" id="page_description"><property name="label">Mines a homologous block around a query gene by BLASTing its flanking genes against a subject genome.</property><property name="xalign">0</property><property name="wrap">true</property><style><class name="dim-label"/></style></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Query Genome:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="query_genome_entry"><property name="placeholder-text">Query genome FASTA</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="query_genome_btn"><property name="label">...</property><property name="tooltip-text">Select the query genome</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Query GFF:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="query_gxf_entry"><property name="placeholder-text">Query simplified GFF</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="query_gxf_btn"><property name="label">...</property><property name="tooltip-text">Select the query GFF</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Subject Genome:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="subject_genome_entry"><property name="placeholder-text">Subject genome FASTA</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="subject_genome_btn"><property name="label">...</property><property name="tooltip-text">Select the subject genome</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Subject GFF:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="subject_gxf_entry"><property name="placeholder-text">Subject simplified GFF</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="subject_gxf_btn"><property name="label">...</property><property name="tooltip-text">Select the subject GFF</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkLabel"><property name="label">Query Gene:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkEntry" id="gene_entry"><property name="placeholder-text">Anchor gene in the query GFF</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkLabel"><property name="label">Flanking Genes:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkSpinButton" id="flank_spin"><property name="adjustment">flank_adj</property><property name="width-chars">5</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkLabel"><property name="label">Max E-value:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkEntry" id="evalue_entry"><property name="text">1e-5</property><property name="width-chars">10</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Genes within the flanking window around the anchor are extracted strand-aware from the query genome and BLASTed against the subject genome. Each gene keeps its best hit, which is assigned to the subject gene with the largest overlap; the subject window is the mapped genes plus the flanking count. The Result tab lists the link table.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Hit Table:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="table_entry"><property name="placeholder-text">Optional TSV of mined links</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="table_btn"><property name="label">...</property><property name="tooltip-text">Save the hit table</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Block Image:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default PseudoSyntenyBlock.png)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the block figure</property></object></child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child><object class="GtkButton" id="run_button"><property name="label">Mine Block</property><style><class name="suggested-action"/></style></object></child>
+        <child><object class="GtkProgressBar" id="progress_bar"><property name="valign">center</property><property name="hexpand">true</property><property name="show-text">false</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
         <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="result_textview"><property name="editable">false</property><property name="monospace">true</property><property name="wrap-mode">none</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Result</property></object></child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="log_textview"><property name="editable">false</property><property name="monospace">true</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Log</property></object></child>
       </object>
     </child>
   </object>

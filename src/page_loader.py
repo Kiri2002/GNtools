@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Pseudo Synteny Gene Block":
+                from gntools.tools.pseudo_synteny_block import (
+                    PseudoSyntenyController,
+                )
+
+                page.controller = PseudoSyntenyController(
+                    builder, page, self.app_window
+                )
             elif title == "Find Gene Block Evolutionary Path by Gene Pairs":
                 from gntools.tools.synteny_path import SyntenyPathController
 

@@ -914,6 +914,23 @@ Find Gene Block Evolutionary Path by Gene Pairs
   adjacent layers. This is a simplified static port of TBtools'
   BoomSynteny ``FindPathBySynteny`` (no interactive Bloom graph).
 
+Pseudo Synteny Gene Block
+-------------------------
+
+**Graphics → Comparative Genomics → Pseudo Synteny Gene Block**
+
+* Pick a query genome + simplified GFF, a subject genome + simplified GFF and
+  an anchor **Query Gene**. The anchor's ±**Flanking Genes** window is extracted
+  strand-aware from the query genome and BLASTed against the subject genome;
+  each gene keeps its best hit, assigned to the subject gene with the largest
+  overlap. The subject window is the mapped genes plus the flanking count.
+* The figure shows the query block (anchor in red) above the subject block,
+  with a curve per mined link; the Result tab lists query/subject gene,
+  identity, E-value and bitscore, and the optional table path writes the same
+  TSV. PNG output defaults to ``PseudoSyntenyBlock.png``. Requires NCBI BLAST+.
+  This is a simplified static re-implementation of TBtools' pseudo synteny
+  mining panel.
+
 .. note::
 
    Both new matplotlib renderings of the TBtools "Simple PCA

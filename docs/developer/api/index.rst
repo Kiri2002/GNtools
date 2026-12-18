@@ -153,6 +153,7 @@ Tool modules
    gntools.tools.primer_check
    gntools.tools.protein_parameter_calc
    gntools.tools.protein_similarity_matrix
+   gntools.tools.pseudo_synteny_block
    gntools.tools.qpcr_summary
    gntools.tools.random_item_select
    gntools.tools.rpkm_tpm_calculate
