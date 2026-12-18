@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Zip Utils (split volumes)":
+                from gntools.tools.zip_utils import SplitZipUtilsController
+
+                page.controller = SplitZipUtilsController(
+                    builder, page, self.app_window
+                )
             elif title == "Zip Utils":
                 from gntools.tools.zip_utils import ZipUtilsController
 

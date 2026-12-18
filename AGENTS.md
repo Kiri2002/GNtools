@@ -90,6 +90,7 @@ explains, and pauses.
   Table Column(Batch) Manipulate → `table_column_batch_select.py`
   Table Merge → `table_merge.py`
   Zip Utils → `zip_utils.py`
+  Zip Utils (split volumes) → `zip_utils.py`
   Basic PCA Analysis → `simple_pca.py`; Volcano Plot → `volcano_plot.py`
   UpSet Plot (Up to Any Sets) → `upset_plot.py`
   Grouped Distribution Plot → `grouped_distribution.py`
@@ -322,7 +323,10 @@ plain/gz fixtures, 12/12 combinations).
   TBtools `TableMerger`.
 - Zip Utils: pack a directory recursively (entries relative to its parent) and
   unpack archives with path-traversal protection; new Python `zipfile`
-  implementation replacing TBtools' `ZipUtils`; split volumes not supported.
+  implementation replacing TBtools' `ZipUtils`.
+- Zip Utils (split volumes): pack into fixed-size `.001/.002/...` volumes and
+  join consecutive volumes before unpacking; own naming scheme (documented,
+  not zip4j-compatible).
 
 **Graphics** (new matplotlib implementations, PNG output)
 - Basic PCA Analysis: samples × features matrix, optional per-feature z-score
@@ -376,7 +380,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (47 leaves) and Others (75); most
+- Placeholder pages remain across Graphics (47 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

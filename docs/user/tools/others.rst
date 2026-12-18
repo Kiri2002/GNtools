@@ -98,6 +98,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Directory to pack or zip archive to unpack
      - Packs a directory into a zip archive, or unpacks an archive into a
        directory.
+   * - **Zip Utils (split volumes)**
+     - Directory or first volume (``.001``)
+     - Packs a directory into fixed-size split zip volumes, or joins and unpacks
+       them.
 
 File Line Count
 ---------------
@@ -447,8 +451,22 @@ Zip Utils
   parent). The tool refuses archive members whose paths would escape the
   destination.
 * Both actions run in the background and report the number of files handled in
-  the Log and Result tabs. Split-volume archives are not supported (see
-  *Zip Utils (split volumes)*).
+  the Log and Result tabs.
+
+Zip Utils (split volumes)
+-------------------------
+
+**Others → Table/Text File Manipulator → Zip Utils (split volumes)**
+
+* **Pack and split** compresses a directory and writes the archive as volumes
+  ``<base>.zip.001``, ``<base>.zip.002``, … of the chosen size in MB (minimum
+  1 MB). The base name defaults to ``<directory>.zip``.
+* **Join and unpack** starts from the first volume (``.001``), collects the
+  consecutive numbered volumes, concatenates them in memory and extracts the
+  zip with the same path-traversal protection as **Zip Utils**.
+* The volume naming is this implementation's own (TBtools uses zip4j volume
+  names); volumes produced here can be restored by this tool, and the split
+  parts are ordinary byte chunks of a standard zip archive.
 
 .. note::
 
