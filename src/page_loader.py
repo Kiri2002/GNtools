@@ -591,6 +591,14 @@ class PageLoader:
                 page.controller = TableColumnCollapseController(
                     builder, page, self.app_window
                 )
+            elif title == "Expression Plot":
+                from gntools.tools.expression_plot import (
+                    ExpressionPlotController,
+                )
+
+                page.controller = ExpressionPlotController(
+                    builder, page, self.app_window
+                )
             elif title == "Tissue Specificity Index (TAU) Calc":
                 from gntools.tools.tau_calc import TauCalcController
 
