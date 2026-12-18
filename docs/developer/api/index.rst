@@ -124,6 +124,7 @@ Tool modules
    gntools.tools.sequence_pattern_locate
    gntools.tools.simple_enrich
    gntools.tools.simple_pca
+   gntools.tools.simple_tree_view
    gntools.tools.six_frame_translate
    gntools.tools.ssrminer
    gntools.tools.table_append

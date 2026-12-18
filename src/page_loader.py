@@ -607,6 +607,14 @@ class PageLoader:
                 page.controller = ExpressionPlotController(
                     builder, page, self.app_window
                 )
+            elif title == "Simple Tree View":
+                from gntools.tools.simple_tree_view import (
+                    SimpleTreeViewController,
+                )
+
+                page.controller = SimpleTreeViewController(
+                    builder, page, self.app_window
+                )
             elif title == "Tissue Specificity Index (TAU) Calc":
                 from gntools.tools.tau_calc import TauCalcController
 

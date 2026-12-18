@@ -79,6 +79,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Expression Calculate (RPKM/FPKM/TPM)**
      - Counts table, gene length table, mode
      - Normalises counts to RPKM/FPKM or TPM.
+   * - **Simple Tree View**
+     - Newick tree file
+     - Rectangular cladogram or phylogram with leaf names.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -361,6 +364,21 @@ Expression Plot
   selected gene). Default output is ``ExpressionPlot.png`` next to the matrix.
 * The matplotlib PNG replaces TBtools' interactive per-gene Expression Shower
   windows, which opened one window per gene (documented deviation).
+
+Simple Tree View
+----------------
+
+**Others → Phylogenetics → Simple Tree View**
+
+* Reads a Newick file (Biopython's parser) and draws a rectangular tree with
+  black branches and leaf names on the right.
+* **Use Branch Lengths** draws a phylogram from the branch lengths (falling back
+  to a cladogram when the tree has none); unchecking it forces equal-length
+  branches. **Ladderize** orders clades by size, and **Show Leaf Names** can be
+  turned off for unlabelled figures.
+* The tree is saved as a PNG (``SimpleTree.png`` by default) with a branch
+  length axis; this replaces TBtools' interactive Simple Tree View window with a
+  static figure.
 
 Expression Calculate (RPKM/FPKM/TPM)
 ------------------------------------
