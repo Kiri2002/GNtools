@@ -591,6 +591,14 @@ class PageLoader:
                 page.controller = TableColumnCollapseController(
                     builder, page, self.app_window
                 )
+            elif title == "Expression Calculate (RPKM/FPKM/TPM)":
+                from gntools.tools.rpkm_tpm_calculate import (
+                    RpkmTpmController,
+                )
+
+                page.controller = RpkmTpmController(
+                    builder, page, self.app_window
+                )
             elif title == "Expression Plot":
                 from gntools.tools.expression_plot import (
                     ExpressionPlotController,

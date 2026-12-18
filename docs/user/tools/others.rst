@@ -76,6 +76,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Expression Plot**
      - Expression matrix, optional gene list
      - Line plot with one line per gene across the samples.
+   * - **Expression Calculate (RPKM/FPKM/TPM)**
+     - Counts table, gene length table, mode
+     - Normalises counts to RPKM/FPKM or TPM.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -358,6 +361,23 @@ Expression Plot
   selected gene). Default output is ``ExpressionPlot.png`` next to the matrix.
 * The matplotlib PNG replaces TBtools' interactive per-gene Expression Shower
   windows, which opened one window per gene (documented deviation).
+
+Expression Calculate (RPKM/FPKM/TPM)
+------------------------------------
+
+**Others → Gene Expression → Expression Calculate (RPKM/FPKM/TPM)**
+
+* **Counts table**: header row with sample names, one row per gene
+  (``GeneID<TAB>count1<TAB>count2...``). **Gene length table**:
+  ``GeneID<TAB>length`` (a header row is skipped because its second column is
+  not numeric).
+* **RPKM / FPKM** divides each count by the sample's library size in millions
+  and by the gene length in kb. **TPM** first divides counts by length, then by
+  the per-sample sum of those length-normalised values times one million.
+* Rows whose gene is missing from the length table are logged and skipped.
+  Output keeps the input header and uses Java ``Double.toString`` formatting, so
+  results are byte-identical to TBtools' ``RPKMcalculator`` and
+  ``TPMcalculator``.
 
 Table Column Collapse
 ---------------------
