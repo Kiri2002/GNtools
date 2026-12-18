@@ -78,7 +78,19 @@ The [developer guide](docs/developer/index.rst) covers the architecture, the
 page/controller conventions, how to add a tool and how to verify output against
 TBtools. `AGENTS.md` contains the short working checklist for automated agents.
 
+## Community
+
+- Telegram Group: https://t.me/+T3HqPdCd8ZE0MGY1
+- QQ Group: 1127159834
+- WeChat Group:
+
+<img src="assets/wechat-group-qr.png" alt="WeChat group QR code" width="200">
+
 ## License and authors
 
 GPL-3.0-or-later. See [COPYING](COPYING) and [AUTHORS](AUTHORS) — Kiri
 <kiri@vern.cc> and William Goodspeed <goodspeed@posteo.net>.
+
+GNtools is a Python / GTK4 rewrite inspired by
+[TBtools](https://github.com/CJ-Chen/TBtools-II). Development started on
+2026.12.14.
