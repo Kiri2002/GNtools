@@ -125,6 +125,7 @@ Tool modules
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer
    gntools.tools.upset_plot
+   gntools.tools.venn_diagram
    gntools.tools.volcano_plot
    gntools.tools.widgets
    gntools.tools.zip_utils

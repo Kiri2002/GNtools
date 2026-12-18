@@ -93,6 +93,7 @@ explains, and pauses.
   Zip Utils (split volumes) → `zip_utils.py`
   Basic PCA Analysis → `simple_pca.py`; Volcano Plot → `volcano_plot.py`
   UpSet Plot (Up to Any Sets) → `upset_plot.py`
+  Venn (Up to Six Sets) → `venn_diagram.py`
   Grouped Distribution Plot → `grouped_distribution.py`
   SeqLogo → `seq_logo.py`
   Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
@@ -335,6 +336,10 @@ plain/gz fixtures, 12/12 combinations).
   p/FC cut-offs, up/down/not-significant colours and top-N gene labels.
 - UpSet Plot (Up to Any Sets): `#SetName` sections, membership bitmasks,
   min-set filter, top intersections as bars over a connected dot matrix.
+- Venn (Up to Six Sets): `#SetName` sections; circles for 2-3 sets and the
+  classic four-ellipse layout for 4 sets, counts at raster region centroids
+  with label repulsion; 5+ sets error and point to UpSet (documented
+  deviation from the menu title).
 - Grouped Distribution Plot: long-format group/value table (header optional,
   gzip), input/alphabetical order, Bar (mean ± SEM/SD with points), Box,
   Violin and Swarm plots via matplotlib; no significance letters.
@@ -380,7 +385,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (47 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (46 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

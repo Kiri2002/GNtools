@@ -23,6 +23,10 @@ figure path and a short summary.
    * - **UpSet Plot (Up to Any Sets)**
      - Set file with ``#SetName`` sections
      - Intersection sizes of any number of ID sets, as bars over a dot matrix.
+   * - **Venn (Up to Six Sets)**
+     - Set file with ``#SetName`` sections
+     - Venn diagram with region counts for two to four sets (five or more use
+       the UpSet plot).
    * - **Grouped Distribution Plot**
      - Two-column table (group, value)
      - Bar, box, violin or swarm plot of grouped replicate values.
@@ -172,6 +176,23 @@ Discrete Color Scheme Generator
   with a Log message.
 * The output defaults to ``<input>_colored.tsv`` and is shown in the Result
   tab (first 100,000 characters).
+
+Venn (Up to Six Sets)
+---------------------
+
+**Graphics → Venn and Upset Plot → Venn (Up to Six Sets)**
+
+* The same ``#SetName`` section format as the UpSet plot is used.
+* Two and three sets are drawn as overlapping circles; four sets use the
+  classic four-ellipse construction (all 15 regions are non-empty). Region
+  counts are placed at the centroid of each region, with light repulsion so
+  crowded central labels stay readable.
+* Sets are coloured blue, red, green, orange and purple; the title is
+  configurable and the default output is ``VennDiagram.png`` next to the input.
+* **Deviation:** the menu entry says "Up to Six Sets", but only two to four
+  sets are drawn; five or more raise a clear message pointing to **UpSet Plot
+  (Up to Any Sets)**, which handles any number of sets exactly. Reliable
+  five/six-set ellipse layouts would need a dedicated geometry engine.
 
 .. note::
 

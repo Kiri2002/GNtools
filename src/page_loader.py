@@ -431,6 +431,12 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "Venn (Up to Six Sets)":
+                from gntools.tools.venn_diagram import VennDiagramController
+
+                page.controller = VennDiagramController(
+                    builder, page, self.app_window
+                )
             elif title == "UpSet Plot (Up to Any Sets)":
                 from gntools.tools.upset_plot import UpSetPlotController
 
