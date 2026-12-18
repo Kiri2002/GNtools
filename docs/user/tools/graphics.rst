@@ -126,6 +126,9 @@ figure path and a short summary.
    * - **Multiple Synteny Plot**
      - Chromosome layout, simplified GFF, gene pairs
      - Stacked genome tracks with syntenic link arcs.
+   * - **Dual Synteny Plot for MCScanX**
+     - CTL, simplified GFF, collinearity file
+     - Two-genome synteny figure with block arcs.
 
 PCA Analysis
 ------------
@@ -719,6 +722,22 @@ Multiple Synteny Plot
   or ``gene<TAB>#rrggbb``) are marked with coloured ticks and optional labels.
   PNG output defaults to ``MultipleSynteny.png``; this is a static matplotlib
   replacement for TBtools' interactive Multiple Synteny viewer.
+
+Dual Synteny Plot for MCScanX
+-----------------------------
+
+**Graphics → Comparative Genomics → Dual Synteny Plot for MCScanX**
+
+* The **CTL** file follows TBtools' four-line layout: image width, image height,
+  a comma-separated upper chromosome list and a comma-separated lower chromosome
+  list (a two-line genome-list file is also accepted). Chromosome lengths come
+  from the **simplified GFF** gene extents.
+* The **collinearity** file supplies MCScanX blocks; blocks with fewer than
+  **Minimum Genes in a Block** pairs are dropped, each block is drawn as a
+  colour-coded bundle of arcs between the upper and lower genome, and optional
+  **gene labels** mark selected genes. Same-genome pair filters and a title are
+  available. PNG output defaults to ``DualSynteny.png``; this is a static
+  matplotlib replacement for TBtools' interactive dual synteny window.
 
 .. note::
 
