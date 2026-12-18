@@ -114,6 +114,9 @@ figure path and a short summary.
    * - **Gene Location Visualize (Advanced)**
      - Gene table plus optional lengths, colours, links, heat data
      - Chromosome bars with colour-coded genes, heat strips and link arcs.
+   * - **Genome Length Filter**
+     - Genome FASTA and minimum length
+     - Filtered FASTA plus optional filtered GXF.
 
 PCA Analysis
 ------------
@@ -647,6 +650,20 @@ Gene Location Visualize (Advanced)
   yellow-to-red band under each chromosome using a global value range.
   **Show Gene Labels** rotates gene IDs above their markers. PNG output
   defaults to ``GeneLocationAdvanced.png``.
+
+Genome Length Filter
+--------------------
+
+**Graphics → Comparative Genomics → Genome Length Filter**
+
+* **Calculate Lengths** reports every sequence as ``ID<TAB>length`` sorted from
+  longest to shortest. **Filter** keeps sequences whose length is at least the
+  **Minimum Length** and writes them with the ID-only header at 60-column
+  wrapping (byte-identical to TBtools' ``ExtractFasta`` extraction).
+* An optional **GXF** supplies annotation lines for the retained chromosomes:
+  lines whose first column is a kept sequence ID are written to
+  ``<output>.gxf`` (headers and other comment lines are dropped, as in
+  TBtools). Input can be a FASTA file or pasted sequence text.
 
 .. note::
 

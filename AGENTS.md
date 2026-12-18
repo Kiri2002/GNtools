@@ -133,6 +133,7 @@ explains, and pauses.
   Discrete Color Scheme Generator → `discrete_color_scheme.py`
   Random Item/Figure Select → `random_item_select.py`
   PAF Viz → `paf_viz.py`
+  Genome Length Filter → `genome_length_filter.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -472,6 +473,8 @@ plain/gz fixtures, 12/12 combinations).
 - PAF Viz: PAF alignments as a dot-plot style PNG with cumulative query/target
   chromosomes, colour modes, strand colouring, min-length filter and natural
   name/length sorting.
+- Genome Length Filter: length listing plus min-length FASTA/GXF filtering;
+  filtered FASTA and GXF lines match TBtools' `ExtractFasta` behaviour.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.
 - GFA Viz: GFA segments (LN tag or sequence length) and links as a BFS-ordered
@@ -523,7 +526,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (22 leaves) and Others (57); most
+- Placeholder pages remain across Graphics (21 leaves) and Others (57); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

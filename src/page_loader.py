@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Genome Length Filter":
+                from gntools.tools.genome_length_filter import (
+                    GenomeLengthFilterController,
+                )
+
+                page.controller = GenomeLengthFilterController(
+                    builder, page, self.app_window
+                )
             elif title == "PAF Viz":
                 from gntools.tools.paf_viz import PafVizController
 

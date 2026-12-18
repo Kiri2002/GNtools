@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
+  <object class="GtkAdjustment" id="min_adj">
+    <property name="lower">0</property>
+    <property name="upper">1000000000</property>
+    <property name="value">1000</property>
+    <property name="step-increment">100</property>
+    <property name="page-increment">10000</property>
+  </object>
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,35 +16,104 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">Genome Length Filter</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">Graphics / Comparative Genomics / Genome Length Filter</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child><object class="GtkLabel" id="page_title"><property name="label">Genome Length Filter</property><property name="xalign">0</property><style><class name="title-2"/></style></object></child>
+        <child><object class="GtkLabel" id="page_description"><property name="label">Lists sequence lengths and keeps only sequences at or above a minimum length, optionally filtering a GXF by chromosome.</property><property name="xalign">0</property><property name="wrap">true</property><style><class name="dim-label"/></style></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkEntry" id="input_entry"><property name="placeholder-text">Genome FASTA file (optional; paste below)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="input_btn"><property name="label">...</property><property name="tooltip-text">Select the genome FASTA</property></object></child>
+                <child><object class="GtkButton" id="lengths_button"><property name="label">Calculate Lengths</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkScrolledWindow">
+                <property name="min-content-height">90</property>
+                <property name="hexpand">true</property>
+                <child><object class="GtkTextView" id="input_textview"><property name="monospace">true</property><property name="wrap-mode">char</property><property name="top-margin">6</property><property name="bottom-margin">6</property><property name="left-margin">6</property><property name="right-margin">6</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkLabel"><property name="label">Minimum Length:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkSpinButton" id="min_spin"><property name="adjustment">min_adj</property><property name="width-chars">10</property></object></child>
+                <child><object class="GtkLabel"><property name="label">Optional GXF:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkEntry" id="gxf_entry"><property name="placeholder-text">GFF3/GTF to filter by retained chromosomes (optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="gxf_btn"><property name="label">...</property><property name="tooltip-text">Select the GXF</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Lengths are reported sorted from longest to shortest. The filter keeps sequences with length greater than or equal to the threshold and writes headers with the sequence ID only, wrapped at 60 columns. With a GXF, lines whose first column is a retained sequence are written to &lt;output&gt;.gxf.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output FASTA (optional; default LengthFiltered.fasta)</property><property name="hexpand">true</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the filtered FASTA</property></object></child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child><object class="GtkButton" id="run_button"><property name="label">Filter</property><style><class name="suggested-action"/></style></object></child>
+        <child><object class="GtkProgressBar" id="progress_bar"><property name="valign">center</property><property name="hexpand">true</property><property name="show-text">false</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
         <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="result_textview"><property name="editable">false</property><property name="monospace">true</property><property name="wrap-mode">none</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Result</property></object></child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="log_textview"><property name="editable">false</property><property name="monospace">true</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Log</property></object></child>
       </object>
     </child>
   </object>

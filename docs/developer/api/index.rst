@@ -76,6 +76,7 @@ Tool modules
    gntools.tools.gene_location_from_gxf
    gntools.tools.gene_structure_advanced
    gntools.tools.gene_structure_gxf
+   gntools.tools.genome_length_filter
    gntools.tools.genome_walking
    gntools.tools.gfa_viz
    gntools.tools.go_annotation
