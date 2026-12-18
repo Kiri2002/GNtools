@@ -96,6 +96,7 @@ explains, and pauses.
   Venn (Up to Six Sets) → `venn_diagram.py`
   HeatMap → `heatmap.py`
   Cubic HeatMap → `cubic_heatmap.py`
+  Layout Heatmap → `layout_heatmap.py`
   Gene Location Visualize (Basic) → `gene_location_basic.py`
   Gene Location Visualize from GTF/GFF → `gene_location_from_gxf.py`
   Grouped Distribution Plot → `grouped_distribution.py`
@@ -348,6 +349,9 @@ plain/gz fixtures, 12/12 combinations).
   z-score scaling, five colormaps, labels and colour bar; no clustering.
 - Cubic HeatMap: heat map with optional row/column arrangement files; arranged
   names first in that order, leftovers appended, unknown arranged names logged.
+- Layout Heatmap: sample-grid layout file (rows of samples, empty cells as
+  gaps), optional old→new renaming map, one shared colour scale; strips drawn
+  as separate axes.
 - Gene Location Visualize (Basic): chr/start/end/ID table, chromosome bars
   with midpoint gene marks and optional labels; matplotlib PNG.
 - Gene Location Visualize from GTF/GFF: GFF3/GTF via `iter_gxf`, gene/mRNA/both
@@ -397,7 +401,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (42 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (41 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

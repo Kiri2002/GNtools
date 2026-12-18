@@ -99,6 +99,7 @@ Tool modules
    gntools.tools.java_collections
    gntools.tools.kegg_enrichment
    gntools.tools.kegg_map
+   gntools.tools.layout_heatmap
    gntools.tools.merge_and_split
    gntools.tools.ncbi_sequence_download_basic
    gntools.tools.ncbi_smart_mixed_id_fetch

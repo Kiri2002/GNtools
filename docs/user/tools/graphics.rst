@@ -33,6 +33,9 @@ figure path and a short summary.
    * - **Cubic HeatMap**
      - Numeric matrix, optional row/column arrangement files
      - Heat map whose rows and columns follow the supplied arrangements.
+   * - **Layout Heatmap**
+     - Matrix, sample layout, optional renaming map
+     - Heat map drawn as strips on a sample grid, with gaps between blocks.
    * - **Gene Location Visualize (Basic)**
      - Table (chromosome, start, end, ID)
      - Chromosome bars with gene positions and optional gene labels.
@@ -268,6 +271,23 @@ Cubic HeatMap
   in the matrix are reported in the Log.
 * The colour bar is labelled ``Value`` and the plot border can be coloured;
   default output is ``CubicHeatMap.png`` next to the input.
+
+Layout Heatmap
+--------------
+
+**Graphics → HeatMap Illustrator → Layout Heatmap**
+
+* The matrix is the usual expression table (header row, row names in the first
+  column). The **sample layout** file defines the figure: every non-empty row is
+  one horizontal strip, cells are tab-separated sample names, and an empty cell
+  leaves a gap between blocks.
+* **Renaming map** is optional (`OldName<TAB>NewName`); mapped names are used for
+  the tick labels while the matrix continues to use the original names.
+* Layout samples missing from the matrix are logged and left blank, and a
+  layout with no usable samples is rejected.
+* All strips share one value range and colour bar; strips are stacked with
+  vertical spacing and gene names are shown on each strip. Default output is
+  ``LayoutHeatMap.png`` next to the matrix.
 
 .. note::
 
