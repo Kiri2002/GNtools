@@ -75,7 +75,8 @@ explains, and pauses.
   → `genbank_to_fasta.py`
 - File Line Count → `file_line_count.py`; File MD5Sum → `file_md5sum.py`;
   Table Transposition → `table_transposition.py`; Batch String Replace →
-  `batch_string_replace.py`; Invalid Char Clean → `invalid_char_clean.py`
+  `batch_string_replace.py`; Invalid Char Clean → `invalid_char_clean.py`;
+  Table Column Unique → `table_column_unique.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -242,6 +243,10 @@ plain/gz fixtures, 12/12 combinations).
 - Invalid Char Clean: replace non-tab/non-ASCII with `_`, drop whitespace-only
   lines, non-BMP chars counted as two UTF-16 units (so `__`), first bad char
   per line logged; byte-identical to TBtools `FileCleaner.simplifyFile`.
+- Table Column Unique: unique values of a 0-based column (regex separator),
+  optional header row, stable frequency sort, optional `Count` column;
+  byte-identical to TBtools `TableUniq` in all 5 mode combinations; short and
+  blank lines are skipped with a log (TBtools throws AIOOBE on blank lines).
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

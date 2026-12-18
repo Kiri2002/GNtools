@@ -31,6 +31,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Text file
      - Replaces every character that is not a tab or printable ASCII with an
        underscore and drops blank lines.
+   * - **Table Column Unique**
+     - Table file or pasted text
+     - Counts the unique values of one column, optionally with a header row,
+       frequency sorting and a Frequency column.
 
 File Line Count
 ---------------
@@ -114,6 +118,24 @@ Invalid Char Clean
   the line, mirroring TBtools' console output.
 * CRLF and lone-CR line endings are normalised to ``\n``; the output file uses
   ``\n``.
+
+Table Column Unique
+-------------------
+
+**Others → Table/Text File Manipulator → Table Column Unique**
+
+* **Column Index** is 0-based. **Separator** is a regular expression (default
+  ``\t``); **Comment Flag** (default ``#``) marks header/annotation lines.
+* **Contain Header** treats the first non-comment, non-blank line as a header:
+  its selected column becomes the first output row, followed by ``Count`` when
+  *Show Frequency* is on. That header line is not counted.
+* **Sort by Frequency** sorts values by descending count; ties keep the order in
+  which the values first appeared. With sorting off, values keep first-seen
+  order.
+* **Show Frequency** appends ``<TAB>count`` to every row.
+* TBtools counts comment lines after the header and crashes on blank lines
+  (empty split → index out of range). GNtools skips lines that are too short
+  with a Log message, so blank lines and ragged tables are safe.
 
 .. note::
 
