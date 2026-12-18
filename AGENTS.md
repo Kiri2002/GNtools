@@ -582,8 +582,14 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (5 leaves) and Others (55); most
-  Sequence Toolkit entries are implemented.
+- Placeholder pages: Graphics has 40 implemented leaves and 5 placeholders
+  (PPI Predict and the four MCScanX wrappers); Others has 45 implemented leaves
+  and 28 placeholders, all documented as deliberate skips in
+  `docs/user/tools/graphics.rst` / `docs/user/tools/others.rst`:
+  Phylogenetics wrappers that need external MUSCLE/trimAL/IQ-TREE/Gblocks
+  binaries or bundled APG/TimeTree data, RNAfold (ViennaRNA), MEME Suite
+  wrappers, HTS tools that need samtools/bcftools/htslib or the large DESeq2 Java
+  backend, and TBtools' plugin marketplace/AI services.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
   commented out.

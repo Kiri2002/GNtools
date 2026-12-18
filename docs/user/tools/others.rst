@@ -805,10 +805,39 @@ e-GelImage
   spread vertically when bands are close. Output defaults to
   ``eGelImage.png``.
 
-.. note::
+Remaining placeholder pages
+---------------------------
 
-   The remaining entries under **Others** (Gene Expression, MEME Suite
-   Wrapper, Phylogenetics, Pipeline, Plugin, Web-Lab, Workflow Editor and the
-   other table/text tools) are still placeholder pages. They will be documented
-   here as they are implemented.
+The following remaining **Others** leaves are intentionally placeholders. They
+depend on external binaries that are not bundled with GNtools, on TBtools' own
+plugin/AI services, or on large bundled data that could not be verified in this
+port:
 
+* **Phylogenetics** — **One Step Build a ML Tree**, **MUSCLE Wrapper**,
+  **MUSCLE Wrapper Version.5**, **trimAL Wrapper**, **IQ-Tree Wrapper**,
+  **J-Gblocks** and **One Step GBK to Tree for Organelle Genome** require the
+  external MUSCLE, trimAL, IQ-TREE/Gblocks binaries (or a whole organelle
+  pipeline). The **Blast Zone** tree pipeline already drives seqkit → MAFFT →
+  ModelTest-NG → RAxML-NG for a comparable workflow. **Fetch a TimeTree** needs
+  the TimeTree web API, which is not implemented. **Quick Find Best Homology**
+  wraps ReciprocalBlast plus tree construction and an interactive dialog; its
+  BLAST half is covered by **Reciprocal BLAST** and **The Best ID Converter**.
+  **Plant PhyloTree Re-build from Dual Names** depends on TBtools' bundled
+  genus→family/APG IV data tables.
+* **Web-Lab** — **RNAfold Wrapper** requires the ViennaRNA ``RNAfold``
+  executable.
+* **MEME Suite Wrapper** — **Simple MEME Wrapper** and **Simple MAST Wrapper**
+  require the MEME Suite binaries and motif databases. The file-format and
+  visualisation tools (**MEME/MAST Xml to Tab**, **Parse MAST XML File**,
+  **Visualize Motif Pattern**) are implemented and can consume output from a
+  MEME Suite installation.
+* **HTS Data** — **IGV Mate** talks to a running IGV through socket
+  ``127.0.0.1:60151``. **SAM/BAM/CRAM BIN Cov**, **BAM SubSet**,
+  **Merge BAM by Region Coverage**, **BAM State Assessor**, **BAM File View**,
+  **BAM to Wlg** and **VCF BIN Cov** all require samtools/bcftools/htslib.
+  **DESeq2 (Java Impl.)** is a large Java statistics backend. None of these can
+  be exercised here without those tools and reference data.
+* **Plugin** — **Install Plugin**, **Plugin Store Internal**,
+  **Plugin Store 3rd-Party**, **Plugin Store Plus Mode**, **AI Dev** and
+  **Manage Plugins** are specific to TBtools' plugin marketplace and AI
+  services; GNtools does not ship that ecosystem.

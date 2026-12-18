@@ -936,3 +936,20 @@ Pseudo Synteny Gene Block
    Both new matplotlib renderings of the TBtools "Simple PCA
    Analysis" and "Fancy Volcano Plot" tools. They produce the same kind of
    figure, not byte-identical images of the original Java drawings.
+
+Remaining placeholder pages
+---------------------------
+
+Five Graphics leaves are intentionally left as placeholders because they need
+components that cannot be shipped or verified in this Python/GTK port:
+
+* **PPI Predict** (Comparative Genomics) wraps TBtools' bundled PPI
+  model/service; no equivalent model or endpoint is bundled with GNtools.
+* **Quick Run MCScanX Wrapper**, **Quick MCScanX (Pure Java)**,
+  **One Step MCScanX** and **OneStep MCScanX (Pure Java)** (Comparative
+  Genomics) require an external MCScanX installation or TBtools' large bundled
+  Java pipeline. The table-formatting and visualisation stages are covered by
+  **Text Merge for MCScanX**, **Text Transformat for Micro-Synteny View**,
+  **Dual Systemy Plot for MCscanX**, **Multiple Synteny Plot**,
+  **Unlimited Synteny Plot for MCScanX** and **Multiple Micro-synteny View**,
+  so MCScanX output from another installation can still be used here.
