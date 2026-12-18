@@ -135,6 +135,9 @@ figure path and a short summary.
    * - **eFP Browser**
      - TGA pictograph, sample colours, expression matrix
      - Recoloured pictograph PNG plus a colour legend.
+   * - **Multiple eFP Browser**
+     - Same inputs plus an optional gene list
+     - One image per gene and a combined contact sheet.
 
 PCA Analysis
 ------------
@@ -771,6 +774,18 @@ eFP Browser
 * The recoloured image is saved as PNG (default ``<gene>_eFP.png``) with a
   ``<output>.legend.png`` gradient legend. "List Genes" previews the matrix
   contents. Colours not present in the pictograph are simply unused.
+
+Multiple eFP Browser
+--------------------
+
+**Graphics → HeatMap Illustrator → Super HeatMap Browser → Multiple eFP Browser**
+
+* Uses the same TGA pictograph, sample colour table and expression matrix as
+  eFP Browser. Paste an optional gene list (blank = every gene in the matrix).
+* Each gene is painted on its own copy of the pictograph and saved as
+  ``<gene>_eFP.png`` in the chosen output folder (default ``eFP_Images`` beside
+  the TGA). A ``Multiple_eFP_summary.png`` contact sheet combines every image
+  with per-gene range labels and one shared gradient legend.
 
 .. note::
 

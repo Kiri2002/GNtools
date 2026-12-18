@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Multiple eFP Browser":
+                from gntools.tools.efp_browser_multiple import (
+                    MultipleEfpController,
+                )
+
+                page.controller = MultipleEfpController(
+                    builder, page, self.app_window
+                )
             elif title == "eFP Browser":
                 from gntools.tools.efp_browser import EfpBrowserController
 

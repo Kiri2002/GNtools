@@ -55,6 +55,7 @@ Tool modules
    gntools.tools.dnafull_data
    gntools.tools.dual_synteny_plot
    gntools.tools.efp_browser
+   gntools.tools.efp_browser_multiple
    gntools.tools.eggnog_helper
    gntools.tools.enrichment_bar_plot
    gntools.tools.expression_correlation
