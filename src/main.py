@@ -33,8 +33,8 @@ from .app_info import (
     APP_NAME,
     APP_VERSION,
     DEVELOPMENT_DATE,
-    DEVELOPER_EMAIL,
     DEVELOPER_NAME,
+    DEVELOPERS,
     PROJECT_WEBSITE,
 )
 from .menu_structure import menu_structure
@@ -112,11 +112,16 @@ class GntoolsApplication(Adw.Application):
             comments=(
                 "A comprehensive toolkit for biological data analysis.\n\n"
                 f"Development time: {DEVELOPMENT_DATE}\n"
-                f"Developer: {DEVELOPER_NAME} ({DEVELOPER_EMAIL})"
+                "Developers: "
+                + ", ".join(f"{name} ({email})" for name, email in DEVELOPERS)
             ),
             website=PROJECT_WEBSITE,
-            developers=[f"{DEVELOPER_NAME} <{DEVELOPER_EMAIL}>"],
-            copyright=f"© 2026 {DEVELOPER_NAME}",
+            developers=[
+                f"{name} <{email}>" for name, email in DEVELOPERS
+            ],
+            copyright="© 2026 " + ", ".join(
+                name for name, _email in DEVELOPERS
+            ),
             license_type=Gtk.License.GPL_3_0,
             translator_credits=_("translator-credits"),
         )
