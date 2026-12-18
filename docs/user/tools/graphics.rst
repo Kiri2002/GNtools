@@ -842,7 +842,7 @@ Unlimited Synteny Plot for MCScanX
   synteny plot.
 
 Multiple Micro-synteny View
-----------------------------
+---------------------------
 
 **Graphics → Comparative Genomics → Multiple Micro-synteny View**
 
@@ -900,7 +900,7 @@ Map Genes on Genome from Sequence Files
   ``GenesOnGenome.png``. Requires NCBI BLAST+ (``makeblastdb``, ``blastn``).
 
 Find Gene Block Evolutionary Path by Gene Pairs
----------------------------------------------
+-----------------------------------------------
 
 **Graphics → Comparative Genomics → Find Gene Block Evolutionary Path by Gene Pairs**
 
