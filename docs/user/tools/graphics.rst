@@ -32,6 +32,9 @@ figure path and a short summary.
    * - **Browse Matrix (Design Matrix Explorer)**
      - Large table file
      - Paged, aligned view of a numeric or design matrix.
+   * - **ColorPicker**
+     - None
+     - Pick a colour and copy its HEX, 0-255 RGB or 0-1 RGB values.
 
 PCA Analysis
 ------------
@@ -140,6 +143,17 @@ Browse Matrix (Design Matrix Explorer)
   stays readable, at most 40 columns are shown, and **Previous**/**Next** move
   between pages while the Log reports whether more rows follow.
 * Gzip-compressed files are supported.
+
+ColorPicker
+-----------
+
+**Graphics → Color Palette → ColorPicker**
+
+* Click the large colour button to open the GTK colour dialog; the page
+  immediately shows the current colour as ``#RRGGBB``, as 0-255 RGB and as
+  0-1 RGB.
+* **Copy** buttons place the HEX or RGB value on the clipboard, for use in
+  TBtools colour-scheme files (which expect ``r,g,b``).
 
 .. note::
 

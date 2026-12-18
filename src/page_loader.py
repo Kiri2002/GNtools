@@ -391,6 +391,12 @@ class PageLoader:
                 page.controller = TableColumnBatchSelectController(
                     builder, page, self.app_window
                 )
+            elif title == "ColorPicker":
+                from gntools.tools.color_picker import ColorPickerController
+
+                page.controller = ColorPickerController(
+                    builder, page, self.app_window
+                )
             elif title == "Browse Matrix (Design Matrix Explorer)":
                 from gntools.tools.browse_matrix import BrowseMatrixController
 

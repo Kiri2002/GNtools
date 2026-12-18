@@ -95,6 +95,7 @@ explains, and pauses.
   Grouped Distribution Plot → `grouped_distribution.py`
   SeqLogo → `seq_logo.py`
   Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
+  ColorPicker → `color_picker.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -338,6 +339,8 @@ plain/gz fixtures, 12/12 combinations).
 - Browse Matrix: paged aligned viewer for large numeric/design tables,
   configurable separator/comment prefix/rows per page, header repeated, max 40
   columns, gzip; reuses `big_file_preview.table_page`.
+- ColorPicker: `GtkColorDialogButton` colour chooser reporting HEX, 0-255 RGB
+  and 0-1 RGB, with clipboard copy buttons; replaces Swing `ColorSelector`.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

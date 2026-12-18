@@ -39,8 +39,10 @@ Tool modules
    gntools.tools.blast_zone
    gntools.tools.browse_matrix
    gntools.tools.bulk_ncbi_sequence_download_advanced
+   gntools.tools.color_picker
    gntools.tools.complete_orf_predict_batch_mode
    gntools.tools.complete_partial_orf_predict_single_mode
+   gntools.tools.discrete_color_scheme
    gntools.tools.eggnog_helper
    gntools.tools.enrichment_bar_plot
    gntools.tools.fasta_extract
