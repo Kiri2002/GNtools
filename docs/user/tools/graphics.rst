@@ -96,6 +96,9 @@ figure path and a short summary.
    * - **GFA Viz**
      - GFA assembly graph
      - Segment boxes with directed link arrows.
+   * - **Genome Gene Dotplot**
+     - Gene table, gene pairs, optional layout
+     - Gene-rank dot plot of pairs between two genomes.
 
 PCA Analysis
 ------------
@@ -532,6 +535,24 @@ GFA Viz
 * Links are drawn as curved arrows between boxes: green when both ends share the
   same orientation, red when the orientations differ. The figure is a static PNG
   (``GFAViz.png`` by default) replacing TBtools' interactive layout window.
+
+Genome Gene Dotplot
+-------------------
+
+**Graphics → Comparative Genomics → Genome Gene Dotplot**
+
+* The **Gene table** has ``chromosome<TAB>gene<TAB>start<TAB>end`` rows for both
+  genomes. The optional **Chromosome layout** uses ``genome: chr1 chr2 ...``
+  lines: the first genome becomes the y axis and the second the x axis (one
+  genome or no layout plots both axes from the same table).
+* Genes are ranked within each chromosome in start order, and chromosomes are
+  concatenated in layout order, so dots compare gene order rather than base
+  pairs. The **Gene pairs** file supplies ``geneA<TAB>geneB`` rows; unordered
+  duplicates are dropped and the value from **Value Column** colours the dot
+  (high/mid/low colours by the two thresholds, grey when absent).
+* **Highlight genes** may be listed one per line, optionally with a
+  ``#rrggbb`` colour, to draw guide lines and labels. **Mirror Plot** also plots
+  the transposed dot. PNG output defaults to ``GenomeGeneDotplot.png``.
 
 .. note::
 

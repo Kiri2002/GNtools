@@ -417,6 +417,12 @@ class PageLoader:
                 page.controller = PafRefCovController(
                     builder, page, self.app_window
                 )
+            elif title == "Genome Gene Dotplot":
+                from gntools.tools.gene_dotplot import GeneDotplotController
+
+                page.controller = GeneDotplotController(
+                    builder, page, self.app_window
+                )
             elif title == "PAF Viz":
                 from gntools.tools.paf_viz import PafVizController
 

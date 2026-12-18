@@ -65,6 +65,7 @@ Tool modules
    gntools.tools.file_md5sum
    gntools.tools.genbank_info_extract
    gntools.tools.genbank_to_fasta
+   gntools.tools.gene_dotplot
    gntools.tools.gene_family_structure
    gntools.tools.gene_location_basic
    gntools.tools.gene_location_from_gxf

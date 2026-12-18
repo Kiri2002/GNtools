@@ -1,7 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
+  <object class="GtkAdjustment" id="point_adj">
+    <property name="lower">0.5</property>
+    <property name="upper">100</property>
+    <property name="value">4</property>
+    <property name="step-increment">0.5</property>
+    <property name="page-increment">2</property>
+  </object>
+  <object class="GtkAdjustment" id="column_adj">
+    <property name="lower">0</property>
+    <property name="upper">100</property>
+    <property name="value">10</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">5</property>
+  </object>
+  <object class="GtkAdjustment" id="high_adj">
+    <property name="lower">0</property>
+    <property name="upper">1</property>
+    <property name="value">0.95</property>
+    <property name="step-increment">0.01</property>
+    <property name="page-increment">0.1</property>
+  </object>
+  <object class="GtkAdjustment" id="mid_adj">
+    <property name="lower">0</property>
+    <property name="upper">1</property>
+    <property name="value">0.75</property>
+    <property name="step-increment">0.01</property>
+    <property name="page-increment">0.1</property>
+  </object>
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,35 +37,149 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">Genome Gene Dotplot</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">Graphics / Comparative Genomics / Genome Gene Dotplot</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child>
+          <object class="GtkLabel" id="page_title">
+            <property name="label">Genome Gene Dotplot</property>
+            <property name="xalign">0</property>
+            <style><class name="title-2"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="page_description">
+            <property name="label">Plots gene pairs between two genomes at their gene-rank coordinates, coloured by pair confidence or identity.</property>
+            <property name="xalign">0</property>
+            <property name="wrap">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Gene table:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="genes_entry"><property name="placeholder-text">chr, gene, start, end (one row per gene, both genomes)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="genes_btn"><property name="label">...</property><property name="tooltip-text">Select the gene table</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Gene pairs:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="pairs_entry"><property name="placeholder-text">geneA, geneB, ... value column</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="pairs_btn"><property name="label">...</property><property name="tooltip-text">Select the gene pair file</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Chromosome layout:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="layout_entry"><property name="placeholder-text">genome: chr1 chr2 ... (optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="layout_btn"><property name="label">...</property><property name="tooltip-text">Select the chromosome layout</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Highlight genes:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
+                <child><object class="GtkEntry" id="highlight_entry"><property name="placeholder-text">gene [TAB #colour] (optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="highlight_btn"><property name="label">...</property><property name="tooltip-text">Select the highlight gene list</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkLabel"><property name="label">Point Size:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkSpinButton" id="point_spin"><property name="adjustment">point_adj</property><property name="width-chars">5</property><property name="digits">1</property></object></child>
+                <child><object class="GtkLabel"><property name="label">Value Column:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkSpinButton" id="column_spin"><property name="adjustment">column_adj</property><property name="width-chars">4</property></object></child>
+                <child><object class="GtkLabel"><property name="label">High Threshold:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkSpinButton" id="high_spin"><property name="adjustment">high_adj</property><property name="width-chars">5</property><property name="digits">2</property></object></child>
+                <child><object class="GtkLabel"><property name="label">Mid Threshold:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkSpinButton" id="mid_spin"><property name="adjustment">mid_adj</property><property name="width-chars">5</property><property name="digits">2</property></object></child>
+                <child><object class="GtkCheckButton" id="mirror_check"><property name="label">Mirror Plot</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkLabel"><property name="label">Title:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkEntry" id="title_entry"><property name="text">Genome Gene Dotplot</property><property name="hexpand">true</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Genes are ranked chromosome by chromosome in layout order (the first genome becomes the y axis, the second the x axis; with no layout both axes use the gene table). Pair rows are de-duplicated ignoring order; the value column colours dots with the high, mid or low colour (grey when missing or unparsable).</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default GenomeGeneDotplot.png next to the gene table)</property><property name="hexpand">true</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the dotplot</property></object></child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child><object class="GtkButton" id="run_button"><property name="label">Run</property><style><class name="suggested-action"/></style></object></child>
+        <child><object class="GtkProgressBar" id="progress_bar"><property name="valign">center</property><property name="hexpand">true</property><property name="show-text">false</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
         <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="result_textview"><property name="editable">false</property><property name="monospace">true</property><property name="wrap-mode">none</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Result</property></object></child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="log_textview"><property name="editable">false</property><property name="monospace">true</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Log</property></object></child>
       </object>
     </child>
   </object>
