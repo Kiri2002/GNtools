@@ -92,6 +92,7 @@ explains, and pauses.
   Zip Utils → `zip_utils.py`
   Zip Utils (split volumes) → `zip_utils.py`
   Basic PCA Analysis → `simple_pca.py`; Volcano Plot → `volcano_plot.py`
+  DEGs Dist Plot → `degs_dist_plot.py`
   UpSet Plot (Up to Any Sets) → `upset_plot.py`
   Venn (Up to Six Sets) → `venn_diagram.py`
   HeatMap → `heatmap.py`
@@ -341,6 +342,8 @@ plain/gz fixtures, 12/12 combinations).
   scaling, SVD PCA, PC1/PC2 scatter with explained variance and labels.
 - Volcano Plot: gene/FC/p-value columns, optional log2 FC and -log10 p,
   p/FC cut-offs, up/down/not-significant colours and top-N gene labels.
+- DEGs Dist Plot: comparison/up/down table, grouped red/blue bars with
+  printf-style value labels and rotated comparison names.
 - UpSet Plot (Up to Any Sets): `#SetName` sections, membership bitmasks,
   min-set filter, top intersections as bars over a connected dot matrix.
 - Venn (Up to Six Sets): `#SetName` sections; circles for 2-3 sets and the
@@ -407,7 +410,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (39 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (38 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

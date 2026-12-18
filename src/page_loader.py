@@ -493,6 +493,12 @@ class PageLoader:
                 page.controller = UpSetPlotController(
                     builder, page, self.app_window
                 )
+            elif title == "DEGs Dist Plot":
+                from gntools.tools.degs_dist_plot import DegsDistPlotController
+
+                page.controller = DegsDistPlotController(
+                    builder, page, self.app_window
+                )
             elif title == "Volcano Plot":
                 from gntools.tools.volcano_plot import VolcanoPlotController
 

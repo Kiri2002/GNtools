@@ -20,6 +20,9 @@ figure path and a short summary.
      - Table with gene, fold-change and p-value columns
      - Volcano plot with significance cut-offs, up/down/non-significant
        colours and optional labels for the most significant genes.
+   * - **DEGs Dist Plot**
+     - Table with comparison, up and down counts
+     - Grouped bar chart of up/down DEG counts per comparison.
    * - **UpSet Plot (Up to Any Sets)**
      - Set file with ``#SetName`` sections
      - Intersection sizes of any number of ID sets, as bars over a dot matrix.
@@ -326,6 +329,21 @@ Basic Circos
   order.
 * Chromosome names are written outside the ring. Default output is
   ``BasicCircos.png`` next to the chromosome table.
+
+DEGs Dist Plot
+--------------
+
+**Graphics → Omic Data Viz → DEGs Dist Plot**
+
+* Input is a tab-separated table with ``comparison<TAB>up<TAB>down`` rows;
+  lines starting with ``#`` (including commented headers) and blank lines are
+  skipped.
+* Every comparison gets two adjacent bars (up in red, down in blue) with the
+  value written above each bar using the **Number Format** string (a
+  printf-style format such as ``%.0f`` or ``%.1f``).
+* Comparison names are rotated under the bars; the y axis is
+  "Number of DEGs" and the title is configurable. Default output is
+  ``DEGsDistPlot.png`` next to the input.
 
 .. note::
 

@@ -45,6 +45,7 @@ Tool modules
    gntools.tools.complete_orf_predict_batch_mode
    gntools.tools.complete_partial_orf_predict_single_mode
    gntools.tools.cubic_heatmap
+   gntools.tools.degs_dist_plot
    gntools.tools.discrete_color_scheme
    gntools.tools.eggnog_helper
    gntools.tools.enrichment_bar_plot
