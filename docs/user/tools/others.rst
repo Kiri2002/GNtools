@@ -90,6 +90,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Table Column(Batch) Manipulate**
      - Table file, pattern list
      - Selects many columns at once by regular expressions on the header row.
+   * - **Table Merge**
+     - Two or more tables with a shared key column
+     - Joins the tables on the key, filling missing files with NA and
+       optionally collapsing duplicate keys first.
 
 File Line Count
 ---------------
@@ -404,6 +408,28 @@ Table Column(Batch) Manipulate
   off, columns keep their header order.
 * Case sensitivity and Tab/Comma/Space separators are configurable. A pattern
   list that matches nothing raises a clear error (TBtools crashes).
+
+Table Merge
+-----------
+
+**Others → Table/Text File Manipulator → Table Merge**
+
+* Add two or more tables with the **Add Files** button (or drop files on the
+  list). All tables share the **Key Column** (0-based), **Separator** and
+  **Files Have Header** setting, which is a simplified version of TBtools'
+  per-file settings.
+* Rows are joined on the key value in first-seen order. A file that lacks a key
+  contributes NA cells, and **Append Only** keeps only keys present in the
+  first table.
+* **Remove Key Columns** drops each file's key column from the output and
+  **Append Merged Key** prepends a ``MergedKey`` column. **Add File Name Row**
+  writes a first row naming each source's value columns
+  (``<file>.V0``, ``<file>.V1``, …).
+* **Auto-Collapse Duplicate Keys** runs the Table Collapse logic on files with
+  repeated keys before merging (``;``-joined values). With it off, such files
+  raise a clear error.
+* The implementation reproduces TBtools' padding and NA quirks; verified
+  byte-identical on 5 merge scenarios.
 
 .. note::
 

@@ -88,6 +88,7 @@ explains, and pauses.
   Table Column(Simple) Manipulate → `table_column_select.py`
   Table Row Manipulate → `table_row_manipulate.py`
   Table Column(Batch) Manipulate → `table_column_batch_select.py`
+  Table Merge → `table_merge.py`
   Basic PCA Analysis → `simple_pca.py`; Volcano Plot → `volcano_plot.py`
   UpSet Plot (Up to Any Sets) → `upset_plot.py`
 - Complete/Partial ORF Predict (Single Mode) →
@@ -309,6 +310,10 @@ plain/gz fixtures, 12/12 combinations).
 - Table Column(Batch) Manipulate: regex column selection with first-match
   ownership and pattern-order sorting; 5/5 byte-identical to `TableColSelector`;
   empty matches error instead of crashing.
+- Table Merge: multi-file key join with NA padding, merged-key column, file-name
+  row, append-only filter and auto-collapse of duplicate keys; duplicated file
+  entries collapse like Java's `LinkedHashMap<File, …>`; 5/5 byte-identical to
+  TBtools `TableMerger`.
 
 **Graphics** (new matplotlib implementations, PNG output)
 - Basic PCA Analysis: samples × features matrix, optional per-feature z-score
@@ -349,7 +354,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (53 leaves) and Others (77); most
+- Placeholder pages remain across Graphics (52 leaves) and Others (76); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

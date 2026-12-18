@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Table Merge":
+                from gntools.tools.table_merge import TableMergeController
+
+                page.controller = TableMergeController(
+                    builder, page, self.app_window
+                )
             elif title == "Table Column(Batch) Manipulate":
                 from gntools.tools.table_column_batch_select import (
                     TableColumnBatchSelectController,
