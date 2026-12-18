@@ -121,6 +121,7 @@ Tool modules
    gntools.tools.pretty_table
    gntools.tools.primer_check
    gntools.tools.qpcr_summary
+   gntools.tools.random_item_select
    gntools.tools.rpkm_tpm_calculate
    gntools.tools.seq_logo
    gntools.tools.sequence_manipulate

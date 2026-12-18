@@ -405,6 +405,14 @@ class PageLoader:
                 page.controller = DiscreteColorSchemeController(
                     builder, page, self.app_window
                 )
+            elif title == "Random Item/Figure Select":
+                from gntools.tools.random_item_select import (
+                    RandomItemSelectController,
+                )
+
+                page.controller = RandomItemSelectController(
+                    builder, page, self.app_window
+                )
             elif title == "ColorPicker":
                 from gntools.tools.color_picker import ColorPickerController
 
