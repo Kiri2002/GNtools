@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "UpSet Plot (Batch)":
+                from gntools.tools.upset_plot_batch import (
+                    UpsetBatchController,
+                )
+
+                page.controller = UpsetBatchController(
+                    builder, page, self.app_window
+                )
             elif title == "Multiple eFP Browser":
                 from gntools.tools.efp_browser_multiple import (
                     MultipleEfpController,

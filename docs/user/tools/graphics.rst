@@ -138,6 +138,9 @@ figure path and a short summary.
    * - **Multiple eFP Browser**
      - Same inputs plus an optional gene list
      - One image per gene and a combined contact sheet.
+   * - **UpSet Plot (Batch)**
+     - One ID list per file
+     - Intersection bar chart over a dot matrix, one set per file.
 
 PCA Analysis
 ------------
@@ -786,6 +789,21 @@ Multiple eFP Browser
   ``<gene>_eFP.png`` in the chosen output folder (default ``eFP_Images`` beside
   the TGA). A ``Multiple_eFP_summary.png`` contact sheet combines every image
   with per-gene range labels and one shared gradient legend.
+
+UpSet Plot (Batch)
+------------------
+
+**Graphics → Venn and Upset Plot → UpSet Plot (Batch)**
+
+* Supply a list of ID list files (via a list file or pasted paths). Each file
+  becomes one set named after its base name, blank lines are skipped and IDs
+  trimmed; a duplicated file name keeps the last file, matching TBtools'
+  batch panel. This is the natural way to plot intersections of DEG lists.
+* **Minimum Overlap Set Size** drops intersections involving fewer sets and
+  **Max Intersections** caps the displayed bars. Intersections are sorted by
+  decreasing size, drawn as a bar chart over a connected dot matrix; PNG
+  output defaults to ``UpSetBatch.png``. A custom multi-key ranking is not
+  exposed (documented deviation).
 
 .. note::
 

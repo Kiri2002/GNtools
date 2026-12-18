@@ -177,6 +177,7 @@ Tool modules
    gntools.tools.tree_visualizer
    gntools.tools.unrooted_tree_view
    gntools.tools.upset_plot
+   gntools.tools.upset_plot_batch
    gntools.tools.venn_diagram
    gntools.tools.volcano_plot
    gntools.tools.widgets
