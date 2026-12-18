@@ -503,6 +503,14 @@ class PageLoader:
                 page.controller = MastXmlParseController(
                     builder, page, self.app_window
                 )
+            elif title == "Visualize Domain Pattern (from NCBI Batch-CDD)":
+                from gntools.tools.cdd_domain_view import (
+                    CddDomainViewController,
+                )
+
+                page.controller = CddDomainViewController(
+                    builder, page, self.app_window
+                )
             elif title == "Gene Structure View (Advanced)":
                 from gntools.tools.gene_structure_advanced import (
                     GeneStructureAdvancedController,

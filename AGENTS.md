@@ -131,6 +131,7 @@ explains, and pauses.
   Genome Gene Dotplot → `gene_dotplot.py`
   Basic Biosequence View → `biosequence_view.py`
   Gene Structure View (Advanced) → `gene_structure_advanced.py`
+  Visualize Domain Pattern (from NCBI Batch-CDD) → `cdd_domain_view.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -461,6 +462,8 @@ plain/gz fixtures, 12/12 combinations).
 - Gene Structure View (Advanced): GFF3/GTF gene models with exon numbers,
   strand arrows and optional protein-domain rows mapped through exons, plus
   renaming and Newick ordering.
+- Visualize Domain Pattern (from NCBI Batch-CDD): protein tracks with CDD
+  concise-table domain blocks, optional short-name filter and keep-all mode.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
@@ -496,7 +499,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (25 leaves) and Others (63); most
+- Placeholder pages remain across Graphics (24 leaves) and Others (63); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

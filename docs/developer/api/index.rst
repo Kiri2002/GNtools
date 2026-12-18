@@ -42,6 +42,7 @@ Tool modules
    gntools.tools.blosum62_data
    gntools.tools.browse_matrix
    gntools.tools.bulk_ncbi_sequence_download_advanced
+   gntools.tools.cdd_domain_view
    gntools.tools.circle_gene_view
    gntools.tools.color_picker
    gntools.tools.complete_orf_predict_batch_mode

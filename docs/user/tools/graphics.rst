@@ -105,6 +105,9 @@ figure path and a short summary.
    * - **Gene Structure View (Advanced)**
      - GFF3/GTF, optional domains, renaming, Newick
      - Gene models with exon numbers, strand arrows and domain rows.
+   * - **Visualize Domain Pattern (from NCBI Batch-CDD)**
+     - Protein FASTA plus CDD concise hit table
+     - Domain blocks per protein track, filtered by short name.
 
 PCA Analysis
 ------------
@@ -593,6 +596,20 @@ Gene Structure View (Advanced)
   tree** orders them by leaf order before the remaining genes. **Max Genes**
   caps the figure and the domain labels can be hidden. PNG output defaults to
   ``GeneStructureAdvanced.png``.
+
+Visualize Domain Pattern (from NCBI Batch-CDD)
+---------------------------------------------
+
+**Graphics → BioSequence Structure Illustrator → Visualize Domain Pattern (from NCBI Batch-CDD)**
+
+* Takes the protein FASTA used for the search and the NCBI Batch CDD concise
+  hit table (``hitdata.txt``). Query titles are trimmed of their ``Q#n - >``
+  prefix, domains come from the start/end columns (4 and 5) with the short name
+  from column 9, and each protein becomes a track with coloured domain blocks.
+* **Only these domains** filters by short name (comma or space separated);
+  **Keep All Sequences** keeps proteins without hits, and **Max Sequences**,
+  **Shape** and the title control the figure. PNG output defaults to
+  ``CDDDomainPattern.png``.
 
 .. note::
 
