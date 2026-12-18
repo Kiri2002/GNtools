@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Genome Analysis Init":
+                from gntools.tools.genome_analysis_init import (
+                    GenomeAnalysisInitController,
+                )
+
+                page.controller = GenomeAnalysisInitController(
+                    builder, page, self.app_window
+                )
             elif title == "UpSet Plot (Batch)":
                 from gntools.tools.upset_plot_batch import (
                     UpsetBatchController,

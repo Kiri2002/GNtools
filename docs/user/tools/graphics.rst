@@ -141,6 +141,9 @@ figure path and a short summary.
    * - **UpSet Plot (Batch)**
      - One ID list per file
      - Intersection bar chart over a dot matrix, one set per file.
+   * - **Genome Analysis Init**
+     - Genome FASTA, GFF3/GTF, optional ID prefix
+     - Genome/CDS/PEP FASTA and representative GFF3.
 
 PCA Analysis
 ------------
@@ -804,6 +807,23 @@ UpSet Plot (Batch)
   decreasing size, drawn as a bar chart over a connected dot matrix; PNG
   output defaults to ``UpSetBatch.png``. A custom multi-key ranking is not
   exposed (documented deviation).
+
+Genome Analysis Init
+--------------------
+
+**Graphics → Comparative Genomics → Genome Analysis Init**
+
+* Standardises a genome and its annotation: writes ``<genome>.genome.fa``,
+  ``<genome>.cds``, ``<genome>.pep`` and
+  ``<annotation>.representative.gff3`` into the chosen folder.
+* Representative transcripts come from the existing representative-CDS
+  selection; CDS segments are joined per transcript (reverse-complemented on
+  the minus strand) and translated in frame with stop codons kept as ``*``.
+  FASTA headers keep only the first ID token, with the optional **ID Prefix**
+  prepended; GFF attribute IDs are prefixed too. All four outputs are
+  **byte-identical** to TBtools' `GenomeAnalysisInit` on the test fixture, with
+  and without a prefix (including the quirk that a plain ``.fa`` suffix is not
+  stripped from the output stem).
 
 .. note::
 
