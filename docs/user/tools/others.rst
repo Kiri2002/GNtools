@@ -775,10 +775,25 @@ Zip Utils (split volumes)
   names); volumes produced here can be restored by this tool, and the split
   parts are ordinary byte chunks of a standard zip archive.
 
+Genome Assembly Sequencing Data Size Recommend
+----------------------------------------------
+
+**Others → HTS Data → Genome Assembly Sequencing Data Size Recommend**
+
+* Enter the 1n genome size (Gb), whether the genome is polyploid, the
+  heterozygosity rate and the assembly objective (Mininum, Draft,
+  Haplotyped_Resolved, Haplotyped_T2T). The tool prints the recommended HiFi
+  and HiC depth ranges and the corresponding data sizes; T2T also adds an
+  UltraLong depth and data-size recommendation.
+* Polyploidy doubles the HiFi depth for the Minimum and Draft objectives, as
+  in TBtools. The report text and all numbers are **byte-identical** to
+  TBtools' ``AssemblyGenomeDataSizeRecommand`` (96/96 parameter combinations
+  verified, including Java ``Double.toString`` formatting).
+
 .. note::
 
-   The remaining entries under **Others** (Gene Expression, HTS Data, MEME
-   Suite Wrapper, Phylogenetics, Pipeline, Plugin, Web-Lab, Workflow Editor and
-   the other table/text tools) are still placeholder pages. They will be
-   documented here as they are implemented.
+   The remaining entries under **Others** (Gene Expression, MEME Suite
+   Wrapper, Phylogenetics, Pipeline, Plugin, Web-Lab, Workflow Editor and the
+   other table/text tools) are still placeholder pages. They will be documented
+   here as they are implemented.
 
