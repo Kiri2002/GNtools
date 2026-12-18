@@ -102,6 +102,9 @@ figure path and a short summary.
    * - **Basic Biosequence View**
      - Sequences and optional domains
      - Sequence tracks with coloured domain blocks.
+   * - **Gene Structure View (Advanced)**
+     - GFF3/GTF, optional domains, renaming, Newick
+     - Gene models with exon numbers, strand arrows and domain rows.
 
 PCA Analysis
 ------------
@@ -574,6 +577,22 @@ Basic Biosequence View
   sequences following in input order. **Line Style**, **Shape** and
   **Gradient** adjust the track drawing, and **Max Sequences** caps the figure.
   PNG output defaults to ``BiosequenceView.png``.
+
+Gene Structure View (Advanced)
+------------------------------
+
+**Graphics → BioSequence Structure Illustrator → Gene Structure View (Advanced)**
+
+* Builds gene models from a GFF3/GTF file: exons as thick boxes, introns as
+  connecting lines, optional exon numbers and strand arrows for reverse genes.
+  Multi-transcript genes are drawn as stacked exon rows.
+* Optional protein **domains** (``transcript start end [label]`` rows, from a
+  file or pasted) are drawn below the model and mapped through the exon blocks
+  as amino-acid coordinates, so they stay aligned with the coding sequence.
+* A **renaming map** (``gene<TAB>new name``) relabels genes and a **Newick
+  tree** orders them by leaf order before the remaining genes. **Max Genes**
+  caps the figure and the domain labels can be hidden. PNG output defaults to
+  ``GeneStructureAdvanced.png``.
 
 .. note::
 

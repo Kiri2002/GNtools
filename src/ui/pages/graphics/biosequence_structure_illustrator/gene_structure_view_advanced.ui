@@ -1,7 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
+  <object class="GtkAdjustment" id="max_adj">
+    <property name="lower">1</property>
+    <property name="upper">5000</property>
+    <property name="value">40</property>
+    <property name="step-increment">5</property>
+    <property name="page-increment">20</property>
+  </object>
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,35 +16,139 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">Gene Structure View (Advanced)</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">Graphics / BioSequence Structure Illustrator / Gene Structure View (Advanced)</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child><object class="GtkLabel" id="page_title"><property name="label">Gene Structure View (Advanced)</property><property name="xalign">0</property><style><class name="title-2"/></style></object></child>
+        <child><object class="GtkLabel" id="page_description"><property name="label">Gene models from GFF3/GTF with optional protein domains, exon numbers, renaming and Newick ordering.</property><property name="xalign">0</property><property name="wrap">true</property><style><class name="dim-label"/></style></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Annotation:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
+                <child><object class="GtkEntry" id="gxf_entry"><property name="placeholder-text">GFF3 or GTF file</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="gxf_btn"><property name="label">...</property><property name="tooltip-text">Select the annotation</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Domains:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
+                <child><object class="GtkEntry" id="domain_entry"><property name="placeholder-text">transcript start end [label] (optional; paste below)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="domain_btn"><property name="label">...</property><property name="tooltip-text">Select the domain list</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkScrolledWindow">
+                <property name="min-content-height">70</property>
+                <property name="hexpand">true</property>
+                <child><object class="GtkTextView" id="domain_textview"><property name="monospace">true</property><property name="wrap-mode">char</property><property name="top-margin">6</property><property name="bottom-margin">6</property><property name="left-margin">6</property><property name="right-margin">6</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Renaming:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
+                <child><object class="GtkEntry" id="renaming_entry"><property name="placeholder-text">gene, new name map (optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="renaming_btn"><property name="label">...</property><property name="tooltip-text">Select the renaming map</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Newick tree:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
+                <child><object class="GtkEntry" id="tree_entry"><property name="placeholder-text">Newick file used to order genes (optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="tree_btn"><property name="label">...</property><property name="tooltip-text">Select the Newick tree</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkLabel"><property name="label">Max Genes:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkSpinButton" id="max_spin"><property name="adjustment">max_adj</property><property name="width-chars">5</property></object></child>
+                <child><object class="GtkCheckButton" id="exon_check"><property name="label">Show Exon Numbers</property><property name="active">true</property></object></child>
+                <child><object class="GtkCheckButton" id="strand_check"><property name="label">Show Strand Arrows</property><property name="active">true</property></object></child>
+                <child><object class="GtkCheckButton" id="gradient_check"><property name="label">Show Domain Labels</property><property name="active">true</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkLabel"><property name="label">Title:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkEntry" id="title_entry"><property name="text">Gene Structure (Advanced)</property><property name="hexpand">true</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Exons are drawn as thick boxes with introns below; domain rows use transcript or gene IDs with protein coordinates mapped across the gene span. Renaming applies to the gene label, and a Newick tree orders the genes by its leaf order before the remaining genes in annotation order.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default GeneStructureAdvanced.png next to the annotation)</property><property name="hexpand">true</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the figure</property></object></child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child><object class="GtkButton" id="run_button"><property name="label">Run</property><style><class name="suggested-action"/></style></object></child>
+        <child><object class="GtkProgressBar" id="progress_bar"><property name="valign">center</property><property name="hexpand">true</property><property name="show-text">false</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
         <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="result_textview"><property name="editable">false</property><property name="monospace">true</property><property name="wrap-mode">none</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Result</property></object></child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="log_textview"><property name="editable">false</property><property name="monospace">true</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Log</property></object></child>
       </object>
     </child>
   </object>
