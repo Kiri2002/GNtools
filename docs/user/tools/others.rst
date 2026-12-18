@@ -47,6 +47,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Text file, block-flag regex, condition IDs
      - Splits a file into blocks at lines matching the block flag and keeps or
        drops blocks by their text.
+   * - **Table Cast**
+     - Three-column table (row, column, value)
+     - Casts the long table into a wide matrix, filling missing cells with a
+       configurable value (default ``NA``).
 
 File Line Count
 ---------------
@@ -203,6 +207,19 @@ Text Block Extract
   as a case-insensitive regular expression.
 * **Extract** keeps matching blocks, **Filter** keeps the others.
 * A block includes its flag line and all following lines up to the next flag.
+
+Table Cast
+----------
+
+**Others → Table/Text File Manipulator → Table Cast**
+
+* Input rows are ``row<TAB>column<TAB>value``; the header of the output matrix
+  starts with an empty cell and then lists columns in first-seen order.
+* Rows keep first-seen order; a repeated row/column pair joins its values with
+  ``;`` in input order.
+* Missing cells use the **Missing Value** (default ``NA``).
+* Lines with fewer than three columns are skipped with a Log message (TBtools
+  stops with an exception).
 
 .. note::
 

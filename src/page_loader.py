@@ -371,6 +371,12 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Table Cast":
+                from gntools.tools.table_cast import TableCastController
+
+                page.controller = TableCastController(
+                    builder, page, self.app_window
+                )
             elif title == "Text Block Extract":
                 from gntools.tools.text_block_extract import (
                     TextBlockExtractController,
