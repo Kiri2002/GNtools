@@ -137,7 +137,7 @@ explains, and pauses.
   Text Merge for MCScanX → `mcscanx_text_merge.py`
   Text Transformat for Micro-Synteny View → `micro_synteny_format.py`
   Multiple Synteny Plot → `multiple_synteny_plot.py`
-  Dual Synteny Plot for MCScanX → `dual_synteny_plot.py`
+  Dual Systemy Plot for MCscanX → `dual_synteny_plot.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -485,7 +485,7 @@ plain/gz fixtures, 12/12 combinations).
   region table; byte-identical to `FormatTranformerForMultipleGffViewer`.
 - Multiple Synteny Plot: stacked genome tracks from a layout + simplified GFF
   with gene-pair arcs and highlighted genes.
-- Dual Synteny Plot for MCScanX: two-genome chromosome tracks from CTL + GFF
+- Dual Systemy Plot for MCscanX: two-genome chromosome tracks from CTL + GFF
   with colour-coded collinear blocks, block-size filter and gene labels.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.

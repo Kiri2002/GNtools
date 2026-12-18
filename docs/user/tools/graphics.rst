@@ -126,7 +126,7 @@ figure path and a short summary.
    * - **Multiple Synteny Plot**
      - Chromosome layout, simplified GFF, gene pairs
      - Stacked genome tracks with syntenic link arcs.
-   * - **Dual Synteny Plot for MCScanX**
+   * - **Dual Systemy Plot for MCscanX**
      - CTL, simplified GFF, collinearity file
      - Two-genome synteny figure with block arcs.
 
@@ -723,10 +723,10 @@ Multiple Synteny Plot
   PNG output defaults to ``MultipleSynteny.png``; this is a static matplotlib
   replacement for TBtools' interactive Multiple Synteny viewer.
 
-Dual Synteny Plot for MCScanX
+Dual Systemy Plot for MCscanX
 -----------------------------
 
-**Graphics → Comparative Genomics → Dual Synteny Plot for MCScanX**
+**Graphics → Comparative Genomics → Dual Systemy Plot for MCscanX**
 
 * The **CTL** file follows TBtools' four-line layout: image width, image height,
   a comma-separated upper chromosome list and a comma-separated lower chromosome

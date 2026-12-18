@@ -423,7 +423,7 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
-            elif title == "Dual Synteny Plot for MCScanX":
+            elif title == "Dual Systemy Plot for MCscanX":
                 from gntools.tools.dual_synteny_plot import (
                     DualSyntenyController,
                 )
