@@ -134,6 +134,7 @@ explains, and pauses.
   Random Item/Figure Select → `random_item_select.py`
   PAF Viz → `paf_viz.py`
   Genome Length Filter → `genome_length_filter.py`
+  Text Merge for MCScanX → `mcscanx_text_merge.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -475,6 +476,8 @@ plain/gz fixtures, 12/12 combinations).
   name/length sorting.
 - Genome Length Filter: length listing plus min-length FASTA/GXF filtering;
   filtered FASTA and GXF lines match TBtools' `ExtractFasta` behaviour.
+- Text Merge for MCScanX: plain/GXF/collinear merges; plain and GXF byte-identical
+  to `PrepareFileFromMCScanXtoTBtools`, collinear pair-set verified.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.
 - GFA Viz: GFA segments (LN tag or sequence length) and links as a BFS-ordered
@@ -526,7 +529,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (21 leaves) and Others (57); most
+- Placeholder pages remain across Graphics (20 leaves) and Others (57); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

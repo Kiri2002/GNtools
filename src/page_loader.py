@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Text Merge for MCScanX":
+                from gntools.tools.mcscanx_text_merge import (
+                    McscanxTextMergeController,
+                )
+
+                page.controller = McscanxTextMergeController(
+                    builder, page, self.app_window
+                )
             elif title == "Genome Length Filter":
                 from gntools.tools.genome_length_filter import (
                     GenomeLengthFilterController,

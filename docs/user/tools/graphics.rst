@@ -117,6 +117,9 @@ figure path and a short summary.
    * - **Genome Length Filter**
      - Genome FASTA and minimum length
      - Filtered FASTA plus optional filtered GXF.
+   * - **Text Merge for MCScanX**
+     - List of text/GXF/collinear files
+     - Concatenated text, merged GXF position tables, or filtered collinear pairs.
 
 PCA Analysis
 ------------
@@ -664,6 +667,22 @@ Genome Length Filter
   lines whose first column is a kept sequence ID are written to
   ``<output>.gxf`` (headers and other comment lines are dropped, as in
   TBtools). Input can be a FASTA file or pasted sequence text.
+
+Text Merge for MCScanX
+----------------------
+
+**Graphics → Comparative Genomics → Text Merge for MCScanX**
+
+* Merges a list of files (from a list file or pasted paths) in one of three TBtools modes:
+  **PlainText** concatenates the inputs, skipping blank lines and lines starting
+  with the literal ``^#`` (ordinary ``#`` comments are kept, as in TBtools);
+  **GtfGff2SimGxf** converts each GFF3/GTF to a gene position table first;
+  **Collinear** keeps pairs from blocks whose first-column count prefix reaches
+  **Minimum Block Size**.
+* Plain-text and GXF merges are byte-identical to TBtools'
+  ``mergedSimpleTextFile``/``mergedGXf2SimGff``; collinear output matches the
+  same pair set and block ordering for small integer block IDs. Default output
+  name ``MergedMCScanX.txt``.
 
 .. note::
 
