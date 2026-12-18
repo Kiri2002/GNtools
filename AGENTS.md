@@ -115,6 +115,7 @@ explains, and pauses.
   Cubic HeatMap → `cubic_heatmap.py`
   Layout Heatmap → `layout_heatmap.py`
   Gene Location Visualize (Basic) → `gene_location_basic.py`
+  Gene Location Visualize (Advanced) → `gene_location_advanced.py`
   Gene Location Visualize from GTF/GFF → `gene_location_from_gxf.py`
   Circle Gene View → `circle_gene_view.py`
   Basic Circos → `basic_circos.py`
@@ -425,6 +426,8 @@ plain/gz fixtures, 12/12 combinations).
   as separate axes.
 - Gene Location Visualize (Basic): chr/start/end/ID table, chromosome bars
   with midpoint gene marks and optional labels; matplotlib PNG.
+- Gene Location Visualize (Advanced): chromosome bars with colour-mapped gene
+  markers, optional heat strips and gene-to-gene link arcs.
 - Gene Location Visualize from GTF/GFF: GFF3/GTF via `iter_gxf`, gene/mRNA/both
   features drawn as blocks on chromosome bars with optional labels.
 - Circle Gene View: circular chromosome ideogram from the basic gene table,
@@ -517,7 +520,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (23 leaves) and Others (58); most
+- Placeholder pages remain across Graphics (22 leaves) and Others (58); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

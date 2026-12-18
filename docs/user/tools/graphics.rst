@@ -111,6 +111,9 @@ figure path and a short summary.
    * - **Visualize Pfam Result (from InterPro Web)**
      - InterProScan TSV result
      - Pfam/InterPro domain blocks per protein track.
+   * - **Gene Location Visualize (Advanced)**
+     - Gene table plus optional lengths, colours, links, heat data
+     - Chromosome bars with colour-coded genes, heat strips and link arcs.
 
 PCA Analysis
 ------------
@@ -629,6 +632,21 @@ Visualize Pfam Result (from InterPro Web)
   **Shape** and the title control the figure. PNG output defaults to
   ``InterProPfamPattern.png``. No network access is used; download the TSV from
   InterPro first.
+
+Gene Location Visualize (Advanced)
+----------------------------------
+
+**Graphics → Show Genes on Chromosome → Gene Location Visualize (Advanced)**
+
+* Draws one horizontal bar per chromosome from a ``chr<TAB>start<TAB>end<TAB>gene``
+  table (optional header). A chromosome length file may be a two-column table
+  or a GFF3/GTF file (the maximum feature end per sequence is used).
+* Optional **Gene colours** (``gene<TAB>#rrggbb``) control the marker colour;
+  **Gene links** (``geneA<TAB>geneB``) draw red arcs between genes present in
+  the table; **Heat strips** (``chr<TAB>start<TAB>end<TAB>value``) paint a
+  yellow-to-red band under each chromosome using a global value range.
+  **Show Gene Labels** rotates gene IDs above their markers. PNG output
+  defaults to ``GeneLocationAdvanced.png``.
 
 .. note::
 

@@ -71,6 +71,7 @@ Tool modules
    gntools.tools.genbank_to_fasta
    gntools.tools.gene_dotplot
    gntools.tools.gene_family_structure
+   gntools.tools.gene_location_advanced
    gntools.tools.gene_location_basic
    gntools.tools.gene_location_from_gxf
    gntools.tools.gene_structure_advanced

@@ -565,6 +565,14 @@ class PageLoader:
                 page.controller = GeneLocationGxfController(
                     builder, page, self.app_window
                 )
+            elif title == "Gene Location Visualize (Advanced)":
+                from gntools.tools.gene_location_advanced import (
+                    GeneLocationAdvancedController,
+                )
+
+                page.controller = GeneLocationAdvancedController(
+                    builder, page, self.app_window
+                )
             elif title == "Gene Location Visualize (Basic)":
                 from gntools.tools.gene_location_basic import (
                     GeneLocationBasicController,
