@@ -43,6 +43,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
      - Table file or pasted text
      - Rewrites a table with a fixed output separator, an optional column-count
        limit and a *separate from last* mode.
+   * - **Text Block Extract**
+     - Text file, block-flag regex, condition IDs
+     - Splits a file into blocks at lines matching the block flag and keeps or
+       drops blocks by their text.
 
 File Line Count
 ---------------
@@ -181,6 +185,24 @@ Pretty Table
   instead.
 * Short rows keep their available columns; with a limit, missing columns are
   written as empty fields.
+
+Text Block Extract
+------------------
+
+**Others → Table/Text File Manipulator → Text Block Extract**
+
+* **Block Flag** is a regular expression: a line matching it starts a new block
+  (for FASTA, ``>``). **Keep Header** writes the lines before the first block
+  flag unchanged.
+* **Condition IDs** are matched against the **whole block text**, which always
+  ends with a newline. With *Contain*, a block is kept when any ID is a
+  substring; with *Match*, the whole block must equal an ID — TBtools' match
+  mode can practically never succeed because of the trailing newline, and that
+  behaviour is reproduced.
+* *Case Sensitive* (default) compares literally; turning it off compiles each ID
+  as a case-insensitive regular expression.
+* **Extract** keeps matching blocks, **Filter** keeps the others.
+* A block includes its flag line and all following lines up to the next flag.
 
 .. note::
 

@@ -103,6 +103,7 @@ Tool modules
    gntools.tools.table_append
    gntools.tools.table_column_unique
    gntools.tools.table_transposition
+   gntools.tools.text_block_extract
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer
    gntools.tools.widgets

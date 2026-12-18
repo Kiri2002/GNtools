@@ -77,7 +77,8 @@ explains, and pauses.
   Table Transposition → `table_transposition.py`; Batch String Replace →
   `batch_string_replace.py`; Invalid Char Clean → `invalid_char_clean.py`;
   Table Column Unique → `table_column_unique.py`; Table Append →
-  `table_append.py`; Pretty Table → `pretty_table.py`
+  `table_append.py`; Pretty Table → `pretty_table.py`; Text Block Extract →
+  `text_block_extract.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -257,6 +258,11 @@ plain/gz fixtures, 12/12 combinations).
   byte-identical to `TablePretty` on 5 non-from-last cases. The from-last branch
   is reimplemented sanely because TBtools always throws AIOOBE there (documented
   deviation).
+- Text Block Extract: block-flag regex splitting with optional header, whole
+  block text (trailing newline included) matched by contain/match and
+  extract/filter, case-insensitive IDs as regexes; byte-identical to
+  `TextBlockManipulator` on 6 mode combinations (including the practically
+  broken TBtools match mode).
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
