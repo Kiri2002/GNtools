@@ -108,6 +108,9 @@ figure path and a short summary.
    * - **Visualize Domain Pattern (from NCBI Batch-CDD)**
      - Protein FASTA plus CDD concise hit table
      - Domain blocks per protein track, filtered by short name.
+   * - **Visualize Pfam Result (from InterPro Web)**
+     - InterProScan TSV result
+     - Pfam/InterPro domain blocks per protein track.
 
 PCA Analysis
 ------------
@@ -610,6 +613,22 @@ Visualize Domain Pattern (from NCBI Batch-CDD)
   **Keep All Sequences** keeps proteins without hits, and **Max Sequences**,
   **Shape** and the title control the figure. PNG output defaults to
   ``CDDDomainPattern.png``.
+
+Visualize Pfam Result (from InterPro Web)
+----------------------------------------
+
+**Graphics → BioSequence Structure Illustrator → Visualize Pfam Result (from InterPro Web)**
+
+* Reads an InterProScan TSV result (the web ``iprscan5`` "tsv" output) and
+  draws one track per protein, sized by the sequence length in column 3, with
+  domain blocks from the signature description (column 6) and start/end
+  (columns 7 and 8).
+* Hits sharing a signature description use one colour with a legend entry.
+  **Only these signatures** filters by exact description text;
+  **Keep All Sequences** keeps proteins without hits, and **Max Sequences**,
+  **Shape** and the title control the figure. PNG output defaults to
+  ``InterProPfamPattern.png``. No network access is used; download the TSV from
+  InterPro first.
 
 .. note::
 

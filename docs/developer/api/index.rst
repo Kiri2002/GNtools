@@ -108,6 +108,7 @@ Tool modules
    gntools.tools.id_prefix
    gntools.tools.id_rename
    gntools.tools.id_simplify
+   gntools.tools.interpro_pfam_view
    gntools.tools.invalid_char_clean
    gntools.tools.java_collections
    gntools.tools.kegg_enrichment

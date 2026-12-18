@@ -503,6 +503,14 @@ class PageLoader:
                 page.controller = MastXmlParseController(
                     builder, page, self.app_window
                 )
+            elif title == "Visualize Pfam Result (from InterPro Web)":
+                from gntools.tools.interpro_pfam_view import (
+                    InterProPfamViewController,
+                )
+
+                page.controller = InterProPfamViewController(
+                    builder, page, self.app_window
+                )
             elif title == "Visualize Domain Pattern (from NCBI Batch-CDD)":
                 from gntools.tools.cdd_domain_view import (
                     CddDomainViewController,
