@@ -85,6 +85,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Newick SubTree**
      - Newick tree, taxon list
      - Prunes a tree down to the listed taxa and collapses single-child nodes.
+   * - **Simple q-PCR Summary**
+     - q-PCR table (sample, control Ct, gene Ct)
+     - 2^-ddCt mean and standard deviation per sample.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -382,6 +385,22 @@ Simple Tree View
 * The tree is saved as a PNG (``SimpleTree.png`` by default) with a branch
   length axis; this replaces TBtools' interactive Simple Tree View window with a
   static figure.
+
+Simple q-PCR Summary
+--------------------
+
+**Others → Web-Lab → Simple q-PCR Summary**
+
+* Input rows are ``sample<TAB>control Ct<TAB>gene Ct``; rows are grouped by the
+  first column and rows whose Ct columns are not numeric (or that are too
+  short) are skipped and logged.
+* For each group the mean control Ct is subtracted from every gene Ct to give
+  the delta Ct. The first group is the reference: delta-delta Ct = group delta
+  Ct - reference delta Ct, and every replicate's ``2^-ddCt`` is computed.
+* The output has the header ``Sample Mean Stdev`` and one row per sample
+  (first-seen order), with sample standard deviation. Summation follows Java's
+  left-to-right order and ``Math.pow``, so results are byte-identical to
+  TBtools' ``SimpleQPCRProcessser``.
 
 Newick SubTree
 --------------

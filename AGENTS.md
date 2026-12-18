@@ -87,6 +87,7 @@ explains, and pauses.
   Expression Calculate (RPKM/FPKM/TPM) → `rpkm_tpm_calculate.py`
   Simple Tree View → `simple_tree_view.py`
   Newick SubTree → `newick_subtree.py`
+  Simple q-PCR Summary → `qpcr_summary.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -327,6 +328,8 @@ plain/gz fixtures, 12/12 combinations).
   Biopython (branch-length and ladderize options, leaf labels).
 - Newick SubTree: keeps listed taxa (exact or contain mode), prunes the rest,
   collapses single-child nodes with summed branch lengths, writes Newick.
+- Simple q-PCR Summary: 2^-ddCt summary from sample/control Ct/gene Ct rows,
+  grouping, reference group, mean/SD; byte-identical to `SimpleQPCRProcessser`.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -442,11 +445,14 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 - `go_enrichment.py` — OBO/level/ancestor engine and `GoEnrichment._padjust`
   reused by GO Term Parse, Level tools and KEGG enrichment.
 - `simple_enrich.py` — `_hypergeom_pvalue`, the Commons Math-compatible test.
+- Float parity: Python 3.12 `sum()` uses compensated summation, which differs
+  from Java's sequential `+=`; use explicit loops when a float result must be
+  byte-identical to TBtools (see `qpcr_summary._mean`).
 - `tree_visualizer.py` / `tree_builder.py` — tree PNG drawing and pipeline.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (32 leaves) and Others (70); most
+- Placeholder pages remain across Graphics (32 leaves) and Others (69); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

@@ -119,6 +119,7 @@ Tool modules
    gntools.tools.plantcare_classify
    gntools.tools.pretty_table
    gntools.tools.primer_check
+   gntools.tools.qpcr_summary
    gntools.tools.rpkm_tpm_calculate
    gntools.tools.seq_logo
    gntools.tools.sequence_manipulate

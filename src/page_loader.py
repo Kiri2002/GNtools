@@ -615,6 +615,12 @@ class PageLoader:
                 page.controller = NewickSubTreeController(
                     builder, page, self.app_window
                 )
+            elif title == "Simple q-PCR Summary":
+                from gntools.tools.qpcr_summary import QpcrSummaryController
+
+                page.controller = QpcrSummaryController(
+                    builder, page, self.app_window
+                )
             elif title == "Simple Tree View":
                 from gntools.tools.simple_tree_view import (
                     SimpleTreeViewController,
