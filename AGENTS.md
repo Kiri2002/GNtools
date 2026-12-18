@@ -89,6 +89,7 @@ explains, and pauses.
   Newick SubTree → `newick_subtree.py`
   Simple q-PCR Summary → `qpcr_summary.py`
   Unrooted Tree Viz → `unrooted_tree_view.py`
+  Expression Correlation Calc → `expression_correlation.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -333,6 +334,8 @@ plain/gz fixtures, 12/12 combinations).
   grouping, reference group, mean/SD; byte-identical to `SimpleQPCRProcessser`.
 - Unrooted Tree Viz: radial equal-angle Newick drawing with branch lengths,
   ladderize and horizontal tip labels.
+- Expression Correlation Calc: Pearson correlation matrix of sample columns,
+  TBtools `DecimalFormat(".####")` output; byte-identical to `ExpressionCorr`.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -455,7 +458,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (32 leaves) and Others (68); most
+- Placeholder pages remain across Graphics (32 leaves) and Others (67); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are

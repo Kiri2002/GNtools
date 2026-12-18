@@ -91,6 +91,9 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Unrooted Tree Viz**
      - Newick tree file
      - Radial equal-angle tree drawing with rotated leaf names.
+   * - **Expression Correlation Calc**
+     - Expression matrix
+     - Pearson correlation matrix of the sample columns.
    * - **Table Column Collapse**
      - Value matrix, sample-to-group map
      - Aggregates the columns of each group with Mean, Sum, Max, Min, Var or
@@ -403,6 +406,22 @@ Unrooted Tree Viz
   right-aligned on the left half.
 * The figure is saved as a PNG (``UnrootedTree.png`` by default) with an equal
   aspect ratio and no axes.
+
+Expression Correlation Calc
+---------------------------
+
+**Others → HTS Data → Expression Correlation Calc**
+
+* Reads an expression matrix (header row of sample names, row names in the
+  first column) and correlates every pair of sample columns. Pearson's
+  coefficient uses the sample covariance and sample standard deviation
+  (``n−1``), matching TBtools' ``DistanceAdvanced`` helpers.
+* The output is a square matrix with samples as both the header and the row
+  names. Values use TBtools' ``DecimalFormat(".####")`` style: four decimals,
+  no leading zero (``.9192``, ``-.6257``) and a trailing ``.0`` when the value
+  is an integer (``1.0``).
+* Default output is ``CorrelationMatrix.tab`` next to the matrix; results are
+  byte-identical to TBtools' ``ExpressionCorr``.
 
 Simple q-PCR Summary
 --------------------

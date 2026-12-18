@@ -49,6 +49,7 @@ Tool modules
    gntools.tools.discrete_color_scheme
    gntools.tools.eggnog_helper
    gntools.tools.enrichment_bar_plot
+   gntools.tools.expression_correlation
    gntools.tools.expression_plot
    gntools.tools.fasta_extract
    gntools.tools.fasta_extract_recommended

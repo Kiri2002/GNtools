@@ -623,6 +623,14 @@ class PageLoader:
                 page.controller = NewickSubTreeController(
                     builder, page, self.app_window
                 )
+            elif title == "Expression Correlation Calc":
+                from gntools.tools.expression_correlation import (
+                    ExpressionCorrelationController,
+                )
+
+                page.controller = ExpressionCorrelationController(
+                    builder, page, self.app_window
+                )
             elif title == "Simple q-PCR Summary":
                 from gntools.tools.qpcr_summary import QpcrSummaryController
 
