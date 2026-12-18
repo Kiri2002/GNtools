@@ -60,6 +60,9 @@ figure path and a short summary.
    * - **Visualize Gene Structure (from GTF/GFF3 File)**
      - GFF3/GTF annotation, optional gene/transcript list
      - Gene models with intron lines, exon boxes and strand arrows.
+   * - **Parse MAST XML File**
+     - MAST XML result from the MEME suite
+     - Motif region table plus a derived sequence/motif table.
    * - **Browse Matrix (Design Matrix Explorer)**
      - Large table file
      - Paged, aligned view of a numeric or design matrix.
@@ -364,6 +367,22 @@ Visualize Gene Structure (from GTF/GFF3 File)
 * **Gene or transcript IDs** (one per line) restrict the drawing; with an empty
   list the first genes in the file are used, up to **Max Genes**.
 * Default output is ``GeneStructure.png`` next to the annotation.
+
+Parse MAST XML File
+-------------------
+
+**Graphics → BioSequence Structure Illustrator → Parse MAST XML File**
+
+* Reads the ``MAST`` XML written by the MEME suite (``<sequences>`` with
+  ``<sequence>``/``<seg>``/``<hit>`` nodes, plus ``<motifs>``).
+* **Motif region table** rows are ``SeqID<TAB>Start<TAB>End<TAB>Motif-ID``
+  (1-based, end inclusive), one row per hit; this reproduces TBtools'
+  ``parseMastXmlMotif2MotifRegion`` output.
+* **Sequence/motif table** has the header
+  ``SeqID SeqLength MotifId Start Length`` and one row per hit, matching
+  TBtools' ``parseMastXmlMotif2Tablle`` / ``MEMESuiteXMLtoTab`` output.
+* Leave a path empty to derive ``<input>_MotifRegion.tab`` and
+  ``<input>_SequenceInfo.tab`` next to the XML.
 
 .. note::
 

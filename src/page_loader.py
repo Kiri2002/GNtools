@@ -431,6 +431,14 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "Parse MAST XML File":
+                from gntools.tools.mast_xml_parse import (
+                    MastXmlParseController,
+                )
+
+                page.controller = MastXmlParseController(
+                    builder, page, self.app_window
+                )
             elif title == "Visualize Gene Structure (from GTF/GFF3 File)":
                 from gntools.tools.gene_structure_gxf import (
                     GeneStructureGxfController,
