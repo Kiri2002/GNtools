@@ -431,6 +431,14 @@ class PageLoader:
                 page.controller = GroupedDistributionController(
                     builder, page, self.app_window
                 )
+            elif title == "Visualize Gene Structure (from GTF/GFF3 File)":
+                from gntools.tools.gene_structure_gxf import (
+                    GeneStructureGxfController,
+                )
+
+                page.controller = GeneStructureGxfController(
+                    builder, page, self.app_window
+                )
             elif title == "Basic Circos":
                 from gntools.tools.basic_circos import BasicCircosController
 

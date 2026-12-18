@@ -57,6 +57,9 @@ figure path and a short summary.
    * - **SeqLogo**
      - Aligned FASTA file
      - Information-content sequence logo of equal-length sequences.
+   * - **Visualize Gene Structure (from GTF/GFF3 File)**
+     - GFF3/GTF annotation, optional gene/transcript list
+     - Gene models with intron lines, exon boxes and strand arrows.
    * - **Browse Matrix (Design Matrix Explorer)**
      - Large table file
      - Paged, aligned view of a numeric or design matrix.
@@ -344,6 +347,23 @@ DEGs Dist Plot
 * Comparison names are rotated under the bars; the y axis is
   "Number of DEGs" and the title is configurable. Default output is
   ``DEGsDistPlot.png`` next to the input.
+
+Visualize Gene Structure (from GTF/GFF3 File)
+---------------------------------------------
+
+**Graphics → BioSequence Structure Illustrator → Visualize Gene Structure (from GTF/GFF3 File)**
+
+* Reads GFF3 or GTF with the shared GXF parser. Transcript rows come from
+  ``mRNA``/``transcript`` features (or are inferred from exon/CDS
+  ``Parent``/``transcript_id`` attributes), with genes taken from
+  ``Parent``/``gene_id``.
+* Each transcript is one row: a grey intron line spanning the transcript, blue
+  boxes for its exons, and a strand chevron at the 5′ end (right for ``+``,
+  left for ``-``). Transcript IDs are written above each row and rows are
+  labelled ``gene / transcript``.
+* **Gene or transcript IDs** (one per line) restrict the drawing; with an empty
+  list the first genes in the file are used, up to **Max Genes**.
+* Default output is ``GeneStructure.png`` next to the annotation.
 
 .. note::
 

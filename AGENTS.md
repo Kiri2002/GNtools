@@ -104,6 +104,7 @@ explains, and pauses.
   Basic Circos → `basic_circos.py`
   Grouped Distribution Plot → `grouped_distribution.py`
   SeqLogo → `seq_logo.py`
+  Visualize Gene Structure (from GTF/GFF3 File) → `gene_structure_gxf.py`
   Browse Matrix (Design Matrix Explorer) → `browse_matrix.py`
   ColorPicker → `color_picker.py`
   Discrete Color Scheme Generator → `discrete_color_scheme.py`
@@ -371,6 +372,9 @@ plain/gz fixtures, 12/12 combinations).
 - SeqLogo: equal-length aligned FASTA, DNA/protein detection, per-column
   information content (bits) with frequency-scaled coloured letters; gaps
   ignored, N/X counted; matplotlib PNG.
+- Visualize Gene Structure (from GTF/GFF3 File): gene models from GFF3/GTF
+  (mRNA/transcript + exon features), intron lines, exon boxes, strand chevrons
+  and optional gene/transcript filtering.
 - Browse Matrix: paged aligned viewer for large numeric/design tables,
   configurable separator/comment prefix/rows per page, header repeated, max 40
   columns, gzip; reuses `big_file_preview.table_page`.
@@ -410,7 +414,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages remain across Graphics (38 leaves) and Others (74); most
+- Placeholder pages remain across Graphics (37 leaves) and Others (74); most
   Sequence Toolkit entries are implemented.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
