@@ -65,6 +65,10 @@ Tools that do not fit the sequence, annotation or BLAST groups live under
    * - **Big Table Preview**
      - Table file (plain or ``.gz``)
      - Pages through a large table with aligned columns.
+   * - **Genbank Info. Extract**
+     - GenBank flat file (plain or ``.gz``)
+     - Writes one row per record with locus, definition, accession, version,
+       source and FEATURES/source metadata.
 
 File Line Count
 ---------------
@@ -269,6 +273,23 @@ content in the Result tab.
   (default tab), *Skip Lines Start With* (default ``#``) and *Rows per Page*;
   columns are padded so the table stays readable. The header row is repeated on
   every page, and at most 40 columns are shown.
+
+Genbank Info. Extract
+----------------------
+
+**Others → Table/Text File Manipulator → Genbank Info. Extract**
+
+* Reads a GenBank/GenPept flat file (plain or ``.gz``) and writes one row per
+  record with the 18 columns listed in the tool table: locus, definition,
+  accession, version, keyword, source, source organism and the FEATURES/source
+  qualifiers (organism, mol_type, strain, isolate, isolation_source, db_xref,
+  lab_host, country, collection_date, collected_by, identified_by).
+* Missing values are empty fields, and every data row ends with a tab (as in
+  TBtools).
+* The tool reproduces TBtools' multi-line handling, including its quirk of
+  embedding the raw ``[line, line, …]`` list text for multi-line
+  DEFINITION/ACCESSION/VERSION/KEYWORDS values. This keeps output
+  byte-identical; it is not a general-purpose GenBank parser.
 
 .. note::
 

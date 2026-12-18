@@ -371,6 +371,14 @@ class PageLoader:
                 page.controller = GxfPhaseCheckController(
                     builder, page, self.app_window
                 )
+            elif title == "Genbank Info. Extract":
+                from gntools.tools.genbank_info_extract import (
+                    GenbankInfoExtractController,
+                )
+
+                page.controller = GenbankInfoExtractController(
+                    builder, page, self.app_window
+                )
             elif title == "Big Text View":
                 from gntools.tools.big_file_preview import (
                     BigTextViewerController,

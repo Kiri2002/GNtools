@@ -29,6 +29,7 @@ Tool modules
 
    gntools.tools.batch_string_replace
    gntools.tools.batch_translate_cds_to_protein
+   gntools.tools.big_file_preview
    gntools.tools.blast_anno
    gntools.tools.blast_extra
    gntools.tools.blast_remote
@@ -51,6 +52,7 @@ Tool modules
    gntools.tools.fasta_window_stat
    gntools.tools.file_line_count
    gntools.tools.file_md5sum
+   gntools.tools.genbank_info_extract
    gntools.tools.genbank_to_fasta
    gntools.tools.gene_family_structure
    gntools.tools.genome_walking
@@ -105,6 +107,7 @@ Tool modules
    gntools.tools.table_collapse
    gntools.tools.table_column_unique
    gntools.tools.table_transposition
+   gntools.tools.tau_calc
    gntools.tools.text_block_extract
    gntools.tools.tree_builder
    gntools.tools.tree_visualizer

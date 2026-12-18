@@ -73,13 +73,15 @@ explains, and pauses.
   Sequence Download (Advanced) → `bulk_ncbi_sequence_download_advanced.py`;
   NCBI Smart Mixed-ID Fetch → `ncbi_smart_mixed_id_fetch.py`; GenBank to Fasta
   → `genbank_to_fasta.py`
-- File Line Count → `file_line_count.py`; File MD5Sum → `file_md5sum.py`;
+- File Line Count → `file_line_count.py`; Big Text View / Big Text Preview /
+  Big Table Preview → `big_file_preview.py`; File MD5Sum → `file_md5sum.py`;
   Table Transposition → `table_transposition.py`; Batch String Replace →
   `batch_string_replace.py`; Invalid Char Clean → `invalid_char_clean.py`;
   Table Column Unique → `table_column_unique.py`; Table Append →
   `table_append.py`; Pretty Table → `pretty_table.py`; Text Block Extract →
   `text_block_extract.py`; Table Cast → `table_cast.py`; Table Collapse →
   `table_collapse.py`
+  Genbank Info. Extract → `genbank_info_extract.py`
 - Complete/Partial ORF Predict (Single Mode) →
   `complete_partial_orf_predict_single_mode.py`; Complete ORF Predict (Batch
   Mode) → `complete_orf_predict_batch_mode.py`; Batch Translate CDS to Protein
@@ -271,6 +273,13 @@ plain/gz fixtures, 12/12 combinations).
   duplicate removal (splitting each cell on `;` first), NA filling, header and
   comment handling; byte-identical to TBtools `TableCollasper` on 5 option
   combinations.
+- Genbank Info. Extract: one row per GenBank record (18 columns), FEATURES/
+  source qualifiers, missing fields empty, trailing tab per row; reproduces
+  TBtools' `[line, line, ...]` multi-line quirk; byte-identical to
+  `genbank2InfoTab` on a two-record fixture.
+- Big File Previewer: text head view with character cap, paged text preview and
+  paged aligned table preview (plain or `.gz`, header repeated per page, max 40
+  columns); new GTK implementations replacing TBtools' Swing viewers.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
