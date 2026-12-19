@@ -150,6 +150,7 @@
             <property name="orientation">vertical</property>
             <property name="spacing">12</property>
             <property name="vexpand">true</property>
+            <property name="hexpand">false</property>
             <property name="width-request">320</property>
             <child>
               <object class="GtkFrame">
@@ -205,6 +206,9 @@
                     <child>
                       <object class="GtkLabel">
                         <property name="label">Optional Chromosome Length File (chr&lt;TAB&gt;length):</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="max-width-chars">38</property>
                         <property name="selectable">true</property>
                       </object>
                     </child>

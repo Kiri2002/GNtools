@@ -148,7 +148,8 @@
         <child>
           <object class="GtkFrame">
             <property name="vexpand">true</property>
-            <property name="width-request">320</property>
+            <property name="hexpand">false</property>
+            <property name="width-request">260</property>
             <property name="label">Parameters</property>
             <child>
               <object class="GtkBox">
@@ -177,7 +178,8 @@
                     <property name="label">The prefix is added to every chromosome ID and to every GFF3 ID/Parent (or GTF gene_id/transcript_id) value, exactly like TBtools GXF ID Prefix.</property>
                     <property name="xalign">0</property>
                     <property name="wrap">true</property>
-                    <property name="selectable">true</property>
+                    <property name="max-width-chars">30</property>
+<property name="selectable">true</property>
                     <style>
                       <class name="dim-label"/>
                     </style>

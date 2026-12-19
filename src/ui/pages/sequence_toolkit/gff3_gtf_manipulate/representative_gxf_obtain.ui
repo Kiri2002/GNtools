@@ -150,7 +150,8 @@
             <property name="orientation">vertical</property>
             <property name="spacing">12</property>
             <property name="vexpand">true</property>
-            <property name="width-request">320</property>
+            <property name="hexpand">false</property>
+            <property name="width-request">300</property>
             <child>
               <object class="GtkFrame">
                 <child>

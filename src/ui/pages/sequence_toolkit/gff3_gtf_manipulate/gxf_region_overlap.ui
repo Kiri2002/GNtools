@@ -248,7 +248,8 @@
         <child>
           <object class="GtkFrame">
             <property name="vexpand">true</property>
-            <property name="width-request">320</property>
+            <property name="hexpand">false</property>
+            <property name="width-request">280</property>
             <property name="label">Parameters</property>
             <child>
               <object class="GtkBox">

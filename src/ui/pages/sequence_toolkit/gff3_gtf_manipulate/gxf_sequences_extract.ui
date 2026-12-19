@@ -240,7 +240,8 @@
         <child>
           <object class="GtkFrame">
             <property name="vexpand">true</property>
-            <property name="width-request">320</property>
+            <property name="hexpand">false</property>
+            <property name="width-request">300</property>
             <property name="label">Parameters</property>
             <child>
               <object class="GtkBox">
@@ -306,7 +307,7 @@
                 </child>
                 <child>
                   <object class="GtkCheckButton" id="retain_only_check">
-                    <property name="label">Retain Only UpStream or DownStream Bases</property>
+                    <property name="label">Retain Only Up/Downstream Bases</property>
                   </object>
                 </child>
                 <child>
@@ -314,7 +315,8 @@
                     <property name="label">Max/Min Feature Counts filter groups by the number of grouped feature segments. Feature ID uses the first value of the selected attribute. Stream bases are lowercase; missing bases at chromosome ends are padded with N.</property>
                     <property name="xalign">0</property>
                     <property name="wrap">true</property>
-                    <property name="selectable">true</property>
+                    <property name="max-width-chars">32</property>
+<property name="selectable">true</property>
                     <style>
                       <class name="dim-label"/>
                     </style>
