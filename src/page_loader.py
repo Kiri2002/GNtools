@@ -423,6 +423,12 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "BAM SubSet":
+                from gntools.tools.bam_subset import BamSubSetController
+
+                page.controller = BamSubSetController(
+                    builder, page, self.app_window
+                )
             elif title == "SAM/BAM/CRAM BIN Cov":
                 from gntools.tools.hts_bin_cov import SamBamBinCovController
 

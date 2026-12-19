@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
-  <requires lib="gtk" version="4.0"/>
-
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,35 +9,88 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
-      <object class="GtkLabel" id="page_title">
-        <property name="label" translatable="yes">BAM SubSet</property>
-        <property name="xalign">0</property>
-        <style><class name="title-2"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkLabel" id="page_description">
-        <property name="label" translatable="yes">Others / HTS Data / BAM SubSet</property>
-        <property name="xalign">0</property>
-        <property name="wrap">true</property>
-        <style><class name="dim-label"/></style>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkSeparator">
-        <property name="orientation">horizontal</property>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkBox" id="page_body">
+      <object class="GtkBox">
         <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child><object class="GtkLabel" id="page_title"><property name="label">BAM SubSet</property><property name="xalign">0</property><style><class name="title-2"/></style></object></child>
+        <child><object class="GtkLabel" id="page_description"><property name="label">Extract alignments overlapping BED intervals from a BAM file, then sort and index the subset.</property><property name="xalign">0</property><property name="wrap">true</property><style><class name="dim-label"/></style></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Input BAM:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
+                <child><object class="GtkEntry" id="bam_entry"><property name="placeholder-text">BAM file to subset</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="bam_btn"><property name="label">...</property><property name="tooltip-text">Select the input BAM</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">BED Regions:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
+                <child><object class="GtkEntry" id="bed_entry"><property name="placeholder-text">BED intervals (chrom start end)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="bed_btn"><property name="label">...</property><property name="tooltip-text">Select the BED file</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkLabel"><property name="label">Output BAM:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
+                <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output BAM (optional; default &lt;input&gt;.subset.bam)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the subset BAM</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">The BED file is read as chromosome/start/end (0-based, half-open, as BED). Reads are extracted with samtools view -L, sorted with samtools sort and indexed with samtools index; the temporary unsorted BAM is removed afterwards. Requires samtools.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
+        <child><object class="GtkButton" id="run_button"><property name="label">Subset</property><style><class name="suggested-action"/></style></object></child>
+        <child><object class="GtkProgressBar" id="progress_bar"><property name="valign">center</property><property name="hexpand">true</property><property name="show-text">false</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
         <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="result_textview"><property name="editable">false</property><property name="monospace">true</property><property name="wrap-mode">none</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Result</property></object></child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child><object class="GtkTextView" id="log_textview"><property name="editable">false</property><property name="monospace">true</property><property name="top-margin">8</property><property name="bottom-margin">8</property><property name="left-margin">8</property><property name="right-margin">8</property></object></child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Log</property></object></child>
       </object>
     </child>
   </object>

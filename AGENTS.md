@@ -102,6 +102,7 @@ explains, and pauses.
   SRR Number to ENA Info. → `srr_to_ena_info.py`
   Fetch a TimeTree → `fetch_timetree.py`
   SAM/BAM/CRAM BIN Cov → `hts_bin_cov.py`; VCF BIN Cov → `hts_bin_cov.py`
+  BAM SubSet → `bam_subset.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -406,6 +407,8 @@ plain/gz fixtures, 12/12 combinations).
   Overlap/StartPos/EndPos modes and natural chromosome order.
 - VCF BIN Cov: per-bin variant counts from POS/INFO END/REF length with the
   same three modes and ordering.
+- BAM SubSet: samtools view -L from a BED file, sort and index; temporary
+  unsorted BAM removed.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -594,8 +597,8 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 ## Known limitations / remaining work
 
 - Placeholder pages: Graphics has 41 implemented leaves and 4 placeholders
-  (the four MCScanX wrappers); Others has 48 implemented leaves
-  and 25 placeholders, all documented as deliberate skips in
+  (the four MCScanX wrappers); Others has 49 implemented leaves
+  and 24 placeholders, all documented as deliberate skips in
   `docs/user/tools/graphics.rst` / `docs/user/tools/others.rst`:
   Phylogenetics wrappers that need external MUSCLE/trimAL/IQ-TREE/Gblocks
   binaries or bundled APG/TimeTree data, RNAfold (ViennaRNA), MEME Suite

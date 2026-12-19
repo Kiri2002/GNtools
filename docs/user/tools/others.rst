@@ -844,6 +844,17 @@ VCF BIN Cov
   mapping-file tool; output columns and natural chromosome sorting match
   TBtools' ``VCFBINCount``.
 
+BAM SubSet
+----------
+
+**Others → HTS Data → BAM SubSet**
+
+* Give a BAM file and a BED file (chromosome, 0-based start, end). Reads
+  overlapping any interval are extracted with ``samtools view -L``, sorted with
+  ``samtools sort`` and indexed with ``samtools index``; the temporary unsorted
+  BAM is removed. Output defaults to ``<input>.subset.bam`` plus ``.bai``.
+  This is a samtools-based replacement for TBtools' htsjdk ``BAMSubSet``.
+
 Remaining placeholder pages
 ---------------------------
 

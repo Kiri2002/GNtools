@@ -31,6 +31,7 @@ Tool modules
    gntools.tools.ab1_utils
    gntools.tools.ab1_view
    gntools.tools.admixture_viz
+   gntools.tools.bam_subset
    gntools.tools.basic_circos
    gntools.tools.batch_string_replace
    gntools.tools.batch_translate_cds_to_protein
