@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
   <requires lib="gtk" version="4.0"/>
-
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,7 +8,6 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
       <object class="GtkBox">
         <property name="orientation">vertical</property>
@@ -19,7 +17,9 @@
             <property name="label">NCBI Smart Mixed-ID Fetch (Detect+Convert)</property>
             <property name="xalign">0</property>
             <property name="selectable">true</property>
-            <style><class name="title-2"/></style>
+            <style>
+              <class name="title-2"/>
+            </style>
           </object>
         </child>
         <child>
@@ -27,66 +27,202 @@
             <property name="label">Sequence Toolkit / NCBI Sequence Fetch / NCBI Smart Mixed-ID Fetch (Detect+Convert)</property>
             <property name="xalign">0</property>
             <property name="selectable">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
       </object>
     </child>
-
     <child>
-      <object class="GtkFrame">
-        <property name="vexpand">true</property>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
+        <property name="spacing">12</property>
         <child>
           <object class="GtkBox">
             <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
+            <property name="spacing">12</property>
+            <property name="hexpand">true</property>
             <child>
-              <object class="GtkLabel">
-                <property name="label">Mixed ID list (one per line; # comments skipped)</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
+              <object class="GtkFrame">
+                <property name="vexpand">true</property>
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Mixed ID list (one per line; # comments skipped)</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Supports nucleotide accessions (e.g. NM_000240), protein accessions (e.g. NP_000240), GeneID:7157, GI numbers and free-text queries. IDs are detected, resolved and converted to the Target DB. Drop an ID list file or use the load button.</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="selectable">true</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkScrolledWindow">
+                            <property name="vexpand">true</property>
+                            <property name="hexpand">true</property>
+                            <property name="hscrollbar-policy">never</property>
+                            <property name="vscrollbar-policy">automatic</property>
+                            <child>
+                              <object class="GtkTextView" id="id_textview">
+                                <property name="monospace">true</property>
+                                <property name="top-margin">6</property>
+                                <property name="bottom-margin">6</property>
+                                <property name="left-margin">6</property>
+                                <property name="right-margin">6</property>
+                                <property name="wrap-mode">word</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="id_load_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="valign">start</property>
+                            <property name="tooltip-text">Load an ID list file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
             <child>
-              <object class="GtkLabel">
-                <property name="label">Supports nucleotide accessions (e.g. NM_000240), protein accessions (e.g. NP_000240), GeneID:7157, GI numbers and free-text queries. IDs are detected, resolved and converted to the Target DB. Drop an ID list file or use the load button.</property>
-                <property name="xalign">0</property>
-                <property name="wrap">true</property>
-                <property name="selectable">true</property>
-                <style><class name="dim-label"/></style>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Output directory</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="output_dir_entry">
+                            <property name="placeholder-text">Drag and Drop an Output Directory Here</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="output_dir_browse_btn">
+                            <property name="icon-name">folder-open-symbolic</property>
+                            <property name="tooltip-text">Select output directory</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Outputs: smart_fetch.fa (or smart_fetch.gb), smart_fetch_report.tsv, smart_fetch_audit.txt</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="selectable">true</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkFrame">
+            <property name="vexpand">true</property>
+            <property name="width-request">320</property>
+            <property name="label">Parameters</property>
             <child>
               <object class="GtkBox">
-                <property name="orientation">horizontal</property>
+                <property name="orientation">vertical</property>
+                <property name="valign">start</property>
                 <property name="spacing">8</property>
+                <property name="margin-top">12</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
                 <child>
-                  <object class="GtkScrolledWindow">
-                    <property name="vexpand">true</property>
-                    <property name="hexpand">true</property>
-                    <property name="hscrollbar-policy">never</property>
-                    <property name="vscrollbar-policy">automatic</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">8</property>
                     <child>
-                      <object class="GtkTextView" id="id_textview">
-                        <property name="monospace">true</property>
-                        <property name="top-margin">6</property>
-                        <property name="bottom-margin">6</property>
-                        <property name="left-margin">6</property>
-                        <property name="right-margin">6</property>
-                        <property name="wrap-mode">word</property>
+                      <object class="GtkLabel">
+                        <property name="label">Target DB:</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkDropDown" id="target_db_dropdown">
+                        <property name="hexpand">true</property>
+                        <property name="model">
+                          <object class="GtkStringList">
+                            <items>
+                              <item>protein</item>
+                              <item>nuccore</item>
+                            </items>
+                          </object>
+                        </property>
                       </object>
                     </child>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkButton" id="id_load_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="valign">start</property>
-                    <property name="tooltip-text">Load an ID list file</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">8</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Format:</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkDropDown" id="format_dropdown">
+                        <property name="hexpand">true</property>
+                        <property name="model">
+                          <object class="GtkStringList">
+                            <items>
+                              <item>Fasta</item>
+                              <item>GenBank</item>
+                            </items>
+                          </object>
+                        </property>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>
@@ -95,116 +231,6 @@
         </child>
       </object>
     </child>
-
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Output directory</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="output_dir_entry">
-                    <property name="placeholder-text">Drag and Drop an Output Directory Here</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="output_dir_browse_btn">
-                    <property name="icon-name">folder-open-symbolic</property>
-                    <property name="tooltip-text">Select output directory</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Outputs: smart_fetch.fa (or smart_fetch.gb), smart_fetch_report.tsv, smart_fetch_audit.txt</property>
-                <property name="xalign">0</property>
-                <property name="wrap">true</property>
-                <property name="selectable">true</property>
-                <style><class name="dim-label"/></style>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">horizontal</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Target</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Target DB:</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkDropDown" id="target_db_dropdown">
-                <property name="model">
-                  <object class="GtkStringList">
-                    <items>
-                      <item>protein</item>
-                      <item>nuccore</item>
-                    </items>
-                  </object>
-                </property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Format:</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkDropDown" id="format_dropdown">
-                <property name="model">
-                  <object class="GtkStringList">
-                    <items>
-                      <item>Fasta</item>
-                      <item>GenBank</item>
-                    </items>
-                  </object>
-                </property>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-
     <child>
       <object class="GtkBox">
         <property name="orientation">horizontal</property>
@@ -212,7 +238,9 @@
         <child>
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
-            <style><class name="suggested-action"/></style>
+            <style>
+              <class name="suggested-action"/>
+            </style>
           </object>
         </child>
         <child>
@@ -230,12 +258,10 @@
         </child>
       </object>
     </child>
-
     <child>
       <object class="GtkNotebook">
         <property name="scrollable">true</property>
         <property name="height-request">190</property>
-
         <child>
           <object class="GtkNotebookPage">
             <property name="tab">
@@ -263,7 +289,6 @@
             </property>
           </object>
         </child>
-
         <child>
           <object class="GtkNotebookPage">
             <property name="tab">
@@ -291,9 +316,7 @@
             </property>
           </object>
         </child>
-
       </object>
     </child>
-
   </object>
 </interface>
