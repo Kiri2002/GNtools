@@ -38,8 +38,7 @@ class BlastZoneController:
         self.query_paste_textview = builder.get_object("query_paste_textview")
         self.query_file_btn = builder.get_object("query_file_btn")
         
-        self.outfmt_dropdown = builder.get_object("outfmt_dropdown")
-        self.blast_type_dropdown = builder.get_object("blast_type_dropdown")
+        self.blast_type_label = builder.get_object("blast_type_label")
         self.hits_entry = builder.get_object("hits_entry")
         self.evalue_entry = builder.get_object("evalue_entry")
         apply_blast_defaults(self.evalue_entry, self.hits_entry)
@@ -84,12 +83,20 @@ class BlastZoneController:
             
             bind_file_chooser(self.query_file_btn, self.query_file_entry, self.window, mode="open", title="Select Query FASTA")
             bind_file_chooser(self.output_browse_btn, self.output_entry, self.window, mode="save", title="Save Blast Result")
+            self.query_file_entry.connect("changed", self._update_mode_label)
+            self.query_paste_textview.get_buffer().connect(
+                "changed", self._update_mode_label
+            )
+            self.db_treeview.get_selection().connect(
+                "changed", self._update_mode_label
+            )
         except Exception as e:
             print(f"[BlastZone] Signal connection error: {e}")
         
         self._setup_db_treeview()
         self._load_group_config()
         self._refresh_databases()
+        self._update_mode_label()
 
     # ================== Database TreeView 设置 ==================
     
@@ -425,6 +432,7 @@ class BlastZoneController:
                 ])
                 
         self.db_treeview.expand_all()
+        self._update_mode_label()
 
     def _on_db_toggled(self, renderer, path):
         tree_iter = self.db_store.get_iter(path)
@@ -448,6 +456,7 @@ class BlastZoneController:
                         break
                     child = self.db_store.iter_next(child)
                 self.db_store[parent][0] = all_checked
+        self._update_mode_label()
 
     def _get_selected_databases(self):
         selected = []
@@ -566,6 +575,50 @@ class BlastZoneController:
         confirm.choose(self.window, None, on_confirm)
 
     # ================== BLAST 执行 ==================
+
+    def _query_sequence_type(self):
+        path = self.query_file_entry.get_text().strip()
+        if path and os.path.isfile(path):
+            return self._detect_sequence_type(path)
+        buffer = self.query_paste_textview.get_buffer()
+        text = buffer.get_text(
+            buffer.get_start_iter(), buffer.get_end_iter(), True
+        ).strip()
+        if not text:
+            return ""
+        suffix = ".fq" if text.startswith("@") else ".fa"
+        tmp = tempfile.NamedTemporaryFile(
+            mode="w", delete=False, suffix=suffix
+        )
+        try:
+            tmp.write(text if text.endswith("\n") else text + "\n")
+            tmp.close()
+            return self._detect_sequence_type(tmp.name)
+        finally:
+            try:
+                os.unlink(tmp.name)
+            except OSError:
+                pass
+
+    def _update_mode_label(self, *_args):
+        if self.blast_type_label is None:
+            return
+        selected = self._get_selected_databases()
+        if not selected:
+            self.blast_type_label.set_text("Auto")
+            return
+        query_type = self._query_sequence_type()
+        if not query_type:
+            self.blast_type_label.set_text("Auto")
+            return
+        programs = set()
+        for _name, db_type in selected:
+            if db_type == "Protein":
+                programs.add("blastx" if query_type == "nucl" else "blastp")
+            else:
+                programs.add("blastn" if query_type == "nucl" else "tblastn")
+        self.blast_type_label.set_text(" / ".join(sorted(programs)))
+
     def _on_run_clicked(self, btn):
         selected_dbs = self._get_selected_databases()
         if not selected_dbs:

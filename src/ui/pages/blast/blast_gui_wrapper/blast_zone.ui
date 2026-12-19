@@ -231,27 +231,17 @@
                                 
                                 <child>
                                   <object class="GtkLabel">
-                                    <property name="label">BlastType:</property>
+                                    <property name="label">BLAST mode:</property>
                                     <property name="xalign">1</property>
                                     <layout><property name="column">0</property><property name="row">0</property></layout>
                                   </object>
                                 </child>
                                 <child>
-                                  <object class="GtkDropDown" id="blast_type_dropdown">
-                                    <property name="hexpand">true</property>
+                                  <object class="GtkLabel" id="blast_type_label">
+                                    <property name="label">Auto</property>
+                                    <property name="xalign">0</property>
+                                    <property name="width-chars">12</property>
                                     <layout><property name="column">1</property><property name="row">0</property></layout>
-                                    <property name="model">
-                                      <object class="GtkStringList">
-                                        <items>
-                                          <item>Guess</item>
-                                          <item>blastn</item>
-                                          <item>blastp</item>
-                                          <item>blastx</item>
-                                          <item>tblastn</item>
-                                          <item>tblastx</item>
-                                        </items>
-                                      </object>
-                                    </property>
                                   </object>
                                 </child>
                                 <child>
@@ -284,31 +274,9 @@
                                 </child>
 
                                 <child>
-                                  <object class="GtkLabel">
-                                    <property name="label">Output format:</property>
-                                    <property name="xalign">1</property>
-                                    <layout><property name="column">0</property><property name="row">1</property></layout>
-                                  </object>
-                                </child>
-                                <child>
-                                  <object class="GtkDropDown" id="outfmt_dropdown">
-                                    <property name="hexpand">true</property>
-                                    <layout><property name="column">1</property><property name="row">1</property></layout>
-                                    <property name="model">
-                                      <object class="GtkStringList">
-                                        <items>
-                                          <item>Tabular</item>
-                                          <item>XML</item>
-                                          <item>JSON</item>
-                                        </items>
-                                      </object>
-                                    </property>
-                                  </object>
-                                </child>
-                                <child>
                                   <object class="GtkCheckButton" id="short_mode_check">
                                     <property name="label">Short Mode</property>
-                                    <layout><property name="column">4</property><property name="row">1</property><property name="column-span">2</property></layout>
+                                    <layout><property name="column">0</property><property name="row">1</property><property name="column-span">2</property></layout>
                                   </object>
                                 </child>
                               </object>

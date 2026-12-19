@@ -21,7 +21,10 @@ BLAST databases — Blast Zone
   database, and the tree pipeline uses it.
 * Select one or more databases (use the checkboxes), paste a query and press
   **Run**: the correct BLAST program is chosen automatically for each database
-  combination and the results are merged.
+  combination and the results are merged. The **BLAST mode** field is
+  read-only: it shows **Auto** until both a query and at least one database are
+  selected, then the program(s) that will be used (for example ``blastp``).
+* Blast Zone output is always tabular, so there is no output-format selector.
 
 Tree building
 ~~~~~~~~~~~~~

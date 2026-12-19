@@ -596,6 +596,8 @@ plain/gz fixtures, 12/12 combinations).
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
 modeltest-ng/raxml-ng tree pipeline and PNG tree viewer. Database creation
 accepts FASTA or FastQ; FastQ is converted to the `.fasta` backup first.
+BLAST output is always tabular and the BLAST program is a read-only
+`Auto`/detected-mode label rather than a dropdown.
 
 ## Shared helpers
 
@@ -609,7 +611,8 @@ accepts FASTA or FastQ; FastQ is converted to the `.fasta` backup first.
   process-group termination), FASTA/FastQ detection and conversion helpers,
   the scientific/plain e-value entry
   behaviour (`apply_blast_defaults`, `attach_evalue_entry`, `evalue_text`),
-  FASTA type detection and the query/subject → BLAST program matrix.
+  record-wise FASTA type detection (wrapped protein lines are not mistaken for
+  DNA) and the query/subject → BLAST program matrix.
 - `fasta_id_utils.py` — FASTA/table detection, header/table parsing, ID
   simplification, rename maps.
 - `ncbi_utils.py` — E-utilities client, ID detection/resolution, record IDs

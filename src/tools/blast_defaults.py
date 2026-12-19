@@ -412,25 +412,41 @@ def _combine_types(types):
 
 
 def detect_fasta_type(path, sample_limit=200_000):
-    """Detect Protein/DNA/RNA/Mixed/Unknown from the first FASTA sequences."""
+    """Detect Protein/DNA/RNA/Mixed/Unknown from the first FASTA records.
+
+    Each record is classified as a whole.  Classifying individual wrapped
+    lines would misread short protein lines that happen to contain only
+    IUPAC nucleotide letters (e.g. a final ``KN`` line) as DNA.
+    """
     if not path or not os.path.isfile(path):
         return "Unknown"
     types = set()
     seen = 0
+    chunks = []
+
+    def classify():
+        nonlocal seen
+        sequence = "".join(chunks)
+        if sequence:
+            found = detect_seq_type(sequence)
+            if found != "Unknown":
+                types.add(found)
+            seen += len(sequence)
+        chunks.clear()
+
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as handle:
             for line in handle:
                 if line.startswith(">"):
+                    classify()
+                    if seen >= sample_limit:
+                        break
                     continue
                 sequence = line.strip()
-                if not sequence:
-                    continue
-                found = detect_seq_type(sequence)
-                if found != "Unknown":
-                    types.add(found)
-                seen += len(sequence)
-                if seen >= sample_limit:
-                    break
+                if sequence:
+                    chunks.append(sequence)
+        if seen < sample_limit:
+            classify()
     except OSError:
         return "Unknown"
     return _combine_types(types)
@@ -465,18 +481,29 @@ def detect_sequence_text_type(text, sample_limit=200_000):
             if seen >= sample_limit:
                 break
         return _combine_types(types)
+    chunks = []
+
+    def classify():
+        nonlocal seen
+        sequence = "".join(chunks)
+        if sequence:
+            found = detect_seq_type(sequence)
+            if found != "Unknown":
+                types.add(found)
+            seen += len(sequence)
+        chunks.clear()
+
     for line in lines:
         if line.startswith(">"):
+            classify()
+            if seen >= sample_limit:
+                break
             continue
         sequence = line.strip()
-        if not sequence:
-            continue
-        found = detect_seq_type(sequence)
-        if found != "Unknown":
-            types.add(found)
-        seen += len(sequence)
-        if seen >= sample_limit:
-            break
+        if sequence:
+            chunks.append(sequence)
+    if seen < sample_limit:
+        classify()
     return _combine_types(types)
 
 
