@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
   <requires lib="gtk" version="4.0"/>
-
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,7 +8,6 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
       <object class="GtkBox">
         <property name="orientation">vertical</property>
@@ -19,7 +17,9 @@
             <property name="label">GXF Quick Diagnosis</property>
             <property name="xalign">0</property>
             <property name="selectable">true</property>
-            <style><class name="title-2"/></style>
+            <style>
+              <class name="title-2"/>
+            </style>
           </object>
         </child>
         <child>
@@ -27,7 +27,9 @@
             <property name="label">Sequence Toolkit / GFF3/GTF Manipulate / GXF Quick Diagnosis</property>
             <property name="xalign">0</property>
             <property name="selectable">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
         <child>
@@ -36,115 +38,133 @@
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <property name="selectable">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
       </object>
     </child>
-
     <child>
-      <object class="GtkFrame">
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
+        <property name="spacing">12</property>
         <child>
           <object class="GtkBox">
             <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
+            <property name="spacing">12</property>
+            <property name="hexpand">true</property>
             <child>
-              <object class="GtkLabel">
-                <property name="label">Set Input GFF3/GTF File</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Input GFF3/GTF File</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="input_gxf_entry">
+                            <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click the browse button</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="input_gxf_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Select the input GFF3/GTF file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
             <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
+              <object class="GtkFrame">
                 <child>
-                  <object class="GtkEntry" id="input_gxf_entry">
-                    <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click the browse button</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="input_gxf_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Select the input GFF3/GTF file</property>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Output Diagnosis Table</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="output_table_entry">
+                            <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="output_table_btn">
+                            <property name="icon-name">document-save-symbolic</property>
+                            <property name="tooltip-text">Select the output file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;.diagnosis.xls; leaving it blank uses the same name next to the input file.</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="selectable">true</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>
             </child>
           </object>
         </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
         <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Output Diagnosis Table</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
+          <object class="GtkFrame">
+            <property name="vexpand">true</property>
+            <property name="width-request">320</property>
+            <property name="label">Parameters</property>
             <child>
               <object class="GtkBox">
-                <property name="orientation">horizontal</property>
+                <property name="orientation">vertical</property>
+                <property name="valign">start</property>
                 <property name="spacing">8</property>
+                <property name="margin-top">12</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
                 <child>
-                  <object class="GtkEntry" id="output_table_entry">
-                    <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button</property>
-                    <property name="hexpand">true</property>
+                  <object class="GtkCheckButton" id="check_utr_check">
+                    <property name="label">Check UTR</property>
+                    <property name="tooltip-text">Also report transcripts whose 5'UTR or 3'UTR fraction exceeds the TBtools thresholds (15%/30%, relaxed by 50%)</property>
                   </object>
                 </child>
-                <child>
-                  <object class="GtkButton" id="output_table_btn">
-                    <property name="icon-name">document-save-symbolic</property>
-                    <property name="tooltip-text">Select the output file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;.diagnosis.xls; leaving it blank uses the same name next to the input file.</property>
-                <property name="xalign">0</property>
-                <property name="wrap">true</property>
-                <property name="selectable">true</property>
-                <style><class name="dim-label"/></style>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">horizontal</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkCheckButton" id="check_utr_check">
-                <property name="label">Check UTR</property>
-                <property name="tooltip-text">Also report transcripts whose 5'UTR or 3'UTR fraction exceeds the TBtools thresholds (15%/30%, relaxed by 50%)</property>
               </object>
             </child>
           </object>
@@ -158,7 +178,9 @@
         <child>
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
-            <style><class name="suggested-action"/></style>
+            <style>
+              <class name="suggested-action"/>
+            </style>
           </object>
         </child>
         <child>
@@ -170,13 +192,11 @@
         </child>
       </object>
     </child>
-
     <child>
       <object class="GtkNotebook">
         <property name="scrollable">true</property>
         <property name="vexpand">true</property>
         <property name="height-request">150</property>
-
         <child>
           <object class="GtkNotebookPage">
             <property name="tab">
@@ -202,7 +222,6 @@
             </property>
           </object>
         </child>
-
         <child>
           <object class="GtkNotebookPage">
             <property name="tab">

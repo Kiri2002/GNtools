@@ -17,7 +17,9 @@
           <object class="GtkLabel" id="page_title">
             <property name="label">GXF Struct. Anno. Compare</property>
             <property name="xalign">0</property>
-            <style><class name="title-2"/></style>
+            <style>
+              <class name="title-2"/>
+            </style>
           </object>
         </child>
         <child>
@@ -25,307 +27,329 @@
             <property name="label">Compare two annotations of the same genome and classify gene structure changes. Figures are not generated.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
       </object>
     </child>
     <child>
-      <object class="GtkFrame">
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
+        <property name="spacing">12</property>
         <child>
           <object class="GtkBox">
             <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
+            <property name="spacing">12</property>
+            <property name="hexpand">true</property>
             <child>
-              <object class="GtkLabel">
-                <property name="label">Set Before GFF3 File</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Before GFF3 File</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="before_gxf_entry">
+                            <property name="placeholder-text">Path to the before GFF3 file</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="before_gxf_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Open file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Drag and drop the file here, or click the browse button</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="selectable">true</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
             <child>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set After GFF3 File</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="after_gxf_entry">
+                            <property name="placeholder-text">Path to the after GFF3 file</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="after_gxf_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Open file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Drag and drop the file here, or click the browse button</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="selectable">true</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Output Directory</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="output_dir_entry">
+                            <property name="placeholder-text">Path to the output directory</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="output_dir_btn">
+                            <property name="icon-name">folder-open-symbolic</property>
+                            <property name="tooltip-text">Select folder</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Drag and drop the file here, or click the browse button</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="selectable">true</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkFrame">
+            <property name="vexpand">true</property>
+            <property name="width-request">320</property>
+            <property name="label">Parameters</property>
+            <child>
               <object class="GtkBox">
-                <property name="orientation">horizontal</property>
+                <property name="orientation">vertical</property>
+                <property name="valign">start</property>
                 <property name="spacing">8</property>
+                <property name="margin-top">12</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
                 <child>
-                  <object class="GtkEntry" id="before_gxf_entry">
-                    <property name="placeholder-text">Path to the before GFF3 file</property>
-                    <property name="hexpand">true</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Run Name (optional)</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">26</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkEntry" id="run_name_entry">
+                        <property name="placeholder-text">Blank uses the before file name</property>
+                        <property name="hexpand">true</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkButton" id="before_gxf_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Drag and drop the file here, or click the browse button</property>
-                <property name="xalign">0</property>
-                <property name="wrap">true</property>
-                <property name="selectable">true</property>
-                <style><class name="dim-label"/></style>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set After GFF3 File</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="after_gxf_entry">
-                    <property name="placeholder-text">Path to the after GFF3 file</property>
-                    <property name="hexpand">true</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Reciprocal overlap</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">26</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkEntry" id="reciprocal_entry">
+                        <property name="text">0.5</property>
+                        <property name="hexpand">true</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkButton" id="after_gxf_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Drag and drop the file here, or click the browse button</property>
-                <property name="xalign">0</property>
-                <property name="wrap">true</property>
-                <property name="selectable">true</property>
-                <style><class name="dim-label"/></style>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Output Directory</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="output_dir_entry">
-                    <property name="placeholder-text">Path to the output directory</property>
-                    <property name="hexpand">true</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Boundary tolerance (bp)</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">26</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkEntry" id="boundary_entry">
+                        <property name="text">10</property>
+                        <property name="hexpand">true</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkButton" id="output_dir_btn">
-                    <property name="icon-name">folder-open-symbolic</property>
-                    <property name="tooltip-text">Select folder</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Drag and drop the file here, or click the browse button</property>
-                <property name="xalign">0</property>
-                <property name="wrap">true</property>
-                <property name="selectable">true</property>
-                <style><class name="dim-label"/></style>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Run Name (optional)</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">26</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">CDS change threshold</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">26</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkEntry" id="cds_change_entry">
+                        <property name="text">0.1</property>
+                        <property name="hexpand">true</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkEntry" id="run_name_entry">
-                    <property name="placeholder-text">Blank uses the before file name</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Reciprocal overlap</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">26</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="reciprocal_entry">
-                    <property name="text">0.5</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Boundary tolerance (bp)</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">26</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">UTR change threshold</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">26</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkEntry" id="utr_change_entry">
+                        <property name="text">0.1</property>
+                        <property name="hexpand">true</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkEntry" id="boundary_entry">
-                    <property name="text">10</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">CDS change threshold</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">26</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="cds_change_entry">
-                    <property name="text">0.1</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">UTR change threshold</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">26</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Gene scope</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">26</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkComboBoxText" id="gene_scope_combo">
+                        <property name="hexpand">true</property>
+                        <items>
+                          <item id="mrna">mrna</item>
+                          <item id="coding">coding</item>
+                          <item id="all">all</item>
+                        </items>
+                        <property name="active-id">mrna</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkEntry" id="utr_change_entry">
-                    <property name="text">0.1</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Gene scope</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">26</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkComboBoxText" id="gene_scope_combo">
-                    <property name="hexpand">true</property>
-                    <items>
-                      <item id="mrna">mrna</item>
-                      <item id="coding">coding</item>
-                      <item id="all">all</item>
-                    </items>
-                    <property name="active-id">mrna</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Overlap mode</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">26</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkComboBoxText" id="overlap_mode_combo">
-                    <property name="hexpand">true</property>
-                    <items>
-                      <item id="hybrid">hybrid</item>
-                      <item id="reciprocal">reciprocal</item>
-                      <item id="containment">containment</item>
-                    </items>
-                    <property name="active-id">hybrid</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Overlap mode</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">26</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkComboBoxText" id="overlap_mode_combo">
+                        <property name="hexpand">true</property>
+                        <items>
+                          <item id="hybrid">hybrid</item>
+                          <item id="reciprocal">reciprocal</item>
+                          <item id="containment">containment</item>
+                        </items>
+                        <property name="active-id">hybrid</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>
@@ -342,7 +366,9 @@
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
             <property name="hexpand">false</property>
-            <style><class name="suggested-action"/></style>
+            <style>
+              <class name="suggested-action"/>
+            </style>
           </object>
         </child>
         <child>

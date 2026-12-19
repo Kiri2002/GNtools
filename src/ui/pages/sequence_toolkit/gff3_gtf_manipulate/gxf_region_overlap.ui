@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
   <requires lib="gtk" version="4.0"/>
-
   <object class="GtkBox" id="page_root">
     <property name="orientation">vertical</property>
     <property name="spacing">12</property>
@@ -9,7 +8,6 @@
     <property name="margin-bottom">16</property>
     <property name="margin-start">16</property>
     <property name="margin-end">16</property>
-
     <child>
       <object class="GtkBox">
         <property name="orientation">vertical</property>
@@ -19,7 +17,9 @@
             <property name="label">GXF Region Overlap</property>
             <property name="xalign">0</property>
             <property name="selectable">true</property>
-            <style><class name="title-2"/></style>
+            <style>
+              <class name="title-2"/>
+            </style>
           </object>
         </child>
         <child>
@@ -27,7 +27,9 @@
             <property name="label">Sequence Toolkit / GFF3/GTF Manipulate / GXF Region Overlap</property>
             <property name="xalign">0</property>
             <property name="selectable">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
         <child>
@@ -36,232 +38,250 @@
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <property name="selectable">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
       </object>
     </child>
-
     <child>
-      <object class="GtkFrame">
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
+        <property name="spacing">12</property>
         <child>
           <object class="GtkBox">
             <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
+            <property name="spacing">12</property>
+            <property name="hexpand">true</property>
             <child>
-              <object class="GtkLabel">
-                <property name="label">Set Input GFF3/GTF File</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
+              <object class="GtkFrame">
                 <child>
-                  <object class="GtkEntry" id="input_gxf_entry">
-                    <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click the browse button</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="input_gxf_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Select the input GFF3/GTF file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Input Region File (chr&lt;TAB&gt;strand&lt;TAB&gt;start&lt;TAB&gt;end)</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkNotebook" id="region_notebook">
-                <property name="scrollable">true</property>
-                <property name="vexpand">true</property>
-                <child>
-                  <object class="GtkNotebookPage">
-                    <property name="tab">
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
                       <object class="GtkLabel">
-                        <property name="label">File Input</property>
+                        <property name="label">Set Input GFF3/GTF File</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
                       </object>
-                    </property>
-                    <property name="child">
+                    </child>
+                    <child>
                       <object class="GtkBox">
-                        <property name="orientation">vertical</property>
+                        <property name="orientation">horizontal</property>
                         <property name="spacing">8</property>
-                        <property name="margin-top">8</property>
-                        <property name="margin-bottom">8</property>
-                        <property name="margin-start">8</property>
-                        <property name="margin-end">8</property>
                         <child>
-                          <object class="GtkBox">
-                            <property name="orientation">horizontal</property>
-                            <property name="spacing">8</property>
-                            <child>
-                              <object class="GtkEntry" id="region_file_entry">
-                                <property name="placeholder-text">Drag and drop the region file here, or click the browse button</property>
-                                <property name="hexpand">true</property>
-                              </object>
-                            </child>
-                            <child>
-                              <object class="GtkButton" id="region_file_btn">
-                                <property name="icon-name">document-open-symbolic</property>
-                                <property name="tooltip-text">Select the region file</property>
-                              </object>
-                            </child>
+                          <object class="GtkEntry" id="input_gxf_entry">
+                            <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click the browse button</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="input_gxf_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Select the input GFF3/GTF file</property>
                           </object>
                         </child>
                       </object>
-                    </property>
+                    </child>
                   </object>
                 </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkFrame">
                 <child>
-                  <object class="GtkNotebookPage">
-                    <property name="tab">
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
                       <object class="GtkLabel">
-                        <property name="label">Paste Input</property>
+                        <property name="label">Set Input Region File (chr&lt;TAB&gt;strand&lt;TAB&gt;start&lt;TAB&gt;end)</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
                       </object>
-                    </property>
-                    <property name="child">
-                      <object class="GtkScrolledWindow">
-                        <property name="min-content-height">120</property>
-                        <property name="hscrollbar-policy">automatic</property>
-                        <property name="vscrollbar-policy">automatic</property>
+                    </child>
+                    <child>
+                      <object class="GtkNotebook" id="region_notebook">
+                        <property name="scrollable">true</property>
+                        <property name="vexpand">true</property>
                         <child>
-                          <object class="GtkTextView" id="region_textview">
-                            <property name="monospace">true</property>
-                            <property name="top-margin">6</property>
-                            <property name="bottom-margin">6</property>
-                            <property name="left-margin">6</property>
-                            <property name="right-margin">6</property>
+                          <object class="GtkNotebookPage">
+                            <property name="tab">
+                              <object class="GtkLabel">
+                                <property name="label">File Input</property>
+                              </object>
+                            </property>
+                            <property name="child">
+                              <object class="GtkBox">
+                                <property name="orientation">vertical</property>
+                                <property name="spacing">8</property>
+                                <property name="margin-top">8</property>
+                                <property name="margin-bottom">8</property>
+                                <property name="margin-start">8</property>
+                                <property name="margin-end">8</property>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">horizontal</property>
+                                    <property name="spacing">8</property>
+                                    <child>
+                                      <object class="GtkEntry" id="region_file_entry">
+                                        <property name="placeholder-text">Drag and drop the region file here, or click the browse button</property>
+                                        <property name="hexpand">true</property>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkButton" id="region_file_btn">
+                                        <property name="icon-name">document-open-symbolic</property>
+                                        <property name="tooltip-text">Select the region file</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkNotebookPage">
+                            <property name="tab">
+                              <object class="GtkLabel">
+                                <property name="label">Paste Input</property>
+                              </object>
+                            </property>
+                            <property name="child">
+                              <object class="GtkScrolledWindow">
+                                <property name="min-content-height">120</property>
+                                <property name="hscrollbar-policy">automatic</property>
+                                <property name="vscrollbar-policy">automatic</property>
+                                <child>
+                                  <object class="GtkTextView" id="region_textview">
+                                    <property name="monospace">true</property>
+                                    <property name="top-margin">6</property>
+                                    <property name="bottom-margin">6</property>
+                                    <property name="left-margin">6</property>
+                                    <property name="right-margin">6</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </property>
                           </object>
                         </child>
                       </object>
-                    </property>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Pasted region text wins when it is not empty; otherwise the selected file is used.</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="selectable">true</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>
             </child>
             <child>
-              <object class="GtkLabel">
-                <property name="label">Pasted region text wins when it is not empty; otherwise the selected file is used.</property>
-                <property name="xalign">0</property>
-                <property name="wrap">true</property>
-                <property name="selectable">true</property>
-                <style><class name="dim-label"/></style>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Output GXF File</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="output_gxf_entry">
+                            <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="output_gxf_btn">
+                            <property name="icon-name">document-save-symbolic</property>
+                            <property name="tooltip-text">Select the output file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;.overlapping.gxf; leaving it blank uses the same name next to the input file. Output keeps the input format, in TBtools hierarchy order, with "# region line" comment markers.</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <property name="selectable">true</property>
+                        <style>
+                          <class name="dim-label"/>
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
           </object>
         </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
         <child>
-          <object class="GtkBox">
-            <property name="orientation">horizontal</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Extend Length (bp):</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkEntry" id="extend_entry">
-                <property name="text">2000</property>
-                <property name="width-request">90</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkCheckButton" id="ignore_strand_check">
-                <property name="label">Ignore Strand</property>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Output GXF File</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
+          <object class="GtkFrame">
+            <property name="vexpand">true</property>
+            <property name="width-request">320</property>
+            <property name="label">Parameters</property>
             <child>
               <object class="GtkBox">
-                <property name="orientation">horizontal</property>
+                <property name="orientation">vertical</property>
+                <property name="valign">start</property>
                 <property name="spacing">8</property>
+                <property name="margin-top">12</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
                 <child>
-                  <object class="GtkEntry" id="output_gxf_entry">
-                    <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button</property>
-                    <property name="hexpand">true</property>
+                  <object class="GtkLabel">
+                    <property name="label">Extend Length (bp):</property>
+                    <property name="selectable">true</property>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkButton" id="output_gxf_btn">
-                    <property name="icon-name">document-save-symbolic</property>
-                    <property name="tooltip-text">Select the output file</property>
+                  <object class="GtkEntry" id="extend_entry">
+                    <property name="text">2000</property>
+                    <property name="width-request">90</property>
                   </object>
                 </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Dropping a directory uses &lt;dir&gt;/&lt;input_stem&gt;.overlapping.gxf; leaving it blank uses the same name next to the input file. Output keeps the input format, in TBtools hierarchy order, with &quot;# region line&quot; comment markers.</property>
-                <property name="xalign">0</property>
-                <property name="wrap">true</property>
-                <property name="selectable">true</property>
-                <style><class name="dim-label"/></style>
+                <child>
+                  <object class="GtkCheckButton" id="ignore_strand_check">
+                    <property name="label">Ignore Strand</property>
+                  </object>
+                </child>
               </object>
             </child>
           </object>
         </child>
       </object>
     </child>
-
     <child>
       <object class="GtkBox">
         <property name="orientation">horizontal</property>
@@ -269,7 +289,9 @@
         <child>
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
-            <style><class name="suggested-action"/></style>
+            <style>
+              <class name="suggested-action"/>
+            </style>
           </object>
         </child>
         <child>
@@ -281,7 +303,6 @@
         </child>
       </object>
     </child>
-
     <child>
       <object class="GtkNotebook">
         <property name="scrollable">true</property>
