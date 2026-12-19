@@ -423,6 +423,12 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "PPI Predict":
+                from gntools.tools.ppi_predict import PpiPredictController
+
+                page.controller = PpiPredictController(
+                    builder, page, self.app_window
+                )
             elif title == "Pseudo Synteny Gene Block":
                 from gntools.tools.pseudo_synteny_block import (
                     PseudoSyntenyController,

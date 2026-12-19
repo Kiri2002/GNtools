@@ -937,14 +937,32 @@ Pseudo Synteny Gene Block
    Analysis" and "Fancy Volcano Plot" tools. They produce the same kind of
    figure, not byte-identical images of the original Java drawings.
 
+PPI Predict
+-----------
+
+**Graphics → Comparative Genomics → PPI Predict**
+
+* Takes a query-species protein FASTA, a subject-species protein FASTA and a
+  subject interaction table (whitespace separated, score in the last column).
+  Rows below **Min Score** or with IDs missing from the subject FASTA are
+  dropped; the survivors are written as ``<subject>.filteredDb``.
+* Reciprocal BLAST (or DIAMOND) runs with five retained hits, E-value 1e-5,
+  min identity 0 and 0.33 weighted coverage. Each query protein is ranked once
+  as Excellent/Good/Average/Fair/Poor from the forward/reverse hit flags, then
+  every subject interaction is transferred as the cartesian product of the
+  mapped query proteins. Outputs in the working directory:
+  ``<query>.vs.<subject>.mapping.confidence`` (query, subject hit, quality) and
+  ``<query>.vs.<subject>.PPI.prediction.tab`` (``query:quality`` pairs with the
+  remaining relationship columns). This is a static port of TBtools'
+  ``PPIpredict``.
+
 Remaining placeholder pages
+---------------------------Remaining placeholder pages
 ---------------------------
 
-Five Graphics leaves are intentionally left as placeholders because they need
+Four Graphics leaves are intentionally left as placeholders because they need
 components that cannot be shipped or verified in this Python/GTK port:
 
-* **PPI Predict** (Comparative Genomics) wraps TBtools' bundled PPI
-  model/service; no equivalent model or endpoint is bundled with GNtools.
 * **Quick Run MCScanX Wrapper**, **Quick MCScanX (Pure Java)**,
   **One Step MCScanX** and **OneStep MCScanX (Pure Java)** (Comparative
   Genomics) require an external MCScanX installation or TBtools' large bundled

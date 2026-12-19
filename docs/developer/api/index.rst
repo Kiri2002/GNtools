@@ -150,6 +150,7 @@ Tool modules
    gntools.tools.paf_viz
    gntools.tools.plantcare_classes
    gntools.tools.plantcare_classify
+   gntools.tools.ppi_predict
    gntools.tools.pretty_table
    gntools.tools.primer_check
    gntools.tools.protein_parameter_calc

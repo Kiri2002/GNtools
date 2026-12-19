@@ -153,6 +153,7 @@ explains, and pauses.
   Map Genes on Genome from Sequence Files → `map_genes_on_genome.py`
   Find Gene Block Evolutionary Path by Gene Pairs → `synteny_path.py`
   Pseudo Synteny Gene Block → `pseudo_synteny_block.py`
+  PPI Predict → `ppi_predict.py`
   PAF Ref. Cov Calc → `paf_ref_cov.py`
   GFA Viz → `gfa_viz.py`
   Genome Gene Dotplot → `gene_dotplot.py`
@@ -534,6 +535,8 @@ plain/gz fixtures, 12/12 combinations).
   across ordered genomes with rank grouping, minimum block size and links.
 - Pseudo Synteny Gene Block: BLAST flanking query genes against a subject
   genome, assign best hits to subject genes and draw the mined block.
+- PPI Predict: transfer a subject interaction network to a query proteome via
+  reciprocal BLAST, confidence tiers, score filtering and cartesian products.
 - PAF Ref. Cov Calc: reference base coverage from `cg:Z:` CIGAR tags with
   interval merging; byte-identical to `PafRefBaseCoverCalc`.
 - GFA Viz: GFA segments (LN tag or sequence length) and links as a BFS-ordered
@@ -585,8 +588,8 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 ## Known limitations / remaining work
 
-- Placeholder pages: Graphics has 40 implemented leaves and 5 placeholders
-  (PPI Predict and the four MCScanX wrappers); Others has 46 implemented leaves
+- Placeholder pages: Graphics has 41 implemented leaves and 4 placeholders
+  (the four MCScanX wrappers); Others has 46 implemented leaves
   and 27 placeholders, all documented as deliberate skips in
   `docs/user/tools/graphics.rst` / `docs/user/tools/others.rst`:
   Phylogenetics wrappers that need external MUSCLE/trimAL/IQ-TREE/Gblocks
