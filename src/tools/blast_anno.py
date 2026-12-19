@@ -1125,7 +1125,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
-from gntools.tools.blast_defaults import max_threads  # noqa: E402
+from gntools.tools.blast_defaults import (  # noqa: E402
+    head_lines, max_threads,
+)
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -1212,13 +1214,6 @@ class QuickProteinAnnoController(_AnnoControllerBase):
             self._append_log(
                 f"[QuickProteinAnno] Finished: {stats['rows']} row(s)."
             )
-            preview = ""
-            try:
-                with open(stats["out_table"], "r", encoding="utf-8",
-                          errors="replace") as reader:
-                    preview = reader.read(100000)
-            except OSError:
-                pass
             self._set_result(
                 "# Quick Protein Anno\n"
                 f"Database: {db_file}\n"
@@ -1226,7 +1221,8 @@ class QuickProteinAnnoController(_AnnoControllerBase):
                 f"Output table: {stats['out_table']}\n"
                 f"Rows: {stats['rows']}\n"
                 f"Hits: {hits}\n"
-                "\n" + preview
+                "\nResult preview (first 500 lines):\n"
+                + head_lines(stats["out_table"])
             )
 
         self.run_in_background(
@@ -1326,6 +1322,8 @@ class QuickGeneFamilyIdentificationController(_AnnoControllerBase):
                 f"  {stats['id_set_file']}\n"
                 f"  {stats['seq_file']}\n"
                 f"  {stats['q2s_table']}\n"
+                "\nResult preview (first 500 lines):\n"
+                + head_lines(stats["q2s_table"]) + "\n"
             )
 
         self.run_in_background(

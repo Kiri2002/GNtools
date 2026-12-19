@@ -224,7 +224,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
-    apply_blast_defaults, evalue_text, max_threads,
+    apply_blast_defaults, evalue_text, head_lines, max_threads,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -325,6 +325,9 @@ class GenomeWalkingController(GxfPageController):
             lines.extend(
                 sequence[i:i + 60] for i in range(0, len(sequence), 60)
             )
+            lines.append("")
+            lines.append("Result preview (first 500 lines):")
+            lines.append(head_lines(stats["out_fasta"]))
             self._set_result("\n".join(lines) + "\n")
 
         self.run_in_background(

@@ -37,6 +37,31 @@ def max_threads():
     return max(1, min(16, available))
 
 
+DEFAULT_RESULT_PREVIEW_LINES = 500
+
+
+def head_lines(path, limit=DEFAULT_RESULT_PREVIEW_LINES):
+    """Return the first ``limit`` lines of a result file for the Result tab."""
+    try:
+        shown = []
+        truncated = False
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            for index, line in enumerate(handle):
+                if index >= limit:
+                    truncated = True
+                    break
+                shown.append(line.rstrip("\n"))
+    except OSError as error:
+        return f"(could not read result file: {error})"
+    if not shown:
+        return "(output file is empty)"
+    text = "\n".join(shown)
+    if truncated:
+        text += (f"\n… (first {limit} lines shown; open {path} "
+                 "for the full result)")
+    return text
+
+
 BLAST_OUTPUT_FORMATS = ("Tabular", "XML", "JSON")
 DEFAULT_OUTFMT = "Tabular"
 _BLAST_OUTFMT_CODES = {"tabular": "6", "xml": "5", "json": "15",

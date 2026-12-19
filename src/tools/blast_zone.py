@@ -11,7 +11,7 @@ from gi.repository import Gtk, GLib, Gdk, Gio, GObject
 from pathlib import Path
 
 from gntools.tools.blast_defaults import (
-    apply_blast_defaults, evalue_text, max_threads,
+    apply_blast_defaults, evalue_text, head_lines, max_threads,
 )
 from gntools.tools.widgets import bind_file_chooser
 from gntools.config import config
@@ -639,8 +639,9 @@ class BlastZoneController:
             
             if success:
                 try:
-                    with open(output_file, "r", encoding="utf-8") as f:
-                        self.result_textview.get_buffer().set_text(f.read(10000))
+                    self.result_textview.get_buffer().set_text(
+                        head_lines(output_file)
+                    )
                 except Exception: pass
 
         threading.Thread(target=lambda: GLib.idle_add(on_done, *run_task()), daemon=True).start()

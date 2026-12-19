@@ -33,6 +33,9 @@ viewer.
 BLAST defaults and e-values
 ----------------------------
 
+* After a successful BLAST run the **Result** tab shows the first **500 lines**
+  of the result file (like ``head -n 500``), followed by a note when the file is
+  longer. The full file stays at the path shown above the preview.
 * BLAST pages choose their thread count automatically; there is no threads/CPU
   field to configure. They use all CPUs available to the process, capped at
   **16**, because BLAST+ scaling saturates around 8–16 threads and extra

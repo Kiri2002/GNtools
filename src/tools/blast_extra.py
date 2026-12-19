@@ -797,7 +797,7 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt, evalue_text,
-    max_threads,
+    head_lines, max_threads,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -961,6 +961,8 @@ class SeveralSequencesToFastqController(GxfPageController):
                 f"Hits: {result['hits']}\n"
                 f"BLAST exit code: {result['exit_code']}\n"
                 f"Short-BLAST mode: {blast_short}\n"
+                "\nResult preview (first 500 lines):\n"
+                + head_lines(result["out_path"]) + "\n"
             )
 
         self.run_in_background(work, done)
@@ -1061,6 +1063,8 @@ class RegionsBetweenTwoGenomesController(GxfPageController):
                 f"Output table: {stats['out_path']}\n"
                 f"Regions: {stats['regions']}\n"
                 f"Rows: {stats['rows']}\n"
+                "\nResult preview (first 500 lines):\n"
+                + head_lines(stats["out_path"]) + "\n"
             )
 
         self.run_in_background(

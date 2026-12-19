@@ -27,7 +27,7 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
-    apply_blast_defaults, evalue_text,
+    apply_blast_defaults, evalue_text, head_lines,
 )
 from gntools.tools.fasta_stats import detect_seq_type  # noqa: E402
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
@@ -806,13 +806,8 @@ class RemoteBlastController(GxfPageController):
             lines.append(f"Error: {task.error}")
         lines.append("")
         if task.status == "finished":
-            try:
-                with open(task.output, "r", encoding="utf-8",
-                          errors="replace") as reader:
-                    preview = reader.read(100000)
-            except OSError as error:
-                preview = f"(could not read output: {error})"
-            lines.append(preview)
+            lines.append("Result preview (first 500 lines):")
+            lines.append(head_lines(task.output))
         else:
             lines.append("Task log:")
             lines.extend(task.log[-80:])

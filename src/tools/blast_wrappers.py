@@ -40,7 +40,8 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
     DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt,
-    blast_program_for_types, detect_fasta_type, evalue_text, max_threads,
+    blast_program_for_types, detect_fasta_type, evalue_text, head_lines,
+    max_threads,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -1600,6 +1601,9 @@ class _BlastTwoSetsBase(GxfPageController):
                 lines.append("")
                 lines.append("Commands:")
                 lines.extend(f"  {cmd}" for cmd in stats["commands"])
+            lines.append("")
+            lines.append("Result preview (first 500 lines):")
+            lines.append(head_lines(stats["out_path"]))
             self._set_result("\n".join(lines) + "\n")
 
         self.run_in_background(
@@ -1738,6 +1742,9 @@ class ReciprocalBlastController(GxfPageController):
                 "mapping_table",
             ):
                 lines.append(f"  {stats[key]}")
+            lines.append("")
+            lines.append("Result preview (first 500 lines of the mapping table):")
+            lines.append(head_lines(stats["mapping_table"]))
             self._set_result("\n".join(lines) + "\n")
 
         self.run_in_background(
@@ -1880,6 +1887,8 @@ class BlastTwoSequenceSetsController(GxfPageController):
                 f"Query sequences: {stats['queries']}\n"
                 f"Hits: {stats['hits']}\n"
                 f"BLAST exit code: {stats['blast_exit_code']}\n"
+                "\nResult preview (first 500 lines):\n"
+                + head_lines(stats["out_path"]) + "\n"
             )
 
         self.run_in_background(work, done)
@@ -2038,6 +2047,8 @@ class BestIDConverterController(GxfPageController):
                 f"Reciprocal hits: {stats['hit_count']}\n"
                 "\nOutput files:\n"
                 f"  {stats['id_converted_path']}\n"
+                "\nResult preview (first 500 lines):\n"
+                + head_lines(stats["id_converted_path"]) + "\n"
                 f"  {stats['mapping_table']}\n"
             )
 

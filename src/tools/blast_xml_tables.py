@@ -1082,6 +1082,7 @@ gi.require_version("Gtk", "4.0")  # noqa: E402
 gi.require_version("Gdk", "4.0")  # noqa: E402
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import head_lines  # noqa: E402
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -1162,23 +1163,14 @@ class BlastXmlToTableController(GxfPageController):
             )
             self._append_log(f"[BlastXmlTable] Output: {stats['out_path']}")
             preview = ""
-            try:
-                with open(stats["out_path"], "r", encoding="utf-8",
-                          errors="replace") as reader:
-                    preview = reader.read(200000)
-            except OSError:
-                pass
-            note = ""
-            if len(preview) >= 200000:
-                note = ("\n[Preview truncated at 200000 characters; "
-                        "open the output file for the full table.]\n")
+            preview = head_lines(stats["out_path"])
             self._set_result(
                 "# BLASTXML to Table\n"
                 f"Input: {in_path}\n"
                 f"Mode: {stats['mode']}\n"
                 f"Output: {stats['out_path']}\n"
                 f"Rows: {stats['rows']}\n"
-                "\n" + preview + note
+                "\n" + preview
             )
 
         self.run_in_background(

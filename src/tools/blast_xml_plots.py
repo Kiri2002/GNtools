@@ -283,6 +283,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import head_lines  # noqa: E402
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -357,12 +358,7 @@ class _BlastVizBase(GxfPageController):
             self._append_log(f"[{self.tool_label}] Output: {stats['out_path']}")
             preview = ""
             if self.is_text:
-                try:
-                    with open(stats["out_path"], "r", encoding="utf-8",
-                              errors="replace") as reader:
-                        preview = reader.read(100000)
-                except OSError:
-                    pass
+                preview = head_lines(stats["out_path"])
             else:
                 preview = "Figure saved to:\n  " + stats["out_path"] + "\n"
             self._set_result(
