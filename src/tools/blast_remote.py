@@ -89,6 +89,14 @@ def _check(rid):
     return match.group(1) if match else ""
 
 
+RID_STATUS_URL = "https://blast.ncbi.nlm.nih.gov/Blast.cgi?CMD=Get&RID={rid}"
+
+
+def _rid_status_url(rid):
+    """Browser URL for checking the status of a submitted BLAST job."""
+    return RID_STATUS_URL.format(rid=urllib.parse.quote(str(rid)))
+
+
 def _fetch(rid, out_fmt, hits, descriptions, alignments):
     url = (
         f"{BASE_URL}?CMD=Get&RID={rid}&FORMAT_OBJECT=Alignment"
@@ -144,7 +152,9 @@ def remote_blast(records, out_path, program="blastn", database="nt",
                 log(f"[RemoteBlast] {message}")
                 failed += 1
                 continue
-            log(f"[RemoteBlast] RID {rid}; waiting for results...")
+            log(f"[RemoteBlast] RID {rid}")
+            log(f"[RemoteBlast] Check status: {_rid_status_url(rid)}")
+            log("[RemoteBlast] Waiting for results...")
             wait_count = 0
             while True:
                 try:

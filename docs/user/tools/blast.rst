@@ -97,3 +97,6 @@ Notes
 * **e-Genome Walking** chooses the best extension deterministically (longest
   valid extension, then best bitscore, then read ID). TBtools asks you to pick
   interactively; the automatic choice is what makes the page usable headless.
+* **Remote BLAST** logs every submitted RID followed by a status link such as
+  ``https://blast.ncbi.nlm.nih.gov/Blast.cgi?CMD=Get&RID=JC9HY5B9014``, so a
+  running search can be checked in a browser while the tool waits.
