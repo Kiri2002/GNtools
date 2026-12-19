@@ -99,6 +99,14 @@ Notes
   interactively; the automatic choice is what makes the page usable headless.
 * **Remote BLAST** logs every submitted RID followed by a status link such as
   ``https://blast.ncbi.nlm.nih.gov/Blast.cgi?CMD=Get&RID=JC9HY5B9014``, so a
-  running search can be checked in a browser while the tool waits. **Stop** cancels the run after the
-  current HTTP request finishes; results already written are kept and the Log
-  records that the run was stopped.
+  running search can be checked in a browser while the tool waits.
+  **Run** adds the current form as a task in the **Tasks** panel instead of
+  blocking the page: one task runs at a time and the remaining tasks queue.
+  Each row shows a status icon and label (Queued, Running, Finished, Failed);
+  right-click offers Cancel queued task, Remove task, Show log and Show result,
+  and the buttons below the list remove all finished or all queued tasks.
+  Clicking a finished task shows its output ``file://`` URL and a preview;
+  clicking a queued/running task shows its live log.
+* Remote BLAST refuses an output path already reserved by another task, touches
+  accepted output files so the name is registered, and generates a unique
+  timestamped name when the output field is left blank.

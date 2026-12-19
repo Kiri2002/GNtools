@@ -284,6 +284,69 @@
             </child>
           </object>
         </child>
+        <child>
+          <object class="GtkFrame">
+            <property name="width-request">340</property>
+            <property name="vexpand">true</property>
+            <property name="label">Tasks</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">vertical</property>
+                <property name="spacing">6</property>
+                <property name="margin-top">12</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
+                <child>
+                  <object class="GtkLabel" id="task_count_label">
+                    <property name="label">No submitted tasks</property>
+                    <property name="xalign">0</property>
+                    <style><class name="dim-label"/></style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkScrolledWindow">
+                    <property name="vexpand">true</property>
+                    <property name="min-content-height">240</property>
+                    <property name="hscrollbar-policy">never</property>
+                    <child>
+                      <object class="GtkListBox" id="task_list">
+                        <property name="selection-mode">single</property>
+                        <property name="activate-on-single-click">true</property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">6</property>
+                    <child>
+                      <object class="GtkButton" id="remove_finished_btn">
+                        <property name="label">Remove Finished</property>
+                        <property name="sensitive">false</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="remove_queued_btn">
+                        <property name="label">Remove Queued</property>
+                        <property name="sensitive">false</property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Right-click a task to cancel a queued job or remove a finished one. Click a task to see its result or live log.</property>
+                    <property name="xalign">0</property>
+                    <property name="wrap">true</property>
+                    <style><class name="dim-label"/></style>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
       </object>
     </child>
     <child>
@@ -294,13 +357,6 @@
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
             <style><class name="suggested-action"/></style>
-          </object>
-        </child>
-        <child>
-          <object class="GtkButton" id="stop_button">
-            <property name="label">Stop</property>
-            <property name="sensitive">false</property>
-            <style><class name="destructive-action"/></style>
           </object>
         </child>
         <child>

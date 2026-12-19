@@ -280,7 +280,9 @@ explains, and pauses.
   table; streaming expat parser; 54/54 converter runs byte-identical.
 - Remote BLAST (via Web): NCBI URL API (`CMD=Put`, poll `SearchInfo`, fetch
   Alignment in HTML/Text/XML/XML2/JSON2/Tabular), retries, `<out>.log`; live
-  verified.
+  verified. Submissions become queued task-list entries with per-task status,
+  context menus (cancel queued/remove finished), bulk removal, unique output
+  reservation and click-to-view result/log.
 - e-Genome Walking / e-RACE: reads DB via `blast_extra`, hook BLAST each step,
   deterministic best-extension choice (TBtools is interactive), 3' extension,
   step log; synthetic reads verified.
