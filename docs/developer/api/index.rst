@@ -47,6 +47,7 @@ Tool modules
    gntools.tools.blast_xml_plots
    gntools.tools.blast_xml_tables
    gntools.tools.blast_zone
+   gntools.tools.blat_alignment
    gntools.tools.blosum62_data
    gntools.tools.browse_matrix
    gntools.tools.bulk_ncbi_sequence_download_advanced

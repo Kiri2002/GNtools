@@ -140,6 +140,11 @@ BLAST wrappers
      - BLAST XML
      - Converts XML to the 14-column Blast+ tabular (outfmt 6) table. The
        output format is fixed; no mode or hit-limit parameters are shown.
+   * - **BLAT Sequence Alignment**
+     - Query FASTA, reference FASTA or 2bit
+     - Runs UCSC ``blat`` with automatic or manual DNA/RNA/protein type
+       selection and writes PSL, PSLX, AXT, MAF, SIM4, WU-BLAST or BLAST-style
+       output.
 
 Notes
 -----
@@ -151,6 +156,10 @@ Notes
 * **e-Genome Walking** chooses the best extension deterministically (longest
   valid extension, then best bitscore, then read ID). TBtools asks you to pick
   interactively; the automatic choice is what makes the page usable headless.
+* **BLAT Sequence Alignment** requires the UCSC ``blat`` executable on
+  ``PATH``. The page supports file and pasted FASTA input, a FASTA or ``.2bit``
+  reference, automatic type detection, and advanced ``tileSize``/``stepSize``/
+  ``minMatch``/``maxGap``/``maxIntron``/``noHead`` options.
 * **Remote BLAST** logs every submitted RID followed by a status link such as
   ``https://blast.ncbi.nlm.nih.gov/Blast.cgi?CMD=Get&RID=JC9HY5B9014``, so a
   running search can be checked in a browser while the tool waits.
