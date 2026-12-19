@@ -27,8 +27,6 @@ Requirements
          BLAST (optional), Gene Family Gene Structure Error Detect
      * - ``seqkit``, ``mafft``, ``modeltest-ng``, ``raxml-ng``
        - The phylogenetic tree pipeline in Blast Zone
-     * - ``blat``
-       - BLAT Sequence Alignment
      * - ``xdg-open``
        - Opening the rendered tree image from Blast Zone
 

@@ -188,8 +188,7 @@ explains, and pauses.
 - Gene Family Gene Structure Error Detect → `gene_family_structure.py`
 - BLAST Query vs Subject / Reciprocal BLAST / The Best ID Converter →
   `blast_wrappers.py`; Regions Between Two Genomes → `blast_extra.py`;
-  BLASTXML to Table → `blast_xml_tables.py`; BLAT Sequence Alignment →
-  `blat_alignment.py`; Imitate NCBI-Web Plot / Alignment View / Dot-plot /
+  BLASTXML to Table → `blast_xml_tables.py`; Imitate NCBI-Web Plot / Alignment View / Dot-plot /
   Pileup Graph → `blast_xml_plots.py`; Remote BLAST (via Web) →
   `blast_remote.py`; e-Genome Walking or e-Race → `genome_walking.py`; Quick Protein Anno / Quick Gene
   Family Identification → `blast_anno.py`
@@ -290,12 +289,6 @@ explains, and pauses.
   (outfmt 6) table; the mode/summary parameters were removed from the UI.
   Backend also retains the 22-col self-defined and summary writers; streaming
   expat parser; 54/54 converter runs byte-identical.
-- BLAT Sequence Alignment: UCSC `blat` runner with file/paste FASTA inputs,
-  FASTA/2bit reference, automatic DNA/RNA/protein mode detection or manual
-  type selection, PSL/PSLX/AXT/MAF/SIM4/WU-BLAST/BLAST output formats,
-  advanced tile/step/minMatch/maxGap/maxIntron/noHead options, Stop and a
-  500-line Result preview. Requires `blat` on PATH; verified with a stub
-  executable.
 - Remote BLAST (via Web): NCBI URL API (`CMD=Put`, poll `SearchInfo`, fetch
   Alignment in Tabular/XML/JSON), retries, `<out>.log`; live
   verified. Submissions become queued task-list entries with per-task status,
@@ -600,11 +593,6 @@ plain/gz fixtures, 12/12 combinations).
   concise-table domain blocks, optional short-name filter and keep-all mode.
 - Visualize Pfam Result (from InterPro Web): InterProScan TSV hits as protein
   tracks with signature-coloured domain blocks and optional filtering.
-
-**BLAT Sequence Alignment** — UCSC `blat` runner (requires the external
-`blat` executable); file/paste FASTA, FASTA/2bit reference, automatic or manual
-type mode, PSL/PSLX/AXT/MAF/SIM4/WU-BLAST/BLAST output, advanced options, Stop
-and 500-line Result preview.
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/

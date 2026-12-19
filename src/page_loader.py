@@ -125,14 +125,6 @@ class PageLoader:
 
                 # 将主窗口传递给 BlastZoneController
                 page.controller = BlastZoneController(builder, page, self.app_window)
-            elif title == "BLAT Sequence Alignment":
-                from gntools.tools.blat_alignment import (
-                    BlatAlignmentController,
-                )
-
-                page.controller = BlatAlignmentController(
-                    builder, page, self.app_window
-                )
             elif title == "Fasta Subseq (Basic)":
                 from gntools.tools.fasta_subseq import FastaSubseqController
 

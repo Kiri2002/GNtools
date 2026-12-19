@@ -47,7 +47,6 @@ src/ui/pages/blast/blast_gui_wrapper/regions_between_two_genomes.ui
 src/ui/pages/blast/blast_gui_wrapper/remote_blast_via_web.ui
 src/ui/pages/blast/blast_gui_wrapper/blast_query_vs_subject.ui
 src/ui/pages/blast/blast_gui_wrapper/the_best_id_converter.ui
-src/ui/pages/blast/blat_sequence_alignment.ui
 src/ui/pages/blast/blastxml_visualization/alignment_view.ui
 src/ui/pages/blast/blastxml_visualization/dot_plot.ui
 src/ui/pages/blast/blastxml_visualization/imitate_ncbi_web_plot.ui

@@ -71,7 +71,6 @@ menu_structure = {
             "Pileup Graph",
         ],
         "BLASTXML to Table": [],
-        "BLAT Sequence Alignment": [],
     },
     "GO & KEGG": {
         "Gene Ontology": [
