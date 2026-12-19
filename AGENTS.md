@@ -268,7 +268,9 @@ explains, and pauses.
 **BLAST**
 - Two Sequence Files / Several Sequences to a Big File / Two Sequence Sets:
   shared `CompareTwoSeqSet` port (temp DB, auto program, cap options, statuses),
-  byte-identical across DNA/protein, outfmt 5/6/7/0.
+  byte-identical across DNA/protein, outfmt 5/6/7/0. The first two pages detect
+  query/subject types, lock the compatible program (blastp/blastn/tblastn/
+  blastx, no tblastx), and use the shared 1e-5 / 500 / 250 BLAST defaults.
 - Reciprocal BLAST / Best ID Converter: forward+reverse BLAST or DIAMOND,
   XML→self-defined table, hardcoded 1e-5 reader filter, retention and quality
   tiers; byte-identical including side outputs.
@@ -590,6 +592,11 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 
 - `widgets.py` — `bind_file_chooser(button, entry, window, mode, title)`, modes
   `open`/`save`/`folder`.
+- `blast_defaults.py` — shared BLAST defaults (`DEFAULT_EVALUE = 1e-5`,
+  `DEFAULT_MAX_TARGET_SEQS = 500`, `DEFAULT_MAX_ALIGNMENTS = 250`), the
+  scientific/plain e-value entry behaviour (`apply_blast_defaults`,
+  `attach_evalue_entry`, `evalue_text`), FASTA type detection and the
+  query/subject → BLAST program matrix.
 - `fasta_id_utils.py` — FASTA/table detection, header/table parsing, ID
   simplification, rename maps.
 - `ncbi_utils.py` — E-utilities client, ID detection/resolution, record IDs

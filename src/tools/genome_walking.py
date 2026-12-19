@@ -223,6 +223,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import (  # noqa: E402
+    apply_blast_defaults, evalue_text,
+)
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -241,6 +244,7 @@ class GenomeWalkingController(GxfPageController):
         self.max_start_spin = self.builder.get_object("max_start_spin")
         self.threads_spin = self.builder.get_object("threads_spin")
         self.evalue_entry = self.builder.get_object("evalue_entry")
+        apply_blast_defaults(self.evalue_entry)
         self.identity_entry = self.builder.get_object("identity_entry")
         self.coverage_entry = self.builder.get_object("coverage_entry")
 
@@ -331,7 +335,7 @@ class GenomeWalkingController(GxfPageController):
                 min_extension=int(self.min_ext_spin.get_value()),
                 max_query_start=int(self.max_start_spin.get_value()),
                 threads=int(self.threads_spin.get_value()),
-                evalue=self.evalue_entry.get_text().strip() or "1000",
+                evalue=evalue_text(self.evalue_entry),
                 min_identity=float(
                     self.identity_entry.get_text().strip() or "90"
                 ),

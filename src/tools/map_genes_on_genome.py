@@ -173,6 +173,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import (  # noqa: E402
+    apply_blast_defaults, evalue_float,
+)
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -188,6 +191,7 @@ class MapGenesOnGenomeController(GxfPageController):
         self.output_entry = self.builder.get_object("output_entry")
         self.output_btn = self.builder.get_object("output_btn")
         self.evalue_entry = self.builder.get_object("evalue_entry")
+        apply_blast_defaults(self.evalue_entry)
         self.labels_check = self.builder.get_object("labels_check")
 
         bind_file_chooser(self.genes_btn, self.genes_entry, self.window,
@@ -228,7 +232,7 @@ class MapGenesOnGenomeController(GxfPageController):
             self._append_log("[MapGenes] Error: select the genome FASTA.")
             return
         try:
-            evalue = float(self.evalue_entry.get_text().strip() or "1e-5")
+            evalue = evalue_float(self.evalue_entry)
         except ValueError:
             self._append_log("[MapGenes] Error: invalid E-value.")
             return

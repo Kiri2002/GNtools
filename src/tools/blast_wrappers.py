@@ -31,6 +31,20 @@ import tempfile
 import xml.etree.ElementTree as ET
 from decimal import Decimal
 
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Gdk", "4.0")
+from gi.repository import Gdk, GLib, Gtk  # noqa: E402
+
+from gntools.tools.blast_defaults import (  # noqa: E402
+    DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
+    apply_blast_defaults, blast_program_for_types, detect_fasta_type,
+    evalue_text,
+)
+from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
+from gntools.tools.widgets import bind_file_chooser  # noqa: E402
+
 _BLAST_TYPES = ("blastn", "blastp", "blastx", "tblastn", "tblastx")
 
 # ToolProcessRunner timeouts in the Java code are seven days; keep a sane
@@ -587,7 +601,9 @@ def _two_set_compare(query_fasta, subject_fasta, out_path, blast_type,
 
 
 def blast_two_sets(query_fasta, subject_fasta, out_path, blast_type="blastn",
-                   threads=2, evalue="10", num_hits="", num_alignments="",
+                   threads=2, evalue=DEFAULT_EVALUE,
+                   num_hits=DEFAULT_HITS_TEXT,
+                   num_alignments=DEFAULT_ALIGNMENTS_TEXT,
                    makeblastdb_opts="", blast_opts="", out_fmt="5",
                    log=None):
     """Port of CompareTwoSeqSet.compare() for the 'Two Sequence Files' and
@@ -1256,14 +1272,6 @@ def reciprocal_blast(query_fasta, subject_fasta, out_prefix, threads=2,
 
 # ==================== GTK page controllers ====================
 
-import gi
-
-gi.require_version("Gtk", "4.0")
-gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, Gtk  # noqa: E402
-
-from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
-from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
 _OUTFMT_MAP = {
     "XML (outfmt 5)": "5",
@@ -1295,6 +1303,16 @@ class _BlastTwoSetsBase(GxfPageController):
         self.outfmt_combo = self.builder.get_object("outfmt_combo")
         self.makedb_entry = self.builder.get_object("makedb_opts_entry")
         self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
+        self.query_type_label = self.builder.get_object("query_type_label")
+        self.subject_type_label = self.builder.get_object(
+            "subject_type_label"
+        )
+        self.mode_hint_label = self.builder.get_object("mode_hint_label")
+        self.mode_warning_label = self.builder.get_object(
+            "mode_warning_label"
+        )
+        apply_blast_defaults(self.evalue_entry, self.hits_entry,
+                             self.alignments_entry)
 
         bind_file_chooser(
             self.query_btn, self.query_entry, self.window,
@@ -1317,6 +1335,112 @@ class _BlastTwoSetsBase(GxfPageController):
             target.connect("drop", self._on_drop, entry, is_output)
             entry.add_controller(target)
         self.run_btn.connect("clicked", self._on_run_clicked)
+        self._detect_timeout = None
+        self.query_entry.connect("changed", self._on_file_changed)
+        self.subject_entry.connect("changed", self._on_file_changed)
+        self._refresh_detection()
+
+    def _on_file_changed(self, _entry):
+        if self._detect_timeout is not None:
+            GLib.source_remove(self._detect_timeout)
+        self._detect_timeout = GLib.timeout_add(300, self._detect_after_delay)
+
+    def _detect_after_delay(self):
+        self._detect_timeout = None
+        self._refresh_detection()
+        return False
+
+    @staticmethod
+    def _type_text(path, sequence_type):
+        if not path or not os.path.isfile(path):
+            return "—"
+        return sequence_type
+
+    def _refresh_detection(self):
+        query = self.query_entry.get_text().strip()
+        subject = self.subject_entry.get_text().strip()
+        query_type = (detect_fasta_type(query)
+                      if query and os.path.isfile(query) else "Unknown")
+        subject_type = (detect_fasta_type(subject)
+                        if subject and os.path.isfile(subject) else "Unknown")
+        if self.query_type_label is not None:
+            self.query_type_label.set_text(
+                "Detected type: " + self._type_text(query, query_type)
+            )
+        if self.subject_type_label is not None:
+            self.subject_type_label.set_text(
+                "Detected type: " + self._type_text(subject, subject_type)
+            )
+        if not query or not subject:
+            if self.mode_hint_label is not None:
+                self.mode_hint_label.set_text(
+                    "Select the query and subject FASTA files to auto-detect "
+                    "their types and choose the BLAST program."
+                )
+            if self.mode_warning_label is not None:
+                self.mode_warning_label.set_visible(False)
+            self.blast_combo.set_sensitive(True)
+            self.run_btn.set_sensitive(True)
+            return
+        if not os.path.isfile(query) or not os.path.isfile(subject):
+            if self.mode_hint_label is not None:
+                self.mode_hint_label.set_text(
+                    "Waiting for both FASTA files before choosing a program."
+                )
+            if self.mode_warning_label is not None:
+                self.mode_warning_label.set_visible(False)
+            self.blast_combo.set_sensitive(True)
+            self.run_btn.set_sensitive(True)
+            return
+        warning = ""
+        if "Mixed" in (query_type, subject_type):
+            warning = ("Mixed protein/nucleotide sequences detected; split "
+                       "them into separate FASTA files.")
+        elif "Unknown" in (query_type, subject_type):
+            warning = ("Sequence type could not be detected; check the FASTA "
+                       "files.")
+        program = blast_program_for_types(query_type, subject_type)
+        if warning:
+            if self.mode_hint_label is not None:
+                self.mode_hint_label.set_text(
+                    f"Query: {query_type} · Subject: {subject_type}"
+                )
+            if self.mode_warning_label is not None:
+                self.mode_warning_label.set_text(warning)
+                self.mode_warning_label.set_visible(True)
+            self.blast_combo.set_sensitive(True)
+            self.run_btn.set_sensitive(False)
+            return
+        if program:
+            explanation = {
+                "blastp": "Direct protein–protein comparison",
+                "blastn": "Direct nucleotide–nucleotide comparison",
+                "tblastn": "Protein query vs translated DNA database",
+                "blastx": "Translated DNA query vs protein database",
+            }.get(program, program)
+            if self.mode_hint_label is not None:
+                self.mode_hint_label.set_text(
+                    f"Query: {query_type} · Subject: {subject_type} → "
+                    f"{program} ({explanation})"
+                )
+            if self.blast_combo.get_active_id() != program:
+                self.blast_combo.set_active_id(program)
+            self.blast_combo.set_sensitive(False)
+            if self.mode_warning_label is not None:
+                self.mode_warning_label.set_visible(False)
+            self.run_btn.set_sensitive(True)
+            return
+        if self.mode_hint_label is not None:
+            self.mode_hint_label.set_text(
+                f"Query: {query_type} · Subject: {subject_type}"
+            )
+        if self.mode_warning_label is not None:
+            self.mode_warning_label.set_text(
+                "No supported program matches these sequence types."
+            )
+            self.mode_warning_label.set_visible(True)
+        self.blast_combo.set_sensitive(True)
+        self.run_btn.set_sensitive(False)
 
     def _on_drop(self, target, value, x, y, entry, is_output):
         try:
@@ -1334,6 +1458,17 @@ class _BlastTwoSetsBase(GxfPageController):
         return True
 
     def _on_run_clicked(self, btn):
+        if self._detect_timeout is not None:
+            GLib.source_remove(self._detect_timeout)
+            self._detect_timeout = None
+        self._refresh_detection()
+        if (self.mode_warning_label is not None
+                and self.mode_warning_label.get_visible()):
+            self._append_log(
+                f"[{self.tool_label}] Error: "
+                f"{self.mode_warning_label.get_text()}"
+            )
+            return
         query = self.query_entry.get_text().strip()
         subject = self.subject_entry.get_text().strip()
         if not query or not os.path.isfile(query):
@@ -1410,7 +1545,7 @@ class _BlastTwoSetsBase(GxfPageController):
             lambda: blast_two_sets(
                 query, subject, out_path, blast_type=blast_type,
                 threads=threads,
-                evalue=self.evalue_entry.get_text().strip() or "10",
+                evalue=evalue_text(self.evalue_entry),
                 num_hits=self.hits_entry.get_text().strip(),
                 num_alignments=self.alignments_entry.get_text().strip(),
                 makeblastdb_opts=self.makedb_entry.get_text().strip(),
@@ -1443,6 +1578,7 @@ class ReciprocalBlastController(GxfPageController):
         self.coverage_entry = self.builder.get_object("min_coverage_entry")
         self.retain_entry = self.builder.get_object("retain_hits_entry")
         self.diamond_check = self.builder.get_object("use_diamond_check")
+        apply_blast_defaults(self.evalue_entry)
 
         bind_file_chooser(
             self.query_btn, self.query_entry, self.window,
@@ -1550,7 +1686,7 @@ class ReciprocalBlastController(GxfPageController):
             lambda: reciprocal_blast(
                 query, subject, prefix,
                 threads=int(self.threads_spin.get_value()),
-                evalue=self.evalue_entry.get_text().strip() or "1e-5",
+                evalue=evalue_text(self.evalue_entry),
                 min_identity=self.identity_entry.get_text().strip(),
                 min_weighted_coverage=self.coverage_entry.get_text().strip(),
                 retain_best_hit=self.retain_entry.get_text().strip(),
@@ -1577,6 +1713,8 @@ class BlastTwoSequenceSetsController(GxfPageController):
         self.outfmt_combo = self.builder.get_object("outfmt_combo")
         self.makedb_entry = self.builder.get_object("makedb_opts_entry")
         self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
+        apply_blast_defaults(self.evalue_entry, self.hits_entry,
+                             self.alignments_entry)
 
         bind_file_chooser(
             self.output_btn, self.output_entry, self.window,
@@ -1659,7 +1797,7 @@ class BlastTwoSequenceSetsController(GxfPageController):
                 return blast_two_sets(
                     query_path, subject_path, out_path,
                     blast_type=blast_type, threads=threads,
-                    evalue=self.evalue_entry.get_text().strip() or "10",
+                    evalue=evalue_text(self.evalue_entry),
                     num_hits=self.hits_entry.get_text().strip(),
                     num_alignments=self.alignments_entry.get_text().strip(),
                     makeblastdb_opts=self.makedb_entry.get_text().strip(),

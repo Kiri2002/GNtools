@@ -263,7 +263,7 @@
                                 </child>
                                 <child>
                                   <object class="GtkEntry" id="hits_entry">
-                                    <property name="text">20</property>
+                                    <property name="text">500</property>
                                     <property name="width-request">60</property>
                                     <layout><property name="column">3</property><property name="row">0</property></layout>
                                   </object>

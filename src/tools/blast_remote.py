@@ -25,6 +25,10 @@ from pathlib import Path
 
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import (  # noqa: E402
+    DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
+    apply_blast_defaults, evalue_text,
+)
 from gntools.tools.fasta_stats import detect_seq_type  # noqa: E402
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -329,6 +333,8 @@ class RemoteBlastController(GxfPageController):
         self.remove_finished_btn = self.builder.get_object("remove_finished_btn")
         self.remove_queued_btn = self.builder.get_object("remove_queued_btn")
         self.notebook = self.builder.get_object("output_notebook")
+        apply_blast_defaults(self.evalue_entry, self.hits_entry,
+                             self.alignments_entry)
 
         bind_file_chooser(
             self.output_btn, self.output_entry, self.window,
@@ -698,7 +704,7 @@ class RemoteBlastController(GxfPageController):
             records,
             self.program_combo.get_active_id() or "blastn",
             self.database_combo.get_active_id() or "nt",
-            self.evalue_entry.get_text().strip() or "1e-5",
+            evalue_text(self.evalue_entry),
             self.hits_entry.get_text().strip() or "50",
             self.descriptions_entry.get_text().strip() or "10",
             self.alignments_entry.get_text().strip() or "10",

@@ -212,6 +212,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import (  # noqa: E402
+    apply_blast_defaults, evalue_text,
+)
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -226,6 +229,7 @@ class GoAnnotationController(GxfPageController):
         self.db_btn = self.builder.get_object("idmapping_btn")
         self.min_cov_entry = self.builder.get_object("min_cov_entry")
         self.evalue_entry = self.builder.get_object("evalue_entry")
+        apply_blast_defaults(self.evalue_entry)
         self.output_entry = self.builder.get_object("output_entry")
         self.output_btn = self.builder.get_object("output_btn")
         self.format_check = self.builder.get_object("format_check")
@@ -296,7 +300,7 @@ class GoAnnotationController(GxfPageController):
             )
 
         min_cov = self.min_cov_entry.get_text().strip() or "0.33"
-        max_e = self.evalue_entry.get_text().strip() or "1e-5"
+        max_e = evalue_text(self.evalue_entry)
         if use_xml:
             work = lambda: go_annotation(
                 xml_path, db_path, output, min_cov=min_cov,

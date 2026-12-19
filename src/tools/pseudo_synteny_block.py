@@ -262,6 +262,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import (  # noqa: E402
+    apply_blast_defaults, evalue_float,
+)
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -278,6 +281,7 @@ class PseudoSyntenyController(GxfPageController):
                     self.builder.get_object(f"{name}_btn"))
         self.flank_spin = self.builder.get_object("flank_spin")
         self.evalue_entry = self.builder.get_object("evalue_entry")
+        apply_blast_defaults(self.evalue_entry)
 
         bind_file_chooser(self.query_genome_btn, self.query_genome_entry,
                           self.window, mode="open",
@@ -333,7 +337,7 @@ class PseudoSyntenyController(GxfPageController):
             self._append_log("[PseudoSynteny] Error: enter a query gene.")
             return
         try:
-            evalue = float(self.evalue_entry.get_text().strip() or "1e-5")
+            evalue = evalue_float(self.evalue_entry)
         except ValueError:
             self._append_log("[PseudoSynteny] Error: invalid E-value.")
             return

@@ -30,6 +30,36 @@ exists. The pipeline runs ``seqkit grep`` → ``mafft`` → ``modeltest-ng`` →
 ``<output_stem>_Tree_Workspace/`` and opens the rendered PNG in your image
 viewer.
 
+BLAST defaults and e-values
+----------------------------
+
+* All BLAST pages start with an E-value of **1 × 10⁻⁵**, **500** maximum
+  target sequences and **250** maximum alignments per target (fields that a
+  page does not offer are simply absent). These values live in one place,
+  ``gntools/tools/blast_defaults.py``, so the tools stay consistent.
+* E-value fields display scientific notation such as ``1 × 10⁻⁵``. Clicking
+  into the field switches it to a plain decimal (``0.00001``) with the text
+  selected; after leaving the field the value is parsed and shown in
+  scientific notation again. ``1e-5``, ``0.00001`` and ``1 × 10⁻⁵`` are all
+  accepted.
+* **Two Sequence Files** and **Several Sequences to a Big File [Commonly
+  Used]** detect the sequence types of both FASTA files (first ~200 kb sampled)
+  and choose the program automatically:
+
+  ========  =========  ========  ==========================================
+  Query     Subject    Program   Meaning
+  ========  =========  ========  ==========================================
+  Protein   Protein    blastp    Direct protein–protein comparison
+  DNA/RNA   DNA/RNA    blastn    Direct nucleotide–nucleotide comparison
+  Protein   DNA/RNA    tblastn   Protein query vs translated DNA database
+  DNA/RNA   Protein    blastx    Translated DNA query vs protein database
+  ========  =========  ========  ==========================================
+
+  ``tblastx`` is not offered for these two pages. The program selector is
+  locked once both types are known; mixed or undetectable input shows a red
+  warning and disables **Run**, so incompatible searches cannot be started by
+  mistake. Each file frame shows its detected type under the path field.
+
 BLAST wrappers
 --------------
 

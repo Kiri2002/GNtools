@@ -795,6 +795,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import (  # noqa: E402
+    apply_blast_defaults, evalue_text,
+)
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -819,6 +822,7 @@ class SeveralSequencesToFastqController(GxfPageController):
         self.outfmt_combo = self.builder.get_object("outfmt_combo")
         self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
         self.short_check = self.builder.get_object("blast_short_check")
+        apply_blast_defaults(self.evalue_entry)
 
         bind_file_chooser(
             self.subject_btn, self.subject_entry, self.window,
@@ -921,7 +925,7 @@ class SeveralSequencesToFastqController(GxfPageController):
                 result = blast_to_fastq(
                     prefix, query_path, out_path,
                     blast_short=blast_short, threads=threads,
-                    evalue=self.evalue_entry.get_text().strip() or "1e-5",
+                    evalue=evalue_text(self.evalue_entry),
                     outfmt=out_fmt,
                     other_blast_opts=self.blast_opts_entry.get_text().strip(),
                     log=self._append_log,
@@ -982,6 +986,7 @@ class RegionsBetweenTwoGenomesController(GxfPageController):
         self.blast_combo = self.builder.get_object("blast_type_combo")
         self.threads_spin = self.builder.get_object("threads_spin")
         self.evalue_entry = self.builder.get_object("evalue_entry")
+        apply_blast_defaults(self.evalue_entry)
 
         for btn, entry, title in (
             (self.genome_a_btn, self.genome_a_entry, "Select Genome A FASTA"),
@@ -1070,7 +1075,7 @@ class RegionsBetweenTwoGenomesController(GxfPageController):
             lambda: regions_blast(
                 genome_a, genome_b, region_info, out_path,
                 blast_type=blast_type,
-                evalue=self.evalue_entry.get_text().strip() or "1e-5",
+                evalue=evalue_text(self.evalue_entry),
                 threads=int(self.threads_spin.get_value()),
                 log=self._append_log,
             ),

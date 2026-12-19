@@ -187,7 +187,7 @@
                       </layout></object>
                     </child>
                     <child>
-                      <object class="GtkEntry" id="hits_entry"><property name="width-chars">10</property><property name="text">50</property><property name="hexpand">true</property>
+                      <object class="GtkEntry" id="hits_entry"><property name="width-chars">10</property><property name="text">500</property><property name="hexpand">true</property>
                       <layout>
                         <property name="row">3</property>
                         <property name="column">1</property>
@@ -219,7 +219,7 @@
                       </layout></object>
                     </child>
                     <child>
-                      <object class="GtkEntry" id="alignments_entry"><property name="width-chars">10</property><property name="text">10</property><property name="hexpand">true</property>
+                      <object class="GtkEntry" id="alignments_entry"><property name="width-chars">10</property><property name="text">250</property><property name="hexpand">true</property>
                       <layout>
                         <property name="row">5</property>
                         <property name="column">1</property>

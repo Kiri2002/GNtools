@@ -73,6 +73,11 @@
                 <property name="selectable">true</property>
                 <style><class name="dim-label"/></style>
               </object>
+              <object class="GtkLabel" id="query_type_label">
+                <property name="label">Detected type: —</property>
+                <property name="xalign">0</property>
+                <style><class name="dim-label"/></style>
+              </object>
             </child>
           </object>
         </child>
@@ -119,6 +124,11 @@
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+              <object class="GtkLabel" id="subject_type_label">
+                <property name="label">Detected type: —</property>
+                <property name="xalign">0</property>
                 <style><class name="dim-label"/></style>
               </object>
             </child>
@@ -202,11 +212,27 @@
                       <item id="blastp">blastp</item>
                       <item id="blastx">blastx</item>
                       <item id="tblastn">tblastn</item>
-                      <item id="tblastx">tblastx</item>
                     </items>
                     <property name="active-id">blastn</property>
                   </object>
                 </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="mode_hint_label">
+                <property name="label">Select the query and subject FASTA files to auto-detect their types.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="mode_warning_label">
+                <property name="label">The selected BLAST program does not match the detected sequence types.</property>
+                <property name="visible">false</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="error"/></style>
               </object>
             </child>
             <child>
@@ -249,7 +275,7 @@
                 </child>
                 <child>
                   <object class="GtkEntry" id="evalue_entry">
-                    <property name="text">10</property>
+                    <property name="text">1e-5</property>
                     <property name="width-chars">20</property>
                     <property name="hexpand">false</property>
                   </object>
@@ -269,7 +295,7 @@
                 </child>
                 <child>
                   <object class="GtkEntry" id="num_hits_entry">
-                    <property name="text"></property>
+                    <property name="text">500</property>
                     <property name="width-chars">20</property>
                     <property name="hexpand">false</property>
                   </object>
@@ -289,7 +315,7 @@
                 </child>
                 <child>
                   <object class="GtkEntry" id="num_alignments_entry">
-                    <property name="text"></property>
+                    <property name="text">250</property>
                     <property name="width-chars">20</property>
                     <property name="hexpand">false</property>
                   </object>

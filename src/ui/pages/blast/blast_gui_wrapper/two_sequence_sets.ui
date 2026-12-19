@@ -255,7 +255,7 @@
                 </child>
                 <child>
                   <object class="GtkEntry" id="num_hits_entry">
-                    <property name="text"></property>
+                    <property name="text">500</property>
                     <property name="width-chars">16</property>
                   </object>
                 </child>
@@ -274,7 +274,7 @@
                 </child>
                 <child>
                   <object class="GtkEntry" id="num_alignments_entry">
-                    <property name="text"></property>
+                    <property name="text">250</property>
                     <property name="width-chars">16</property>
                   </object>
                 </child>

@@ -10,6 +10,9 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, GLib, Gdk, Gio, GObject
 from pathlib import Path
 
+from gntools.tools.blast_defaults import (
+    apply_blast_defaults, evalue_text,
+)
 from gntools.tools.widgets import bind_file_chooser
 from gntools.config import config
 
@@ -37,6 +40,7 @@ class BlastZoneController:
         self.blast_type_dropdown = builder.get_object("blast_type_dropdown")
         self.hits_entry = builder.get_object("hits_entry")
         self.evalue_entry = builder.get_object("evalue_entry")
+        apply_blast_defaults(self.evalue_entry, self.hits_entry)
         self.cpus_entry = builder.get_object("cpus_entry")
         
         self.output_entry = builder.get_object("output_entry")
@@ -597,7 +601,7 @@ class BlastZoneController:
                     blast_type, "-query", query_file, "-db", db_path, 
                     "-out", tmp_out.name, "-outfmt", "6",
                     "-max_target_seqs", self.hits_entry.get_text() or "20", 
-                    "-evalue", self.evalue_entry.get_text() or "1e-5", 
+                    "-evalue", evalue_text(self.evalue_entry),
                     "-num_threads", self.cpus_entry.get_text() or "2"
                 ]
                 

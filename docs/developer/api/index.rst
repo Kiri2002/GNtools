@@ -40,6 +40,7 @@ Tool modules
    gntools.tools.big_file_preview
    gntools.tools.biosequence_view
    gntools.tools.blast_anno
+   gntools.tools.blast_defaults
    gntools.tools.blast_extra
    gntools.tools.blast_remote
    gntools.tools.blast_wrappers
