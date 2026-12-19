@@ -17,7 +17,9 @@
           <object class="GtkLabel" id="page_title">
             <property name="label">Quick Gene Family Identification</property>
             <property name="xalign">0</property>
-            <style><class name="title-2"/></style>
+            <style>
+              <class name="title-2"/>
+            </style>
           </object>
         </child>
         <child>
@@ -25,235 +27,235 @@
             <property name="label">Identifies gene-family members with DIAMOND/BLASTP plus family-ID seeding and iterative auto-fill refinement.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
       </object>
     </child>
     <child>
-      <object class="GtkFrame">
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
+        <property name="spacing">12</property>
         <child>
           <object class="GtkBox">
             <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
+            <property name="spacing">12</property>
+            <property name="hexpand">true</property>
             <child>
-              <object class="GtkLabel">
-                <property name="label">Set Query Protein FASTA</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
+              <object class="GtkFrame">
                 <child>
-                  <object class="GtkEntry" id="query_entry">
-                    <property name="placeholder-text">Path to the query protein FASTA</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="query_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Reference Protein FASTA</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="db_entry">
-                    <property name="placeholder-text">Path to the reference/database protein FASTA</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="db_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Reference Family ID List</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="family_ids_entry">
-                    <property name="placeholder-text">One family member ID per line</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="family_ids_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Output Directory and Prefix</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="output_prefix_entry">
-                    <property name="placeholder-text">Blank uses &lt;query_stem&gt;.geneFamily next to the query file</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="output_prefix_btn">
-                    <property name="icon-name">document-save-symbolic</property>
-                    <property name="tooltip-text">Save file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Options</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Auto-fill iterations</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">24</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkSpinButton" id="autofill_spin">
-                    <property name="adjustment">
-                      <object class="GtkAdjustment">
-                        <property name="lower">0</property>
-                        <property name="upper">100</property>
-                        <property name="step-increment">1</property>
-                        <property name="page-increment">10</property>
-                        <property name="value">2</property>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Query Protein FASTA</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
                       </object>
-                    </property>
-                    <property name="numeric">true</property>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="query_entry">
+                            <property name="placeholder-text">Path to the query protein FASTA</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="query_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Open file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>
             </child>
             <child>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Reference Protein FASTA</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="db_entry">
+                            <property name="placeholder-text">Path to the reference/database protein FASTA</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="db_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Open file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Reference Family ID List</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="family_ids_entry">
+                            <property name="placeholder-text">One family member ID per line</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="family_ids_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Open file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Output Directory and Prefix</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="output_prefix_entry">
+                            <property name="placeholder-text">Blank uses &lt;query_stem&gt;.geneFamily next to the query file</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="output_prefix_btn">
+                            <property name="icon-name">document-save-symbolic</property>
+                            <property name="tooltip-text">Save file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkFrame">
+            <property name="vexpand">true</property>
+            <property name="width-request">420</property>
+            <property name="label">Parameters</property>
+            <child>
               <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
+                <property name="orientation">vertical</property>
+                <property name="spacing">8</property>
+                <property name="margin-top">12</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
                 <child>
                   <object class="GtkLabel">
-                    <property name="label">Use DIAMOND</property>
+                    <property name="label">Options</property>
                     <property name="xalign">0</property>
-                    <property name="width-chars">24</property>
+                    <property name="selectable">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Auto-fill iterations</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">24</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkSpinButton" id="autofill_spin">
+                        <property name="adjustment">
+                          <object class="GtkAdjustment">
+                            <property name="lower">0</property>
+                            <property name="upper">100</property>
+                            <property name="step-increment">1</property>
+                            <property name="page-increment">10</property>
+                            <property name="value">2</property>
+                          </object>
+                        </property>
+                        <property name="numeric">true</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
                 <child>
                   <object class="GtkCheckButton" id="use_diamond_check">
-                    <property name="label">Use DIAMOND instead of BLASTP</property>
+                    <property name="label">Use DIAMOND</property>
                     <property name="active">true</property>
                   </object>
                 </child>
               </object>
             </child>
-
           </object>
         </child>
       </object>
@@ -265,7 +267,9 @@
         <child>
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
-            <style><class name="suggested-action"/></style>
+            <style>
+              <class name="suggested-action"/>
+            </style>
           </object>
         </child>
         <child>
