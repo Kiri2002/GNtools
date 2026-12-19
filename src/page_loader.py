@@ -423,6 +423,18 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "SAM/BAM/CRAM BIN Cov":
+                from gntools.tools.hts_bin_cov import SamBamBinCovController
+
+                page.controller = SamBamBinCovController(
+                    builder, page, self.app_window
+                )
+            elif title == "VCF BIN Cov":
+                from gntools.tools.hts_bin_cov import VcfBinCovController
+
+                page.controller = VcfBinCovController(
+                    builder, page, self.app_window
+                )
             elif title == "PPI Predict":
                 from gntools.tools.ppi_predict import PpiPredictController
 

@@ -118,6 +118,7 @@ Tool modules
    gntools.tools.gxf_stat
    gntools.tools.gxf_struct_compare
    gntools.tools.heatmap
+   gntools.tools.hts_bin_cov
    gntools.tools.id_prefix
    gntools.tools.id_rename
    gntools.tools.id_simplify

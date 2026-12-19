@@ -820,6 +820,30 @@ Fetch a TimeTree
   TimeTree may return subspecies-level taxa for a species query, as on the
   website itself.
 
+SAM/BAM/CRAM BIN Cov
+--------------------
+
+**Others → HTS Data → SAM/BAM/CRAM BIN Cov**
+
+* Reads alignments through ``samtools view`` (SAM, BAM or CRAM), skips unmapped
+  records and computes each alignment end from the CIGAR (``M/D/N/=/X``).
+* **BIN Size** defaults to 100000. **Overlap** increments every bin the
+  alignment touches, **StartPos** only the first-base bin and **EndPos** only
+  the last-base bin. Output columns are chromosome, 0-based bin start, bin end
+  and count, with chromosomes sorted naturally (chr1, chr2, chr10) like
+  TBtools' ``SamBamBINCov``.
+
+VCF BIN Cov
+-----------
+
+**Others → HTS Data → VCF BIN Cov**
+
+* Counts variants per bin from a plain or gzipped VCF. The variant start is
+  ``POS`` and the end comes from ``INFO/END`` when present, otherwise from the
+  ``REF`` length. **Overlap**, **StartPos** and **EndPos** behave as in the
+  mapping-file tool; output columns and natural chromosome sorting match
+  TBtools' ``VCFBINCount``.
+
 Remaining placeholder pages
 ---------------------------
 
