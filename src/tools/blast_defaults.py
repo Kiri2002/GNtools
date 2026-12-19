@@ -24,6 +24,14 @@ DEFAULT_MAX_ALIGNMENTS = 250
 DEFAULT_HITS_TEXT = str(DEFAULT_MAX_TARGET_SEQS)
 DEFAULT_ALIGNMENTS_TEXT = str(DEFAULT_MAX_ALIGNMENTS)
 
+def max_threads():
+    """Return the number of CPUs available to this process."""
+    try:
+        return max(1, len(os.sched_getaffinity(0)))
+    except (AttributeError, OSError):
+        return max(1, os.cpu_count() or 1)
+
+
 BLAST_OUTPUT_FORMATS = ("Tabular", "XML", "JSON")
 DEFAULT_OUTFMT = "Tabular"
 _BLAST_OUTFMT_CODES = {"tabular": "6", "xml": "5", "json": "15",

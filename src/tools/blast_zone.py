@@ -11,7 +11,7 @@ from gi.repository import Gtk, GLib, Gdk, Gio, GObject
 from pathlib import Path
 
 from gntools.tools.blast_defaults import (
-    apply_blast_defaults, evalue_text,
+    apply_blast_defaults, evalue_text, max_threads,
 )
 from gntools.tools.widgets import bind_file_chooser
 from gntools.config import config
@@ -41,7 +41,6 @@ class BlastZoneController:
         self.hits_entry = builder.get_object("hits_entry")
         self.evalue_entry = builder.get_object("evalue_entry")
         apply_blast_defaults(self.evalue_entry, self.hits_entry)
-        self.cpus_entry = builder.get_object("cpus_entry")
         
         self.output_entry = builder.get_object("output_entry")
         self.output_browse_btn = builder.get_object("output_browse_btn")
@@ -602,7 +601,7 @@ class BlastZoneController:
                     "-out", tmp_out.name, "-outfmt", "6",
                     "-max_target_seqs", self.hits_entry.get_text() or "20", 
                     "-evalue", evalue_text(self.evalue_entry),
-                    "-num_threads", self.cpus_entry.get_text() or "2"
+                    "-num_threads", str(max_threads())
                 ]
                 
                 try:

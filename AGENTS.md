@@ -272,11 +272,15 @@ explains, and pauses.
   XML (outfmt 5) and JSON (outfmt 15) with clean labels. The first two pages
   detect query/subject types, lock the compatible program (blastp/blastn/
   tblastn/blastx, no tblastx), and use the shared 1e-5 / 500 / 250 defaults.
+  BLAST pages always use all available CPUs via `max_threads()`; the Threads/
+  CPUs controls were removed. The big-file page shows the program as a
+  read-only `Auto (…)` value, has no extra-options/threads fields, and uses a
+  two-column layout (files left, parameters right).
 - Reciprocal BLAST / Best ID Converter: forward+reverse BLAST or DIAMOND,
   XML→self-defined table, hardcoded 1e-5 reader filter, retention and quality
   tiers; byte-identical including side outputs.
 - Several Sequences to FastQ: makeFqBlastDB + conductFqBlast (volume collapse,
-  short mode, outfmt 5/0/7, `-max_target_seqs 1000000`).
+  short mode, outfmt 6/5/15, `-max_target_seqs 1000000`).
 - Regions Between Two Genomes: FASTA index extraction, per-region BLAST,
   coordinate offsets, Java double formatting.
 - BLASTXML to Table: 14-col Blast+ table, 22-col self-defined table, summary
@@ -595,10 +599,10 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
   `open`/`save`/`folder`.
 - `blast_defaults.py` — shared BLAST defaults (`DEFAULT_EVALUE = 1e-5`,
   `DEFAULT_MAX_TARGET_SEQS = 500`, `DEFAULT_MAX_ALIGNMENTS = 250`), output
-  formats (`Tabular`/`XML`/`JSON` → outfmt 6/5/15, default Tabular), the
-  scientific/plain e-value entry behaviour (`apply_blast_defaults`,
-  `attach_evalue_entry`, `evalue_text`), FASTA type detection and the
-  query/subject → BLAST program matrix.
+  formats (`Tabular`/`XML`/`JSON` → outfmt 6/5/15, default Tabular),
+  `max_threads()` (CPU affinity/count), the scientific/plain e-value entry
+  behaviour (`apply_blast_defaults`, `attach_evalue_entry`, `evalue_text`),
+  FASTA type detection and the query/subject → BLAST program matrix.
 - `fasta_id_utils.py` — FASTA/table detection, header/table parsing, ID
   simplification, rename maps.
 - `ncbi_utils.py` — E-utilities client, ID detection/resolution, record IDs

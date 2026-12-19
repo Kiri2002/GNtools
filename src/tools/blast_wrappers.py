@@ -40,7 +40,7 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
     DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt,
-    blast_program_for_types, detect_fasta_type, evalue_text,
+    blast_program_for_types, detect_fasta_type, evalue_text, max_threads,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -1331,13 +1331,16 @@ class _BlastTwoSetsBase(GxfPageController):
         self.output_entry = self.builder.get_object("output_blast_entry")
         self.output_btn = self.builder.get_object("output_blast_btn")
         self.blast_combo = self.builder.get_object("blast_type_combo")
-        self.threads_spin = self.builder.get_object("threads_spin")
         self.evalue_entry = self.builder.get_object("evalue_entry")
         self.hits_entry = self.builder.get_object("num_hits_entry")
         self.alignments_entry = self.builder.get_object("num_alignments_entry")
         self.outfmt_combo = self.builder.get_object("outfmt_combo")
         self.makedb_entry = self.builder.get_object("makedb_opts_entry")
         self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
+        self.blast_program_label = self.builder.get_object(
+            "blast_program_label"
+        )
+        self._detected_program = None
         self.query_type_label = self.builder.get_object("query_type_label")
         self.subject_type_label = self.builder.get_object(
             "subject_type_label"
@@ -1414,7 +1417,11 @@ class _BlastTwoSetsBase(GxfPageController):
                 )
             if self.mode_warning_label is not None:
                 self.mode_warning_label.set_visible(False)
-            self.blast_combo.set_sensitive(True)
+            self._detected_program = None
+            if self.blast_program_label is not None:
+                self.blast_program_label.set_text("Auto")
+            if self.blast_combo is not None:
+                self.blast_combo.set_sensitive(True)
             self.run_btn.set_sensitive(True)
             return
         if not os.path.isfile(query) or not os.path.isfile(subject):
@@ -1424,7 +1431,11 @@ class _BlastTwoSetsBase(GxfPageController):
                 )
             if self.mode_warning_label is not None:
                 self.mode_warning_label.set_visible(False)
-            self.blast_combo.set_sensitive(True)
+            self._detected_program = None
+            if self.blast_program_label is not None:
+                self.blast_program_label.set_text("Auto")
+            if self.blast_combo is not None:
+                self.blast_combo.set_sensitive(True)
             self.run_btn.set_sensitive(True)
             return
         warning = ""
@@ -1443,7 +1454,11 @@ class _BlastTwoSetsBase(GxfPageController):
             if self.mode_warning_label is not None:
                 self.mode_warning_label.set_text(warning)
                 self.mode_warning_label.set_visible(True)
-            self.blast_combo.set_sensitive(True)
+            self._detected_program = None
+            if self.blast_program_label is not None:
+                self.blast_program_label.set_text("Auto")
+            if self.blast_combo is not None:
+                self.blast_combo.set_sensitive(True)
             self.run_btn.set_sensitive(False)
             return
         if program:
@@ -1458,9 +1473,14 @@ class _BlastTwoSetsBase(GxfPageController):
                     f"Query: {query_type} · Subject: {subject_type} → "
                     f"{program} ({explanation})"
                 )
-            if self.blast_combo.get_active_id() != program:
+            self._detected_program = program
+            if self.blast_program_label is not None:
+                self.blast_program_label.set_text(f"Auto ({program})")
+            if (self.blast_combo is not None
+                    and self.blast_combo.get_active_id() != program):
                 self.blast_combo.set_active_id(program)
-            self.blast_combo.set_sensitive(False)
+            if self.blast_combo is not None:
+                self.blast_combo.set_sensitive(False)
             if self.mode_warning_label is not None:
                 self.mode_warning_label.set_visible(False)
             self.run_btn.set_sensitive(True)
@@ -1474,7 +1494,11 @@ class _BlastTwoSetsBase(GxfPageController):
                 "No supported program matches these sequence types."
             )
             self.mode_warning_label.set_visible(True)
-        self.blast_combo.set_sensitive(True)
+        self._detected_program = None
+        if self.blast_program_label is not None:
+            self.blast_program_label.set_text("Auto")
+        if self.blast_combo is not None:
+            self.blast_combo.set_sensitive(True)
         self.run_btn.set_sensitive(False)
 
     def _on_drop(self, target, value, x, y, entry, is_output):
@@ -1491,6 +1515,10 @@ class _BlastTwoSetsBase(GxfPageController):
             return False
         entry.set_text(path)
         return True
+
+    @staticmethod
+    def _entry_text(entry):
+        return entry.get_text().strip() if entry is not None else ""
 
     def _on_run_clicked(self, btn):
         if self._detect_timeout is not None:
@@ -1518,7 +1546,7 @@ class _BlastTwoSetsBase(GxfPageController):
                 f"{subject or '(not set)'}"
             )
             return
-        blast_type = self.blast_combo.get_active_id() or "blastn"
+        blast_type = self._detected_program or "blastn"
         out_fmt = blast_outfmt(
             self.outfmt_combo.get_active_id() or DEFAULT_OUTFMT
         )
@@ -1538,7 +1566,7 @@ class _BlastTwoSetsBase(GxfPageController):
                 f"{stem}.vs.{subject_stem}.blast{_output_extension(out_fmt)}",
             )
 
-        threads = int(self.threads_spin.get_value())
+        threads = max_threads()
         self._append_log(
             f"[{self.tool_label}] Starting: {blast_type} {query} vs {subject} "
             f"-> {out_path}"
@@ -1583,8 +1611,8 @@ class _BlastTwoSetsBase(GxfPageController):
                 evalue=evalue_text(self.evalue_entry),
                 num_hits=self.hits_entry.get_text().strip(),
                 num_alignments=self.alignments_entry.get_text().strip(),
-                makeblastdb_opts=self.makedb_entry.get_text().strip(),
-                blast_opts=self.blast_opts_entry.get_text().strip(),
+                makeblastdb_opts=self._entry_text(self.makedb_entry),
+                blast_opts=self._entry_text(self.blast_opts_entry),
                 out_fmt=out_fmt, log=self._append_log,
             ),
             done,
@@ -1607,7 +1635,6 @@ class ReciprocalBlastController(GxfPageController):
         self.subject_btn = self.builder.get_object("subject_fasta_btn")
         self.prefix_entry = self.builder.get_object("output_prefix_entry")
         self.prefix_btn = self.builder.get_object("output_prefix_btn")
-        self.threads_spin = self.builder.get_object("threads_spin")
         self.evalue_entry = self.builder.get_object("evalue_entry")
         self.identity_entry = self.builder.get_object("min_identity_entry")
         self.coverage_entry = self.builder.get_object("min_coverage_entry")
@@ -1720,7 +1747,7 @@ class ReciprocalBlastController(GxfPageController):
         self.run_in_background(
             lambda: reciprocal_blast(
                 query, subject, prefix,
-                threads=int(self.threads_spin.get_value()),
+                threads=max_threads(),
                 evalue=evalue_text(self.evalue_entry),
                 min_identity=self.identity_entry.get_text().strip(),
                 min_weighted_coverage=self.coverage_entry.get_text().strip(),
@@ -1741,7 +1768,6 @@ class BlastTwoSequenceSetsController(GxfPageController):
         self.output_entry = self.builder.get_object("output_blast_entry")
         self.output_btn = self.builder.get_object("output_blast_btn")
         self.blast_combo = self.builder.get_object("blast_type_combo")
-        self.threads_spin = self.builder.get_object("threads_spin")
         self.evalue_entry = self.builder.get_object("evalue_entry")
         self.hits_entry = self.builder.get_object("num_hits_entry")
         self.alignments_entry = self.builder.get_object("num_alignments_entry")
@@ -1793,7 +1819,7 @@ class BlastTwoSequenceSetsController(GxfPageController):
                 f"[{self.tool_label}] Error: the subject sequence set is empty."
             )
             return
-        blast_type = self.blast_combo.get_active_id() or "blastn"
+        blast_type = self._detected_program or "blastn"
         out_fmt = blast_outfmt(
             self.outfmt_combo.get_active_id() or DEFAULT_OUTFMT
         )
@@ -1821,7 +1847,7 @@ class BlastTwoSequenceSetsController(GxfPageController):
             if not subject_text.endswith("\n"):
                 writer.write("\n")
 
-        threads = int(self.threads_spin.get_value())
+        threads = max_threads()
         self._append_log(
             f"[{self.tool_label}] Starting: {blast_type} sequence sets -> "
             f"{out_path}"
@@ -1934,7 +1960,6 @@ class BestIDConverterController(GxfPageController):
         self.subject_btn = self.builder.get_object("subject_fasta_btn")
         self.prefix_entry = self.builder.get_object("output_prefix_entry")
         self.prefix_btn = self.builder.get_object("output_prefix_btn")
-        self.threads_spin = self.builder.get_object("threads_spin")
         self.diamond_check = self.builder.get_object("use_diamond_check")
 
         for btn, entry, title in (
@@ -2027,7 +2052,7 @@ class BestIDConverterController(GxfPageController):
         self.run_in_background(
             lambda: best_id_converter(
                 query, subject, prefix,
-                threads=int(self.threads_spin.get_value()),
+                threads=max_threads(),
                 use_diamond=use_diamond, log=self._append_log,
             ),
             done,

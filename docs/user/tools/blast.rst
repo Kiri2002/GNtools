@@ -33,6 +33,10 @@ viewer.
 BLAST defaults and e-values
 ----------------------------
 
+* BLAST pages use all CPUs available to the process automatically; there is no
+  threads/CPU field to configure. The value is taken from
+  ``gntools/tools/blast_defaults.py:max_threads()`` (CPU affinity when
+  available, otherwise the CPU count).
 * All BLAST pages start with an E-value of **1 × 10⁻⁵**, **500** maximum
   target sequences and **250** maximum alignments per target (fields that a
   page does not offer are simply absent). These values live in one place,
@@ -63,6 +67,12 @@ BLAST defaults and e-values
   locked once both types are known; mixed or undetectable input shows a red
   warning and disables **Run**, so incompatible searches cannot be started by
   mistake. Each file frame shows its detected type under the path field.
+* **Several Sequences to a Big File** goes one step further: its BLAST program
+  is shown as a read-only value that starts as **Auto** and becomes e.g.
+  **Auto (tblastn)** after both files are selected. The extra
+  ``makeblastdb``/BLAST option fields are not shown, so the page only exposes
+  the choices that matter. Its layout places the file frames on the left and
+  the parameters on the right.
 
 BLAST wrappers
 --------------

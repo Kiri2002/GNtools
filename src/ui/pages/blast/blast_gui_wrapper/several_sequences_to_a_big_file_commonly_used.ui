@@ -233,14 +233,12 @@
                       </object>
                     </child>
                     <child>
-                      <object class="GtkComboBoxText" id="blast_type_combo">
-                        <items>
-                          <item id="blastn">blastn</item>
-                          <item id="blastp">blastp</item>
-                          <item id="blastx">blastx</item>
-                          <item id="tblastn">tblastn</item>
-                        </items>
-                        <property name="active-id">blastn</property>
+                      <object class="GtkLabel" id="blast_program_label">
+                        <property name="label">Auto</property>
+                        <property name="xalign">0</property>
+                        <style>
+                          <class name="heading"/>
+                        </style>
                       </object>
                     </child>
                   </object>
@@ -264,33 +262,6 @@
                     <style>
                       <class name="error"/>
                     </style>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkBox">
-                    <property name="orientation">horizontal</property>
-                    <property name="spacing">12</property>
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">Threads</property>
-                        <property name="xalign">0</property>
-                        <property name="width-chars">24</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkSpinButton" id="threads_spin">
-                        <property name="adjustment">
-                          <object class="GtkAdjustment">
-                            <property name="lower">1</property>
-                            <property name="upper">256</property>
-                            <property name="step-increment">1</property>
-                            <property name="page-increment">4</property>
-                            <property name="value">2</property>
-                          </object>
-                        </property>
-                        <property name="numeric">true</property>
-                      </object>
-                    </child>
                   </object>
                 </child>
                 <child>
@@ -372,46 +343,6 @@
                           <item id="JSON">JSON</item>
                         </items>
                         <property name="active-id">Tabular</property>
-                      </object>
-                    </child>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkBox">
-                    <property name="orientation">horizontal</property>
-                    <property name="spacing">12</property>
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">Extra makeblastdb options</property>
-                        <property name="xalign">0</property>
-                        <property name="width-chars">24</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkEntry" id="makedb_opts_entry">
-                        <property name="text"/>
-                        <property name="width-chars">30</property>
-                        <property name="hexpand">false</property>
-                      </object>
-                    </child>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkBox">
-                    <property name="orientation">horizontal</property>
-                    <property name="spacing">12</property>
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">Extra blast options</property>
-                        <property name="xalign">0</property>
-                        <property name="width-chars">24</property>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkEntry" id="blast_opts_entry">
-                        <property name="text"/>
-                        <property name="width-chars">30</property>
-                        <property name="hexpand">false</property>
                       </object>
                     </child>
                   </object>

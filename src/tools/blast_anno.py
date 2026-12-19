@@ -1125,6 +1125,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import max_threads  # noqa: E402
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -1160,7 +1161,6 @@ class QuickProteinAnnoController(_AnnoControllerBase):
         self.protein_btn = self.builder.get_object("protein_btn")
         self.output_entry = self.builder.get_object("output_table_entry")
         self.output_btn = self.builder.get_object("output_table_btn")
-        self.threads_spin = self.builder.get_object("threads_spin")
         self.hits_spin = self.builder.get_object("hits_spin")
 
         bind_file_chooser(
@@ -1232,7 +1232,7 @@ class QuickProteinAnnoController(_AnnoControllerBase):
         self.run_in_background(
             lambda: quick_protein_anno(
                 db_file, protein, out_table,
-                threads=int(self.threads_spin.get_value()), hits=hits,
+                threads=max_threads(), hits=hits,
                 log=self._append_log,
             ),
             done,
@@ -1249,7 +1249,6 @@ class QuickGeneFamilyIdentificationController(_AnnoControllerBase):
         self.family_btn = self.builder.get_object("family_ids_btn")
         self.prefix_entry = self.builder.get_object("output_prefix_entry")
         self.prefix_btn = self.builder.get_object("output_prefix_btn")
-        self.threads_spin = self.builder.get_object("threads_spin")
         self.autofill_spin = self.builder.get_object("autofill_spin")
         self.diamond_check = self.builder.get_object("use_diamond_check")
 
@@ -1332,7 +1331,7 @@ class QuickGeneFamilyIdentificationController(_AnnoControllerBase):
         self.run_in_background(
             lambda: quick_gene_family_identification(
                 query, db_file, family_ids, prefix,
-                threads=int(self.threads_spin.get_value()),
+                threads=max_threads(),
                 use_diamond=use_diamond, auto_fill=auto_fill,
                 log=self._append_log,
             ),

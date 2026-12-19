@@ -797,6 +797,7 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt, evalue_text,
+    max_threads,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -810,7 +811,6 @@ class SeveralSequencesToFastqController(GxfPageController):
         self.query_view = self.builder.get_object("query_textview")
         self.output_entry = self.builder.get_object("output_blast_entry")
         self.output_btn = self.builder.get_object("output_blast_btn")
-        self.threads_spin = self.builder.get_object("threads_spin")
         self.evalue_entry = self.builder.get_object("evalue_entry")
         self.outfmt_combo = self.builder.get_object("outfmt_combo")
         self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
@@ -890,7 +890,7 @@ class SeveralSequencesToFastqController(GxfPageController):
                 + (".xml" if out_fmt == "5"
                    else ".json" if out_fmt == "15" else ".txt"),
             )
-        threads = int(self.threads_spin.get_value())
+        threads = max_threads()
         blast_short = self.short_check.get_active()
 
         work_dir = tempfile.mkdtemp(prefix="gntools_fqblast_")
@@ -979,7 +979,6 @@ class RegionsBetweenTwoGenomesController(GxfPageController):
         self.output_entry = self.builder.get_object("output_tab6_entry")
         self.output_btn = self.builder.get_object("output_tab6_btn")
         self.blast_combo = self.builder.get_object("blast_type_combo")
-        self.threads_spin = self.builder.get_object("threads_spin")
         self.evalue_entry = self.builder.get_object("evalue_entry")
         apply_blast_defaults(self.evalue_entry)
 
@@ -1071,7 +1070,7 @@ class RegionsBetweenTwoGenomesController(GxfPageController):
                 genome_a, genome_b, region_info, out_path,
                 blast_type=blast_type,
                 evalue=evalue_text(self.evalue_entry),
-                threads=int(self.threads_spin.get_value()),
+                threads=max_threads(),
                 log=self._append_log,
             ),
             done,
