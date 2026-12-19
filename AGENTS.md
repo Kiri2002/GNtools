@@ -186,9 +186,8 @@ explains, and pauses.
   `gxf_stat.py`; GXF Cat → `gxf_cat.py`; GXF Split → `gxf_split.py`; GXF Patch
   → `gxf_patch.py`; GXF Struct. Anno. Compare → `gxf_struct_compare.py`
 - Gene Family Gene Structure Error Detect → `gene_family_structure.py`
-- Two Sequence Files / Several Sequences to a Big File / Two Sequence Sets /
-  Reciprocal BLAST / The Best ID Converter → `blast_wrappers.py`; Several
-  Sequences to FastQ / Regions Between Two Genomes → `blast_extra.py`;
+- BLAST Query vs Subject / Reciprocal BLAST / The Best ID Converter →
+  `blast_wrappers.py`; Regions Between Two Genomes → `blast_extra.py`;
   BLASTXML to Table → `blast_xml_tables.py`; Imitate NCBI-Web Plot / Alignment
   View / Dot-plot / Pileup Graph → `blast_xml_plots.py`; Remote BLAST (via Web)
   → `blast_remote.py`; e-Genome Walking or e-Race → `genome_walking.py`; Quick Protein Anno / Quick Gene
@@ -266,24 +265,24 @@ explains, and pauses.
   (requires `diamond`).
 
 **BLAST**
-- Two Sequence Files / Several Sequences to a Big File / Two Sequence Sets:
-  shared `CompareTwoSeqSet` port (temp DB, auto program, cap options, statuses),
-  byte-identical across DNA/protein. Output formats are Tabular (default),
-  XML (outfmt 5) and JSON (outfmt 15) with clean labels. The first two pages
-  detect query/subject types, lock the compatible program (blastp/blastn/
-  tblastn/blastx, no tblastx), and use the shared 1e-5 / 500 / 250 defaults.
+- BLAST Query vs Subject: unified replacement for Two Sequence Files, Two
+  Sequence Sets, Several Sequences to a Big File and Several Sequences to
+  FastQ. Accepts FASTA/FastQ files or pasted text, converts FastQ to FASTA,
+  detects query/subject types, locks the compatible program (blastp/blastn/
+  tblastn/blastx, no tblastx), and uses the shared 1e-5 / 500 / 250 defaults.
+  Uses the `CompareTwoSeqSet` backend with Tabular/XML/JSON output, max CPUs
+  (up to 16), a two-column layout, Stop button and 500-line Result preview.
   BLAST pages use `max_threads()` (all available CPUs, capped at 16) because
-  BLAST+ scaling saturates; the Threads/CPUs controls were removed. The big-file page shows the program as a
-  read-only `Auto (…)` value, has no extra-options/threads fields, and uses a
-  two-column layout (files left, parameters right). Successful runs across all
-  BLAST pages append the first 500 lines of their output file to the Result
-  tab, with a truncation note when the file is longer. Local pages except
-  Remote BLAST have a Stop button that kills the running process group.
+  BLAST+ scaling saturates; the Threads/CPUs controls were removed. Successful
+  runs across all BLAST pages append the first 500 lines of their output file
+  to the Result tab, with a truncation note when the file is longer. Local
+  pages except Remote BLAST have a Stop button that kills the running process
+  group.
 - Reciprocal BLAST / Best ID Converter: forward+reverse BLAST or DIAMOND,
   XML→self-defined table, hardcoded 1e-5 reader filter, retention and quality
   tiers; byte-identical including side outputs.
-- Several Sequences to FastQ: makeFqBlastDB + conductFqBlast (volume collapse,
-  short mode, outfmt 6/5/15, `-max_target_seqs 1000000`).
+- Several Sequences to FastQ backend helpers remain in `blast_extra.py`;
+  the user-facing page is now BLAST Query vs Subject.
 - Regions Between Two Genomes: FASTA index extraction, per-region BLAST,
   coordinate offsets, Java double formatting.
 - BLASTXML to Table: 14-col Blast+ table, 22-col self-defined table, summary
@@ -605,7 +604,8 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
   formats (`Tabular`/`XML`/`JSON` → outfmt 6/5/15, default Tabular),
   `max_threads()` (available CPUs capped at 16), `head_lines()` for the
   500-line Result preview, `run_process`/`run_cancellable` (Stop button and
-  process-group termination), the scientific/plain e-value entry
+  process-group termination), FASTA/FastQ detection and conversion helpers,
+  the scientific/plain e-value entry
   behaviour (`apply_blast_defaults`, `attach_evalue_entry`, `evalue_text`),
   FASTA type detection and the query/subject → BLAST program matrix.
 - `fasta_id_utils.py` — FASTA/table detection, header/table parsing, ID

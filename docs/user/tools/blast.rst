@@ -59,9 +59,8 @@ BLAST defaults and e-values
   selected; after leaving the field the value is parsed and shown in
   scientific notation again. ``1e-5``, ``0.00001`` and ``1 × 10⁻⁵`` are all
   accepted.
-* **Two Sequence Files** and **Several Sequences to a Big File [Commonly
-  Used]** detect the sequence types of both FASTA files (first ~200 kb sampled)
-  and choose the program automatically:
+* **BLAST Query vs Subject** detects the sequence types of both inputs
+  (first ~200 kb sampled) and chooses the program automatically:
 
   ========  =========  ========  ==========================================
   Query     Subject    Program   Meaning
@@ -72,16 +71,17 @@ BLAST defaults and e-values
   DNA/RNA   Protein    blastx    Translated DNA query vs protein database
   ========  =========  ========  ==========================================
 
-  ``tblastx`` is not offered for these two pages. The program selector is
-  locked once both types are known; mixed or undetectable input shows a red
-  warning and disables **Run**, so incompatible searches cannot be started by
-  mistake. Each file frame shows its detected type under the path field.
-* **Several Sequences to a Big File** goes one step further: its BLAST program
-  is shown as a read-only value that starts as **Auto** and becomes e.g.
-  **Auto (tblastn)** after both files are selected. The extra
-  ``makeblastdb``/BLAST option fields are not shown, so the page only exposes
-  the choices that matter. Its layout places the file frames on the left and
-  the parameters on the right.
+  ``tblastx`` is not offered. The BLAST program is a read-only value that
+  starts as **Auto** and becomes e.g. **Auto (tblastn)** after both inputs are
+  selected; it cannot be chosen incorrectly. Mixed or undetectable input shows
+  a red warning and disables **Run**. The page shows the detected type (and
+  FastQ status) under each input.
+* Both inputs accept a **FASTA or FastQ file** or **pasted text** (File/Paste
+  tabs); FastQ is converted to FASTA internally before the temporary BLAST
+  database is built, and quality scores are discarded. The page uses one
+  two-column layout (inputs left, parameters right) and replaces the old
+  *Two Sequence Files*, *Two Sequence Sets*, *Several Sequences to a Big File*
+  and *Several Sequences to FastQ* pages.
 
 BLAST wrappers
 --------------
@@ -93,16 +93,12 @@ BLAST wrappers
    * - Tool
      - Inputs
      - What it does
-   * - **Two Sequence Files**
-     - Query and subject FASTA
-     - Builds a temporary subject database, runs BLAST and writes tabular, XML or JSON
-       output.
-   * - **Several Sequences to a Big File [Commonly Used]**
-     - Query set, big subject FASTA
-     - Same, but the subject is treated as one large reference file.
-   * - **Two Sequence Sets**
-     - Pasted query/subject sets
-     - Plain text is wrapped as ``>Query`` / ``>Subject`` and searched.
+   * - **BLAST Query vs Subject**
+     - Query/subject FASTA or FastQ files, or pasted sequences
+     - Unified replacement for Two Sequence Files, Two Sequence Sets, Several
+       Sequences to a Big File and Several Sequences to FastQ. Auto-detects
+       types/program, converts FastQ to FASTA, builds a temporary subject
+       database and writes tabular, XML or JSON output.
    * - **Reciprocal BLAST**
      - Query and subject FASTA, output prefix
      - Forward and reverse BLAST or DIAMOND; writes the reciprocal mapping,
@@ -111,10 +107,6 @@ BLAST wrappers
      - Query and subject FASTA, output prefix
      - Reciprocal BLAST plus an Excellent/Good/Average/Fair/Poor ID conversion
        table.
-   * - **Several Sequences to FastQ**
-     - Read set (FastQ/FASTA), query sequences, DB directory
-     - Builds a BLAST database from the reads and BLASTs the queries against
-       it.
    * - **Regions Between Two Genomes**
      - Two genomes, region table
      - Extracts region pairs, BLASTs them and writes a tab6 table with region

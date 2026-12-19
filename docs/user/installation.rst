@@ -21,7 +21,7 @@ Requirements
        - Used by
      * - ``makeblastdb``, ``blastn``, ``blastp``, ``blastx``, ``tblastn``
        - Blast Zone, all BLAST wrappers, GO Annotation, GXF Re-build from
-         Sequences, Regions Between Two Genomes, Several Sequences to FastQ
+         Sequences, Regions Between Two Genomes, BLAST Query vs Subject
      * - ``diamond``
        - Quick Protein Anno, Quick Gene Family Identification, Reciprocal
          BLAST (optional), Gene Family Gene Structure Error Detect

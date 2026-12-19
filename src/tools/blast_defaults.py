@@ -400,8 +400,19 @@ def apply_blast_defaults(evalue_entry=None, hits_entry=None,
         alignments_entry.set_text(DEFAULT_ALIGNMENTS_TEXT)
 
 
+def _combine_types(types):
+    types = {found for found in types if found != "Unknown"}
+    if not types:
+        return "Unknown"
+    if types <= {"DNA", "RNA"}:
+        return types.pop() if len(types) == 1 else "Nucleic"
+    if len(types) == 1:
+        return types.pop()
+    return "Mixed"
+
+
 def detect_fasta_type(path, sample_limit=200_000):
-    """Detect Protein/DNA/RNA/Mixed/Unknown from the first sequences in a FASTA."""
+    """Detect Protein/DNA/RNA/Mixed/Unknown from the first FASTA sequences."""
     if not path or not os.path.isfile(path):
         return "Unknown"
     types = set()
@@ -422,13 +433,141 @@ def detect_fasta_type(path, sample_limit=200_000):
                     break
     except OSError:
         return "Unknown"
-    if not types:
+    return _combine_types(types)
+
+
+def _fastq_is_fastq(first_line):
+    return first_line.startswith("@")
+
+
+def detect_sequence_text_type(text, sample_limit=200_000):
+    """Detect the type of FASTA, raw sequence or FastQ text."""
+    stripped = (text or "").lstrip()
+    if not stripped:
         return "Unknown"
-    if types <= {"DNA", "RNA"}:
-        return types.pop() if len(types) == 1 else "Nucleic"
-    if len(types) == 1:
-        return types.pop()
-    return "Mixed"
+    lines = stripped.splitlines()
+    first = lines[0].strip()
+    types = set()
+    seen = 0
+    if _fastq_is_fastq(first):
+        index = 0
+        while index + 1 < len(lines):
+            header = lines[index].strip()
+            if not header.startswith("@"):
+                break
+            sequence = lines[index + 1].strip()
+            if sequence:
+                found = detect_seq_type(sequence)
+                if found != "Unknown":
+                    types.add(found)
+                seen += len(sequence)
+            index += 4
+            if seen >= sample_limit:
+                break
+        return _combine_types(types)
+    for line in lines:
+        if line.startswith(">"):
+            continue
+        sequence = line.strip()
+        if not sequence:
+            continue
+        found = detect_seq_type(sequence)
+        if found != "Unknown":
+            types.add(found)
+        seen += len(sequence)
+        if seen >= sample_limit:
+            break
+    return _combine_types(types)
+
+
+def sequence_file_format(path):
+    """Return ``"FastQ"``, ``"FASTA"`` or ``"Unknown"`` for a sequence file."""
+    if not path or not os.path.isfile(path):
+        return "Unknown"
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as handle:
+            for line in handle:
+                stripped = line.strip()
+                if not stripped:
+                    continue
+                if stripped.startswith("@"):
+                    return "FastQ"
+                if stripped.startswith(">"):
+                    return "FASTA"
+                return "FASTA"
+    except OSError:
+        return "Unknown"
+    return "Unknown"
+
+
+def detect_sequence_file_type(path, sample_limit=200_000):
+    """Detect a sequence file as FASTA or FastQ and return its sequence type."""
+    if not path or not os.path.isfile(path):
+        return "Unknown"
+    try:
+        with open(path, "r", encoding="utf-8", errors="ignore") as handle:
+            first = ""
+            for line in handle:
+                first = line.strip()
+                if first:
+                    break
+        if first.startswith("@"):
+            types = set()
+            seen = 0
+            with open(path, "r", encoding="utf-8", errors="ignore") as handle:
+                while True:
+                    header = handle.readline()
+                    if not header:
+                        break
+                    if not header.startswith("@"):
+                        # Not a simple four-line FastQ; fall back to text scan.
+                        return detect_sequence_text_type(
+                            header + handle.read(sample_limit)
+                        )
+                    sequence = handle.readline().strip()
+                    handle.readline()
+                    handle.readline()
+                    if sequence:
+                        found = detect_seq_type(sequence)
+                        if found != "Unknown":
+                            types.add(found)
+                        seen += len(sequence)
+                    if seen >= sample_limit:
+                        break
+            return _combine_types(types)
+        return detect_fasta_type(path, sample_limit)
+    except OSError:
+        return "Unknown"
+
+
+def fastq_to_fasta(fastq_path, fasta_path):
+    """Convert a simple four-line FASTQ file to two-line FASTA."""
+    with open(fastq_path, "r", encoding="utf-8", errors="ignore") as reader, \
+            open(fasta_path, "w", encoding="utf-8", newline="") as writer:
+        while True:
+            header = reader.readline()
+            if not header:
+                break
+            sequence = reader.readline()
+            reader.readline()
+            reader.readline()
+            header = header.rstrip("\r\n")
+            if header.startswith("@"):
+                header = ">" + header[1:]
+            elif not header.startswith(">"):
+                header = ">" + header
+            writer.write(header + "\n")
+            writer.write(sequence.rstrip("\r\n") + "\n")
+
+
+def fasta_from_text(text, default_id):
+    """Return FASTA text, wrapping a bare sequence with a default header."""
+    stripped = (text or "").strip()
+    if not stripped:
+        return ""
+    if any(line.startswith(">") for line in stripped.splitlines()):
+        return stripped + "\n"
+    return f">{default_id}\n{stripped}\n"
 
 
 def blast_program_for_types(query_type, subject_type):

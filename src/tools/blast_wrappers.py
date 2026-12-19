@@ -40,8 +40,10 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
     DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt,
-    blast_program_for_types, detect_fasta_type, evalue_text, head_lines,
-    max_threads, run_process, run_cancellable,
+    blast_program_for_types, detect_fasta_type, detect_sequence_file_type,
+    detect_sequence_text_type, evalue_text, fasta_from_text,
+    fastq_to_fasta, head_lines, max_threads, run_process,
+    run_cancellable, sequence_file_format,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -639,8 +641,7 @@ def blast_two_sets(query_fasta, subject_fasta, out_path, blast_type="blastn",
                    num_alignments=DEFAULT_ALIGNMENTS_TEXT,
                    makeblastdb_opts="", blast_opts="", out_fmt="6",
                    log=None):
-    """Port of CompareTwoSeqSet.compare() for the 'Two Sequence Files' and
-    'Several Sequences to a Big File' pages.
+    """Port of CompareTwoSeqSet.compare() for the unified query/subject page.
 
     The database is built in a private temporary directory, so no
     ``*.TBtoolsDB`` files are left next to the subject FASTA.  BLAST is always
@@ -1306,13 +1307,6 @@ def reciprocal_blast(query_fasta, subject_fasta, out_prefix, threads=2,
 # ==================== GTK page controllers ====================
 
 
-_OUTFMT_MAP = {
-    "Tabular": "6",
-    "XML": "5",
-    "JSON": "15",
-}
-
-
 def _output_extension(out_fmt):
     if out_fmt == "5":
         return ".xml"
@@ -1321,205 +1315,236 @@ def _output_extension(out_fmt):
     return ".txt"
 
 
-class _BlastTwoSetsBase(GxfPageController):
-    tool_label = "BlastTwoSets"
+class BlastQueryVsSubjectController(GxfPageController):
+    """Unified query-vs-subject BLAST page (files, paste, FASTA or FastQ)."""
+
+    tool_label = "BlastQueryVsSubject"
 
     def setup(self):
+        self.query_notebook = self.builder.get_object("query_notebook")
+        self.subject_notebook = self.builder.get_object("subject_notebook")
         self.query_entry = self.builder.get_object("query_fasta_entry")
         self.query_btn = self.builder.get_object("query_fasta_btn")
+        self.query_view = self.builder.get_object("query_set_textview")
         self.subject_entry = self.builder.get_object("subject_fasta_entry")
         self.subject_btn = self.builder.get_object("subject_fasta_btn")
+        self.subject_view = self.builder.get_object("subject_set_textview")
         self.output_entry = self.builder.get_object("output_blast_entry")
         self.output_btn = self.builder.get_object("output_blast_btn")
-        self.blast_combo = self.builder.get_object("blast_type_combo")
-        self.evalue_entry = self.builder.get_object("evalue_entry")
-        self.hits_entry = self.builder.get_object("num_hits_entry")
-        self.alignments_entry = self.builder.get_object("num_alignments_entry")
-        self.outfmt_combo = self.builder.get_object("outfmt_combo")
-        self.blast_program_label = self.builder.get_object(
-            "blast_program_label"
-        )
-        self._detected_program = None
         self.query_type_label = self.builder.get_object("query_type_label")
         self.subject_type_label = self.builder.get_object(
             "subject_type_label"
         )
+        self.program_label = self.builder.get_object("blast_program_label")
         self.mode_hint_label = self.builder.get_object("mode_hint_label")
         self.mode_warning_label = self.builder.get_object(
             "mode_warning_label"
         )
-        apply_blast_defaults(self.evalue_entry, self.hits_entry,
-                             self.alignments_entry)
+        self.evalue_entry = self.builder.get_object("evalue_entry")
+        self.hits_entry = self.builder.get_object("num_hits_entry")
+        self.alignments_entry = self.builder.get_object(
+            "num_alignments_entry"
+        )
+        self.outfmt_combo = self.builder.get_object("outfmt_combo")
 
         bind_file_chooser(
             self.query_btn, self.query_entry, self.window,
-            mode="open", title="Select Query FASTA File",
+            mode="open", title="Select Query FASTA/FastQ File",
         )
         bind_file_chooser(
             self.subject_btn, self.subject_entry, self.window,
-            mode="open", title="Select Subject FASTA File",
+            mode="open", title="Select Subject FASTA/FastQ File",
         )
         bind_file_chooser(
             self.output_btn, self.output_entry, self.window,
             mode="save", title="Save BLAST Result",
         )
-        for entry, is_output in (
-            (self.query_entry, False),
-            (self.subject_entry, False),
-            (self.output_entry, True),
-        ):
+        for entry in (self.query_entry, self.subject_entry):
             target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-            target.connect("drop", self._on_drop, entry, is_output)
+            target.connect("drop", self._on_entry_drop, entry)
             entry.add_controller(target)
+        drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        drop.connect("drop", self._on_entry_drop, self.output_entry)
+        self.output_entry.add_controller(drop)
+
         self.run_btn.connect("clicked", self._on_run_clicked)
         self._detect_timeout = None
-        self.query_entry.connect("changed", self._on_file_changed)
-        self.subject_entry.connect("changed", self._on_file_changed)
+        self._detected_program = None
+        self.query_entry.connect("changed", self._on_input_changed)
+        self.subject_entry.connect("changed", self._on_input_changed)
+        self.query_view.get_buffer().connect("changed", self._on_input_changed)
+        self.subject_view.get_buffer().connect(
+            "changed", self._on_input_changed
+        )
+        self.query_notebook.connect("switch-page",
+                                    self._on_notebook_switched)
+        self.subject_notebook.connect("switch-page",
+                                      self._on_notebook_switched)
+        apply_blast_defaults(self.evalue_entry, self.hits_entry,
+                             self.alignments_entry)
         self._refresh_detection()
 
-    def _on_file_changed(self, _entry):
+    def _on_entry_drop(self, _target, value, _x, _y, entry):
+        try:
+            files = value.get_files()
+        except Exception:
+            return False
+        if not files or not files[0].get_path():
+            return False
+        entry.set_text(files[0].get_path())
+        return True
+
+    def _on_input_changed(self, _widget):
         if self._detect_timeout is not None:
             GLib.source_remove(self._detect_timeout)
-        self._detect_timeout = GLib.timeout_add(300, self._detect_after_delay)
+        self._detect_timeout = GLib.timeout_add(
+            250, self._detect_after_delay
+        )
 
     def _detect_after_delay(self):
         self._detect_timeout = None
         self._refresh_detection()
         return False
 
+    def _on_notebook_switched(self, _notebook, _page, _page_num):
+        self._refresh_detection()
+
     @staticmethod
-    def _type_text(path, sequence_type):
+    def _view_text(view):
+        buffer = view.get_buffer()
+        return buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(),
+                               True)
+
+    def _source_info(self, notebook, entry, view):
+        if notebook is not None and notebook.get_current_page() == 1:
+            text = self._view_text(view)
+            if not text.strip():
+                return "Unknown", "—", "Paste"
+            sequence_type = detect_sequence_text_type(text)
+            label = sequence_type
+            if text.lstrip().startswith("@"):
+                label = f"{sequence_type} (FastQ)"
+            return sequence_type, label, "Paste"
+        path = entry.get_text().strip()
         if not path or not os.path.isfile(path):
-            return "—"
-        return sequence_type
+            return "Unknown", "—", "File"
+        file_type = detect_sequence_file_type(path)
+        file_format = sequence_file_format(path)
+        label = file_type
+        if file_format == "FastQ":
+            label = f"{file_type} (FastQ)"
+        return file_type, label, "File"
 
     def _refresh_detection(self):
-        query = self.query_entry.get_text().strip()
-        subject = self.subject_entry.get_text().strip()
-        query_type = (detect_fasta_type(query)
-                      if query and os.path.isfile(query) else "Unknown")
-        subject_type = (detect_fasta_type(subject)
-                        if subject and os.path.isfile(subject) else "Unknown")
+        query_type, query_label, query_mode = self._source_info(
+            self.query_notebook, self.query_entry, self.query_view
+        )
+        subject_type, subject_label, subject_mode = self._source_info(
+            self.subject_notebook, self.subject_entry, self.subject_view
+        )
         if self.query_type_label is not None:
             self.query_type_label.set_text(
-                "Detected type: " + self._type_text(query, query_type)
+                "Detected type: " + (query_label or "—")
             )
         if self.subject_type_label is not None:
             self.subject_type_label.set_text(
-                "Detected type: " + self._type_text(subject, subject_type)
+                "Detected type: " + (subject_label or "—")
             )
-        if not query or not subject:
+        if query_type == "Unknown" or subject_type == "Unknown":
             if self.mode_hint_label is not None:
                 self.mode_hint_label.set_text(
-                    "Select the query and subject FASTA files to auto-detect "
-                    "their types and choose the BLAST program."
+                    "Select a query and a subject (file or paste) to "
+                    "auto-detect their types and choose the BLAST program."
                 )
             if self.mode_warning_label is not None:
                 self.mode_warning_label.set_visible(False)
+            if self.program_label is not None:
+                self.program_label.set_text("Auto")
             self._detected_program = None
-            if self.blast_program_label is not None:
-                self.blast_program_label.set_text("Auto")
-            if self.blast_combo is not None:
-                self.blast_combo.set_sensitive(True)
-            self.run_btn.set_sensitive(True)
-            return
-        if not os.path.isfile(query) or not os.path.isfile(subject):
-            if self.mode_hint_label is not None:
-                self.mode_hint_label.set_text(
-                    "Waiting for both FASTA files before choosing a program."
-                )
-            if self.mode_warning_label is not None:
-                self.mode_warning_label.set_visible(False)
-            self._detected_program = None
-            if self.blast_program_label is not None:
-                self.blast_program_label.set_text("Auto")
-            if self.blast_combo is not None:
-                self.blast_combo.set_sensitive(True)
             self.run_btn.set_sensitive(True)
             return
         warning = ""
         if "Mixed" in (query_type, subject_type):
             warning = ("Mixed protein/nucleotide sequences detected; split "
-                       "them into separate FASTA files.")
-        elif "Unknown" in (query_type, subject_type):
-            warning = ("Sequence type could not be detected; check the FASTA "
-                       "files.")
+                       "them into separate inputs.")
         program = blast_program_for_types(query_type, subject_type)
-        if warning:
+        if warning or program is None:
             if self.mode_hint_label is not None:
                 self.mode_hint_label.set_text(
                     f"Query: {query_type} · Subject: {subject_type}"
                 )
             if self.mode_warning_label is not None:
-                self.mode_warning_label.set_text(warning)
+                self.mode_warning_label.set_text(
+                    warning or "No supported program matches these types."
+                )
                 self.mode_warning_label.set_visible(True)
+            if self.program_label is not None:
+                self.program_label.set_text("Auto")
             self._detected_program = None
-            if self.blast_program_label is not None:
-                self.blast_program_label.set_text("Auto")
-            if self.blast_combo is not None:
-                self.blast_combo.set_sensitive(True)
             self.run_btn.set_sensitive(False)
             return
-        if program:
-            explanation = {
-                "blastp": "Direct protein–protein comparison",
-                "blastn": "Direct nucleotide–nucleotide comparison",
-                "tblastn": "Protein query vs translated DNA database",
-                "blastx": "Translated DNA query vs protein database",
-            }.get(program, program)
-            if self.mode_hint_label is not None:
-                self.mode_hint_label.set_text(
-                    f"Query: {query_type} · Subject: {subject_type} → "
-                    f"{program} ({explanation})"
-                )
-            self._detected_program = program
-            if self.blast_program_label is not None:
-                self.blast_program_label.set_text(f"Auto ({program})")
-            if (self.blast_combo is not None
-                    and self.blast_combo.get_active_id() != program):
-                self.blast_combo.set_active_id(program)
-            if self.blast_combo is not None:
-                self.blast_combo.set_sensitive(False)
-            if self.mode_warning_label is not None:
-                self.mode_warning_label.set_visible(False)
-            self.run_btn.set_sensitive(True)
-            return
+        explanation = {
+            "blastp": "Direct protein–protein comparison",
+            "blastn": "Direct nucleotide–nucleotide comparison",
+            "tblastn": "Protein query vs translated DNA database",
+            "blastx": "Translated DNA query vs protein database",
+        }.get(program, program)
         if self.mode_hint_label is not None:
             self.mode_hint_label.set_text(
-                f"Query: {query_type} · Subject: {subject_type}"
+                f"Query: {query_type} ({query_mode}) · Subject: "
+                f"{subject_type} ({subject_mode}) → {program} "
+                f"({explanation})"
             )
+        if self.program_label is not None:
+            self.program_label.set_text(f"Auto ({program})")
         if self.mode_warning_label is not None:
-            self.mode_warning_label.set_text(
-                "No supported program matches these sequence types."
+            self.mode_warning_label.set_visible(False)
+        self._detected_program = program
+        self.run_btn.set_sensitive(True)
+
+    def _materialize_source(self, notebook, entry, view, default_id, temps):
+        if notebook is not None and notebook.get_current_page() == 1:
+            text = self._view_text(view).strip()
+            if not text:
+                raise ValueError(f"{default_id} input is empty")
+            handle, fasta_path = tempfile.mkstemp(
+                prefix=f"gntools_{default_id.lower()}_", suffix=".fasta"
             )
-            self.mode_warning_label.set_visible(True)
-        self._detected_program = None
-        if self.blast_program_label is not None:
-            self.blast_program_label.set_text("Auto")
-        if self.blast_combo is not None:
-            self.blast_combo.set_sensitive(True)
-        self.run_btn.set_sensitive(False)
+            os.close(handle)
+            temps.append(fasta_path)
+            if text.startswith("@"):
+                handle, fastq_path = tempfile.mkstemp(
+                    prefix=f"gntools_{default_id.lower()}_", suffix=".fq"
+                )
+                os.close(handle)
+                with open(fastq_path, "w", encoding="utf-8") as writer:
+                    writer.write(text + "\n")
+                try:
+                    fastq_to_fasta(fastq_path, fasta_path)
+                finally:
+                    try:
+                        os.unlink(fastq_path)
+                    except OSError:
+                        pass
+            else:
+                with open(fasta_path, "w", encoding="utf-8") as writer:
+                    writer.write(fasta_from_text(text, default_id))
+            return fasta_path, "Paste"
+        path = entry.get_text().strip()
+        if not path or not os.path.isfile(path):
+            raise ValueError(f"{default_id} file not found: "
+                             f"{path or '(not set)'}")
+        if sequence_file_format(path) == "FastQ":
+            handle, fasta_path = tempfile.mkstemp(
+                prefix=f"gntools_{default_id.lower()}_", suffix=".fasta"
+            )
+            os.close(handle)
+            temps.append(fasta_path)
+            fastq_to_fasta(path, fasta_path)
+            return fasta_path, f"FastQ: {path}"
+        return path, path
 
-    def _on_drop(self, target, value, x, y, entry, is_output):
-        try:
-            files = value.get_files()
-        except Exception:
-            return False
-        if not files:
-            return False
-        path = files[0].get_path()
-        if not path:
-            return False
-        if os.path.isdir(path) and not is_output:
-            return False
-        entry.set_text(path)
-        return True
-
-    @staticmethod
-    def _entry_text(entry):
-        return entry.get_text().strip() if entry is not None else ""
-
-    def _on_run_clicked(self, btn):
+    def _on_run_clicked(self, _button):
         if self._detect_timeout is not None:
             GLib.source_remove(self._detect_timeout)
             self._detect_timeout = None
@@ -1531,65 +1556,101 @@ class _BlastTwoSetsBase(GxfPageController):
                 f"{self.mode_warning_label.get_text()}"
             )
             return
-        query = self.query_entry.get_text().strip()
-        subject = self.subject_entry.get_text().strip()
-        if not query or not os.path.isfile(query):
-            self._append_log(
-                f"[{self.tool_label}] Error: query FASTA not found: "
-                f"{query or '(not set)'}"
+        temps = []
+        try:
+            query_path, query_source = self._materialize_source(
+                self.query_notebook, self.query_entry, self.query_view,
+                "Query", temps,
             )
-            return
-        if not subject or not os.path.isfile(subject):
-            self._append_log(
-                f"[{self.tool_label}] Error: subject FASTA not found: "
-                f"{subject or '(not set)'}"
+            subject_path, subject_source = self._materialize_source(
+                self.subject_notebook, self.subject_entry, self.subject_view,
+                "Subject", temps,
             )
+            query_type = detect_fasta_type(query_path)
+            subject_type = detect_fasta_type(subject_path)
+            blast_type = blast_program_for_types(query_type, subject_type)
+            if blast_type is None:
+                raise ValueError("unsupported sequence type combination")
+        except (ValueError, OSError) as error:
+            for path in temps:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
+            self._append_log(f"[{self.tool_label}] Error: {error}")
             return
-        blast_type = self._detected_program or "blastn"
+
         out_fmt = blast_outfmt(
             self.outfmt_combo.get_active_id() or DEFAULT_OUTFMT
         )
         out_path = self.output_entry.get_text().strip()
-        if not out_path:
-            stem = os.path.splitext(os.path.basename(query))[0]
-            subject_stem = os.path.splitext(os.path.basename(subject))[0]
-            out_path = os.path.join(
-                os.path.dirname(query) or ".",
-                f"{stem}.vs.{subject_stem}.blast{_output_extension(out_fmt)}",
-            )
-        elif os.path.isdir(out_path):
-            stem = os.path.splitext(os.path.basename(query))[0]
-            subject_stem = os.path.splitext(os.path.basename(subject))[0]
-            out_path = os.path.join(
-                out_path,
-                f"{stem}.vs.{subject_stem}.blast{_output_extension(out_fmt)}",
-            )
-
-        threads = max_threads()
-        self._append_log(
-            f"[{self.tool_label}] Starting: {blast_type} {query} vs {subject} "
-            f"-> {out_path}"
+        query_paste = (self.query_notebook is not None
+                       and self.query_notebook.get_current_page() == 1)
+        subject_paste = (self.subject_notebook is not None
+                         and self.subject_notebook.get_current_page() == 1)
+        query_file = self.query_entry.get_text().strip()
+        subject_file = self.subject_entry.get_text().strip()
+        query_stem = ("query" if query_paste
+                      else os.path.splitext(
+                          os.path.basename(query_file))[0] or "query")
+        subject_stem = ("subject" if subject_paste
+                        else os.path.splitext(
+                            os.path.basename(subject_file))[0] or "subject")
+        fallback_dir = (os.path.dirname(query_file) if query_file
+                        and not query_paste else os.getcwd())
+        default_name = (
+            f"{query_stem}.vs.{subject_stem}.blast"
+            f"{_output_extension(out_fmt)}"
         )
+        if not out_path:
+            out_path = os.path.join(fallback_dir, default_name)
+        elif os.path.isdir(out_path):
+            out_path = os.path.join(out_path, default_name)
+        out_path = os.path.abspath(os.path.expanduser(out_path))
+
+        self._append_log(
+            f"[{self.tool_label}] Starting: {blast_type} "
+            f"query={query_source} subject={subject_source} -> {out_path}"
+        )
+
+        def work():
+            try:
+                return blast_two_sets(
+                    query_path, subject_path, out_path,
+                    blast_type=blast_type, threads=max_threads(),
+                    evalue=evalue_text(self.evalue_entry),
+                    num_hits=self.hits_entry.get_text().strip(),
+                    num_alignments=self.alignments_entry.get_text().strip(),
+                    out_fmt=out_fmt, log=self._append_log,
+                )
+            finally:
+                for path in temps:
+                    try:
+                        os.unlink(path)
+                    except OSError:
+                        pass
 
         def done(stats, error):
             if error is not None:
                 self._append_log(f"[{self.tool_label}] Error: {error}")
-                self._set_result(f"# BLAST\n\nError:\n{error}\n")
+                self._set_result(
+                    f"# BLAST Query vs Subject\n\nError:\n{error}\n"
+                )
                 return
-            status = stats["status"]
             self._append_log(
-                f"[{self.tool_label}] {status}: {stats['queries']} query "
-                f"sequence(s), {stats['hits']} hit(s), exit "
+                f"[{self.tool_label}] {stats['status']}: "
+                f"{stats['queries']} query sequence(s), "
+                f"{stats['hits']} hit(s), exit "
                 f"{stats['blast_exit_code']}."
             )
             self._append_log(f"[{self.tool_label}] Output: {stats['out_path']}")
             lines = [
-                "# BLAST",
-                f"Status: {status}",
+                "# BLAST Query vs Subject",
+                f"Status: {stats['status']}",
                 f"Program: {stats['blast_type']}",
                 f"Output format: {stats['out_fmt']}",
-                f"Query: {query}",
-                f"Subject: {subject}",
+                f"Query: {query_source}",
+                f"Subject: {subject_source}",
                 f"Output: {stats['out_path']}",
                 f"Query sequences: {stats['queries']}",
                 f"Hits: {stats['hits']}",
@@ -1606,25 +1667,7 @@ class _BlastTwoSetsBase(GxfPageController):
             lines.append(head_lines(stats["out_path"]))
             self._set_result("\n".join(lines) + "\n")
 
-        run_cancellable(self, 
-            lambda: blast_two_sets(
-                query, subject, out_path, blast_type=blast_type,
-                threads=threads,
-                evalue=evalue_text(self.evalue_entry),
-                num_hits=self.hits_entry.get_text().strip(),
-                num_alignments=self.alignments_entry.get_text().strip(),
-                out_fmt=out_fmt, log=self._append_log,
-            ),
-            done,
-        )
-
-
-class BlastTwoSequenceFilesController(_BlastTwoSetsBase):
-    tool_label = "BlastTwoSeqFiles"
-
-
-class BlastSeveralSeq2BigFileController(_BlastTwoSetsBase):
-    tool_label = "BlastSeveralSeq2Big"
+        run_cancellable(self, work, done)
 
 
 class ReciprocalBlastController(GxfPageController):
@@ -1760,197 +1803,6 @@ class ReciprocalBlastController(GxfPageController):
             ),
             done,
         )
-
-
-class BlastTwoSequenceSetsController(GxfPageController):
-    tool_label = "BlastTwoSeqSets"
-
-    def setup(self):
-        self.query_view = self.builder.get_object("query_set_textview")
-        self.subject_view = self.builder.get_object("subject_set_textview")
-        self.output_entry = self.builder.get_object("output_blast_entry")
-        self.output_btn = self.builder.get_object("output_blast_btn")
-        self.blast_combo = self.builder.get_object("blast_type_combo")
-        self.evalue_entry = self.builder.get_object("evalue_entry")
-        self.hits_entry = self.builder.get_object("num_hits_entry")
-        self.alignments_entry = self.builder.get_object("num_alignments_entry")
-        self.outfmt_combo = self.builder.get_object("outfmt_combo")
-        apply_blast_defaults(self.evalue_entry, self.hits_entry,
-                             self.alignments_entry)
-
-        bind_file_chooser(
-            self.output_btn, self.output_entry, self.window,
-            mode="save", title="Save BLAST Result",
-        )
-        target = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
-        target.connect("drop", self._on_output_drop)
-        self.output_entry.add_controller(target)
-        self.run_btn.connect("clicked", self._on_run_clicked)
-
-    def _on_output_drop(self, target, value, x, y):
-        try:
-            files = value.get_files()
-        except Exception:
-            return False
-        if not files:
-            return False
-        path = files[0].get_path()
-        if not path:
-            return False
-        self.output_entry.set_text(path)
-        return True
-
-    @staticmethod
-    def _view_text(view):
-        buffer = view.get_buffer()
-        return buffer.get_text(
-            buffer.get_start_iter(), buffer.get_end_iter(), True
-        )
-
-    def _on_run_clicked(self, btn):
-        query_text = self._view_text(self.query_view).lstrip()
-        subject_text = self._view_text(self.subject_view).lstrip()
-        if not query_text.strip():
-            self._append_log(
-                f"[{self.tool_label}] Error: the query sequence set is empty."
-            )
-            return
-        if not subject_text.strip():
-            self._append_log(
-                f"[{self.tool_label}] Error: the subject sequence set is empty."
-            )
-            return
-        blast_type = self._detected_program or "blastn"
-        out_fmt = blast_outfmt(
-            self.outfmt_combo.get_active_id() or DEFAULT_OUTFMT
-        )
-        out_path = self.output_entry.get_text().strip()
-        if not out_path or os.path.isdir(out_path):
-            handle, out_path = tempfile.mkstemp(
-                prefix="gntools_blast_", suffix=_output_extension(out_fmt)
-            )
-            os.close(handle)
-        work_dir = tempfile.mkdtemp(prefix="gntools_blast_sets_")
-        query_path = os.path.join(work_dir, "query.fa")
-        subject_path = os.path.join(work_dir, "subject.fa")
-        with open(query_path, "w", encoding="utf-8") as writer:
-            writer.write(
-                query_text if query_text.startswith(">")
-                else ">Query\n" + query_text
-            )
-            if not query_text.endswith("\n"):
-                writer.write("\n")
-        with open(subject_path, "w", encoding="utf-8") as writer:
-            writer.write(
-                subject_text if subject_text.startswith(">")
-                else ">Subject\n" + subject_text
-            )
-            if not subject_text.endswith("\n"):
-                writer.write("\n")
-
-        threads = max_threads()
-        self._append_log(
-            f"[{self.tool_label}] Starting: {blast_type} sequence sets -> "
-            f"{out_path}"
-        )
-
-        def work():
-            try:
-                return blast_two_sets(
-                    query_path, subject_path, out_path,
-                    blast_type=blast_type, threads=threads,
-                    evalue=evalue_text(self.evalue_entry),
-                    num_hits=self.hits_entry.get_text().strip(),
-                    num_alignments=self.alignments_entry.get_text().strip(),
-                    out_fmt=out_fmt, log=self._append_log,
-                )
-            finally:
-                shutil.rmtree(work_dir, ignore_errors=True)
-
-        def done(stats, error):
-            if error is not None:
-                self._append_log(f"[{self.tool_label}] Error: {error}")
-                self._set_result(f"# BLAST\n\nError:\n{error}\n")
-                return
-            self._append_log(
-                f"[{self.tool_label}] {stats['status']}: "
-                f"{stats['queries']} query sequence(s), "
-                f"{stats['hits']} hit(s), exit {stats['blast_exit_code']}."
-            )
-            self._append_log(f"[{self.tool_label}] Output: {stats['out_path']}")
-            self._set_result(
-                "# BLAST (Two Sequence Sets)\n"
-                f"Status: {stats['status']}\n"
-                f"Program: {stats['blast_type']}\n"
-                f"Output format: {stats['out_fmt']}\n"
-                f"Output: {stats['out_path']}\n"
-                f"Query sequences: {stats['queries']}\n"
-                f"Hits: {stats['hits']}\n"
-                f"BLAST exit code: {stats['blast_exit_code']}\n"
-                "\nResult preview (first 500 lines):\n"
-                + head_lines(stats["out_path"]) + "\n"
-            )
-
-        run_cancellable(self, work, done)
-
-
-def best_id_converter(query_fasta, subject_fasta, out_prefix, threads=2,
-                      use_diamond=False, log=None):
-    """Port of BestIDConverter.process().
-
-    Runs ReciprocalBlast with 5 retained best hits and min identity 0, then
-    writes ``<prefix>.IDconverted.Result.xls`` with a Query_ID/Subject_ID/
-    Quality table, classifying every first-seen query as
-    Excellent/Good/Average/Fair/Poor from the reciprocal mapping table.
-    """
-    query_fasta = _require_file(query_fasta, "query protein FASTA")
-    subject_fasta = _require_file(subject_fasta, "subject protein FASTA")
-    prefix = os.fspath(out_prefix)
-    if prefix == "":
-        raise ValueError("out_prefix is required")
-    result = reciprocal_blast(
-        query_fasta, subject_fasta, prefix,
-        threads=threads, evalue="1e-5", min_identity="0",
-        min_weighted_coverage="0.33", retain_best_hit="5",
-        use_diamond=use_diamond, clean_tmp=True, log=log,
-    )
-    if result["status"] != "SUCCESS":
-        return result
-    mapping_path = result["mapping_table"]
-    out_path = prefix + ".IDconverted.Result.xls"
-    quality_order = ("Excellent", "Good", "Average", "Fair", "Poor")
-    seen = set()
-    rows = 0
-    with open(mapping_path, "r", encoding="utf-8") as reader:
-        lines = reader.read().splitlines()
-    with open(out_path, "w", encoding="utf-8") as writer:
-        writer.write("Query_ID\tSubject_ID\tQuality\n")
-        for level in quality_order:
-            for line in lines:
-                columns = line.split("\t")
-                if not columns or columns[0] == "Query_ID":
-                    continue
-                if len(columns) < 6:
-                    continue
-                if columns[5] == "Hit":
-                    if columns[1] == "1" and columns[3] == "1":
-                        flag = "Excellent"
-                    elif columns[1] == "1":
-                        flag = "Good"
-                    elif columns[3] == "1":
-                        flag = "Average"
-                    else:
-                        flag = "Fair"
-                else:
-                    flag = "Poor"
-                if flag != level or columns[0] in seen:
-                    continue
-                seen.add(columns[0])
-                writer.write(f"{columns[0]}\t{columns[2]}\t{flag}\n")
-                rows += 1
-    result["id_converted_path"] = out_path
-    result["id_converted_rows"] = rows
-    return result
 
 
 class BestIDConverterController(GxfPageController):

@@ -15,21 +15,17 @@
         <property name="spacing">4</property>
         <child>
           <object class="GtkLabel" id="page_title">
-            <property name="label">Several Sequences to a Big File [Commonly Used]</property>
+            <property name="label">BLAST Query vs Subject</property>
             <property name="xalign">0</property>
-            <style>
-              <class name="title-2"/>
-            </style>
+            <style><class name="title-2"/></style>
           </object>
         </child>
         <child>
           <object class="GtkLabel" id="page_description">
-            <property name="label">BLASTs several query sequences against one large subject FASTA (built as a local database) and writes tabular, XML or JSON output.</property>
+            <property name="label">Compares query sequences with a subject set. Query and subject can be FASTA or FastQ files, or pasted sequences; sequence type and BLAST program are detected automatically.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
-            <style>
-              <class name="dim-label"/>
-            </style>
+            <style><class name="dim-label"/></style>
           </object>
         </child>
       </object>
@@ -55,45 +51,82 @@
                     <property name="margin-end">12</property>
                     <child>
                       <object class="GtkLabel">
-                        <property name="label">Set Query Sequences (FASTA)</property>
+                        <property name="label">Query sequences</property>
                         <property name="xalign">0</property>
-                        <property name="selectable">true</property>
                       </object>
                     </child>
                     <child>
-                      <object class="GtkBox">
-                        <property name="orientation">horizontal</property>
-                        <property name="spacing">8</property>
+                      <object class="GtkNotebook" id="query_notebook">
                         <child>
-                          <object class="GtkEntry" id="query_fasta_entry">
-                            <property name="placeholder-text">Path to the query FASTA file</property>
-                            <property name="hexpand">true</property>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">8</property>
+                            <property name="margin-top">8</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="orientation">horizontal</property>
+                                <property name="spacing">8</property>
+                                <child>
+                                  <object class="GtkEntry" id="query_fasta_entry">
+                                    <property name="placeholder-text">Path to a FASTA or FastQ query file</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="query_fasta_btn">
+                                    <property name="icon-name">document-open-symbolic</property>
+                                    <property name="tooltip-text">Open query file</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="query_type_label">
+                                <property name="label">Detected type: —</property>
+                                <property name="xalign">0</property>
+                                <style><class name="dim-label"/></style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Drag and drop a FASTA or FastQ file here, or click the browse button.</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style><class name="dim-label"/></style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="tab">
+                          <object class="GtkLabel">
+                            <property name="label">File</property>
                           </object>
                         </child>
                         <child>
-                          <object class="GtkButton" id="query_fasta_btn">
-                            <property name="icon-name">document-open-symbolic</property>
-                            <property name="tooltip-text">Open file</property>
+                          <object class="GtkScrolledWindow">
+                            <property name="min-content-height">120</property>
+                            <property name="hscrollbar-policy">automatic</property>
+                            <child>
+                              <object class="GtkTextView" id="query_set_textview">
+                                <property name="monospace">true</property>
+                                <property name="wrap-mode">none</property>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="tab">
+                          <object class="GtkLabel">
+                            <property name="label">Paste</property>
                           </object>
                         </child>
                       </object>
                     </child>
                     <child>
                       <object class="GtkLabel">
-                        <property name="label">Drag and drop a file here, or click the browse button</property>
+                        <property name="label">Choose the File tab for FASTA/FastQ paths, or the Paste tab for pasted FASTA/raw sequences.</property>
                         <property name="xalign">0</property>
                         <property name="wrap">true</property>
-                        <property name="selectable">true</property>
-                        <style>
-                          <class name="dim-label"/>
-                        </style>
-                      </object>
-                      <object class="GtkLabel" id="query_type_label">
-                        <property name="label">Detected type: —</property>
-                        <property name="xalign">0</property>
-                        <style>
-                          <class name="dim-label"/>
-                        </style>
+                        <style><class name="dim-label"/></style>
                       </object>
                     </child>
                   </object>
@@ -112,45 +145,74 @@
                     <property name="margin-end">12</property>
                     <child>
                       <object class="GtkLabel">
-                        <property name="label">Set Big Subject FASTA File</property>
+                        <property name="label">Subject sequences (database)</property>
                         <property name="xalign">0</property>
-                        <property name="selectable">true</property>
                       </object>
                     </child>
                     <child>
-                      <object class="GtkBox">
-                        <property name="orientation">horizontal</property>
-                        <property name="spacing">8</property>
+                      <object class="GtkNotebook" id="subject_notebook">
                         <child>
-                          <object class="GtkEntry" id="subject_fasta_entry">
-                            <property name="placeholder-text">Path to the big subject FASTA file</property>
-                            <property name="hexpand">true</property>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">8</property>
+                            <property name="margin-top">8</property>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="orientation">horizontal</property>
+                                <property name="spacing">8</property>
+                                <child>
+                                  <object class="GtkEntry" id="subject_fasta_entry">
+                                    <property name="placeholder-text">Path to a FASTA or FastQ subject file</property>
+                                    <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="subject_fasta_btn">
+                                    <property name="icon-name">document-open-symbolic</property>
+                                    <property name="tooltip-text">Open subject file</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="subject_type_label">
+                                <property name="label">Detected type: —</property>
+                                <property name="xalign">0</property>
+                                <style><class name="dim-label"/></style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">FastQ subjects are converted to FASTA before the temporary BLAST database is built.</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style><class name="dim-label"/></style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child type="tab">
+                          <object class="GtkLabel">
+                            <property name="label">File</property>
                           </object>
                         </child>
                         <child>
-                          <object class="GtkButton" id="subject_fasta_btn">
-                            <property name="icon-name">document-open-symbolic</property>
-                            <property name="tooltip-text">Open file</property>
+                          <object class="GtkScrolledWindow">
+                            <property name="min-content-height">120</property>
+                            <property name="hscrollbar-policy">automatic</property>
+                            <child>
+                              <object class="GtkTextView" id="subject_set_textview">
+                                <property name="monospace">true</property>
+                                <property name="wrap-mode">none</property>
+                              </object>
+                            </child>
                           </object>
                         </child>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">Drag and drop a file here, or click the browse button</property>
-                        <property name="xalign">0</property>
-                        <property name="wrap">true</property>
-                        <property name="selectable">true</property>
-                        <style>
-                          <class name="dim-label"/>
-                        </style>
-                      </object>
-                      <object class="GtkLabel" id="subject_type_label">
-                        <property name="label">Detected type: —</property>
-                        <property name="xalign">0</property>
-                        <style>
-                          <class name="dim-label"/>
-                        </style>
+                        <child type="tab">
+                          <object class="GtkLabel">
+                            <property name="label">Paste</property>
+                          </object>
+                        </child>
                       </object>
                     </child>
                   </object>
@@ -169,9 +231,8 @@
                     <property name="margin-end">12</property>
                     <child>
                       <object class="GtkLabel">
-                        <property name="label">Set Output BLAST Result</property>
+                        <property name="label">Output BLAST result</property>
                         <property name="xalign">0</property>
-                        <property name="selectable">true</property>
                       </object>
                     </child>
                     <child>
@@ -187,20 +248,9 @@
                         <child>
                           <object class="GtkButton" id="output_blast_btn">
                             <property name="icon-name">document-save-symbolic</property>
-                            <property name="tooltip-text">Save file</property>
+                            <property name="tooltip-text">Save BLAST result</property>
                           </object>
                         </child>
-                      </object>
-                    </child>
-                    <child>
-                      <object class="GtkLabel">
-                        <property name="label">Drag and drop a file here, or click the browse button</property>
-                        <property name="xalign">0</property>
-                        <property name="wrap">true</property>
-                        <property name="selectable">true</property>
-                        <style>
-                          <class name="dim-label"/>
-                        </style>
                       </object>
                     </child>
                   </object>
@@ -236,32 +286,26 @@
                       <object class="GtkLabel" id="blast_program_label">
                         <property name="label">Auto</property>
                         <property name="xalign">0</property>
-                        <style>
-                          <class name="heading"/>
-                        </style>
+                        <style><class name="heading"/></style>
                       </object>
                     </child>
                   </object>
                 </child>
                 <child>
                   <object class="GtkLabel" id="mode_hint_label">
-                    <property name="label">Select the query and subject FASTA files to auto-detect their types.</property>
+                    <property name="label">Select query and subject sequences to auto-detect their types.</property>
                     <property name="xalign">0</property>
                     <property name="wrap">true</property>
-                    <style>
-                      <class name="dim-label"/>
-                    </style>
+                    <style><class name="dim-label"/></style>
                   </object>
                 </child>
                 <child>
                   <object class="GtkLabel" id="mode_warning_label">
-                    <property name="label">The selected BLAST program does not match the detected sequence types.</property>
+                    <property name="label">The detected sequence types do not match a supported BLAST program.</property>
                     <property name="visible">false</property>
                     <property name="xalign">0</property>
                     <property name="wrap">true</property>
-                    <style>
-                      <class name="error"/>
-                    </style>
+                    <style><class name="error"/></style>
                   </object>
                 </child>
                 <child>
@@ -347,6 +391,14 @@
                     </child>
                   </object>
                 </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">All available CPUs are used (up to 16). FastQ input is converted to FASTA automatically; its quality scores are not used, which is fine for BLAST.</property>
+                    <property name="xalign">0</property>
+                    <property name="wrap">true</property>
+                    <style><class name="dim-label"/></style>
+                  </object>
+                </child>
               </object>
             </child>
           </object>
@@ -360,18 +412,14 @@
         <child>
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
-            <style>
-              <class name="suggested-action"/>
-            </style>
+            <style><class name="suggested-action"/></style>
           </object>
         </child>
         <child>
           <object class="GtkButton" id="stop_button">
             <property name="label">Stop</property>
             <property name="sensitive">false</property>
-            <style>
-              <class name="destructive-action"/>
-            </style>
+            <style><class name="destructive-action"/></style>
           </object>
         </child>
         <child>
@@ -393,11 +441,6 @@
               <object class="GtkTextView" id="result_textview">
                 <property name="editable">false</property>
                 <property name="monospace">true</property>
-                <property name="wrap-mode">none</property>
-                <property name="top-margin">8</property>
-                <property name="bottom-margin">8</property>
-                <property name="left-margin">8</property>
-                <property name="right-margin">8</property>
               </object>
             </child>
           </object>
@@ -414,10 +457,6 @@
               <object class="GtkTextView" id="log_textview">
                 <property name="editable">false</property>
                 <property name="monospace">true</property>
-                <property name="top-margin">8</property>
-                <property name="bottom-margin">8</property>
-                <property name="left-margin">8</property>
-                <property name="right-margin">8</property>
               </object>
             </child>
           </object>

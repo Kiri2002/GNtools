@@ -56,11 +56,8 @@ menu_structure = {
         "BLAST GUI Wrapper": [
             "Remote BLAST (via Web)",
             "Blast Zone",
-            "Several Sequences to a Big File [Commonly Used]",
-            "Two Sequence Sets",
-            "Two Sequence Files",
+            "BLAST Query vs Subject",
             "Regions Between Two Genomes",
-            "Several Sequences to FastQ",
             "Reciprocal BLAST",
             "The Best ID Converter",
             "Quick Gene Family Identification",
