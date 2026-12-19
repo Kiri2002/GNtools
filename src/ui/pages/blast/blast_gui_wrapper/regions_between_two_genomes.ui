@@ -17,7 +17,9 @@
           <object class="GtkLabel" id="page_title">
             <property name="label">Regions Between Two Genomes</property>
             <property name="xalign">0</property>
-            <style><class name="title-2"/></style>
+            <style>
+              <class name="title-2"/>
+            </style>
           </object>
         </child>
         <child>
@@ -25,214 +27,231 @@
             <property name="label">Blasts the sequences of region pairs from two genomes (one region table) and writes a tab6-style table with adjusted coordinates.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
       </object>
     </child>
     <child>
-      <object class="GtkFrame">
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
+        <property name="spacing">12</property>
         <child>
           <object class="GtkBox">
             <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
+            <property name="spacing">12</property>
+            <property name="hexpand">true</property>
             <child>
-              <object class="GtkLabel">
-                <property name="label">Set Genome A FASTA File</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Genome A FASTA File</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="genome_a_entry">
+                            <property name="placeholder-text">Path to genome A FASTA</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="genome_a_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Open file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
               </object>
             </child>
             <child>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Genome B FASTA File</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="genome_b_entry">
+                            <property name="placeholder-text">Path to genome B FASTA</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="genome_b_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Open file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Region Info Table</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="region_info_entry">
+                            <property name="placeholder-text">chrA&lt;TAB&gt;startA&lt;TAB&gt;endA&lt;TAB&gt;chrB&lt;TAB&gt;startB&lt;TAB&gt;endB per line</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="region_info_btn">
+                            <property name="icon-name">document-open-symbolic</property>
+                            <property name="tooltip-text">Open file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkFrame">
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">8</property>
+                    <property name="margin-top">12</property>
+                    <property name="margin-bottom">12</property>
+                    <property name="margin-start">12</property>
+                    <property name="margin-end">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">Set Output File</property>
+                        <property name="xalign">0</property>
+                        <property name="selectable">true</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">8</property>
+                        <child>
+                          <object class="GtkEntry" id="output_tab6_entry">
+                            <property name="placeholder-text">Blank derives the table path next to genome A</property>
+                            <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkButton" id="output_tab6_btn">
+                            <property name="icon-name">document-save-symbolic</property>
+                            <property name="tooltip-text">Save file</property>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkFrame">
+            <property name="vexpand">true</property>
+            <property name="width-request">420</property>
+            <child>
               <object class="GtkBox">
-                <property name="orientation">horizontal</property>
+                <property name="orientation">vertical</property>
                 <property name="spacing">8</property>
+                <property name="margin-top">12</property>
+                <property name="margin-bottom">12</property>
+                <property name="margin-start">12</property>
+                <property name="margin-end">12</property>
                 <child>
-                  <object class="GtkEntry" id="genome_a_entry">
-                    <property name="placeholder-text">Path to genome A FASTA</property>
-                    <property name="hexpand">true</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">BLAST program</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">24</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkComboBoxText" id="blast_type_combo">
+                        <items>
+                          <item id="blastn">blastn</item>
+                          <item id="tblastx">tblastx</item>
+                        </items>
+                        <property name="active-id">blastn</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkButton" id="genome_a_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Genome B FASTA File</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="genome_b_entry">
-                    <property name="placeholder-text">Path to genome B FASTA</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="genome_b_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Region Info Table</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="region_info_entry">
-                    <property name="placeholder-text">chrA&lt;TAB&gt;startA&lt;TAB&gt;endA&lt;TAB&gt;chrB&lt;TAB&gt;startB&lt;TAB&gt;endB per line</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="region_info_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set Output Tab6 Table</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="output_tab6_entry">
-                    <property name="placeholder-text">Blank derives the table path next to genome A</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="output_tab6_btn">
-                    <property name="icon-name">document-save-symbolic</property>
-                    <property name="tooltip-text">Save file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">BLAST program</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">24</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkComboBoxText" id="blast_type_combo">
-                    <items>
-                      <item id="blastn">blastn</item>
-                      <item id="tblastx">tblastx</item>
-                    </items>
-                    <property name="active-id">blastn</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">E-value</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">24</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="evalue_entry">
-                    <property name="text">1e-5</property>
-                    <property name="width-chars">16</property>
+                  <object class="GtkBox">
+                    <property name="orientation">horizontal</property>
+                    <property name="spacing">12</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">E-value</property>
+                        <property name="xalign">0</property>
+                        <property name="width-chars">24</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkEntry" id="evalue_entry">
+                        <property name="text">1e-5</property>
+                        <property name="width-chars">16</property>
+                      </object>
+                    </child>
                   </object>
                 </child>
               </object>
@@ -248,7 +267,9 @@
         <child>
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
-            <style><class name="suggested-action"/></style>
+            <style>
+              <class name="suggested-action"/>
+            </style>
           </object>
         </child>
         <child>
