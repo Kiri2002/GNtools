@@ -11,7 +11,9 @@ from gi.repository import Gtk, GLib, Gdk, Gio, GObject
 from pathlib import Path
 
 from gntools.tools.blast_defaults import (
-    apply_blast_defaults, evalue_text, head_lines, max_threads,
+    apply_blast_defaults, detect_sequence_file_type, evalue_text,
+    fastq_to_fasta, head_lines, max_threads, run_process,
+    sequence_file_format,
 )
 from gntools.tools.widgets import bind_file_chooser
 from gntools.config import config
@@ -463,7 +465,7 @@ class BlastZoneController:
     # ================== + / - 按钮逻辑 ==================
     
     def _on_new_db_dialog(self):
-        dialog = Gtk.FileDialog(title="Select FASTA File to Build Database")
+        dialog = Gtk.FileDialog(title="Select FASTA or FastQ File to Build Database")
         dialog.open(self.window, None, self._on_fasta_selected_for_db)
 
     def _on_fasta_selected_for_db(self, dialog, result):
@@ -495,25 +497,36 @@ class BlastZoneController:
         name_dialog.connect("response", on_response)
         name_dialog.present()
 
-    def _build_blast_db(self, fasta_file, db_name):
+    def _build_blast_db(self, input_file, db_name):
         self._append_log(f"Building BLAST database '{db_name}'...")
         db_out_path = str(config.blast_db_dir / db_name)
-        
         backup_fasta_path = config.blast_db_dir / f"{db_name}.fasta"
-        try:
-            shutil.copy2(fasta_file, backup_fasta_path)
-        except Exception as e:
-            self._append_log(f"Warning: Failed to backup FASTA: {e}")
 
         def run_task():
-            seq_type = self._detect_sequence_type(fasta_file)
-            db_type = "prot" if seq_type == "prot" else "nucl"
-            cmd = ["makeblastdb", "-in", fasta_file, "-dbtype", db_type, "-out", db_out_path]
             try:
-                result = subprocess.run(cmd, capture_output=True, text=True, check=True)
-                return True, result.stdout + result.stderr
-            except subprocess.CalledProcessError as e:
-                return False, e.stderr
+                if sequence_file_format(input_file) == "FastQ":
+                    self._append_log(
+                        "[BLAST] FastQ input detected; converting to FASTA "
+                        f"for {backup_fasta_path.name}"
+                    )
+                    fastq_to_fasta(input_file, backup_fasta_path)
+                else:
+                    shutil.copy2(input_file, backup_fasta_path)
+            except OSError as error:
+                return False, f"Failed to prepare FASTA backup: {error}"
+
+            seq_type = detect_sequence_file_type(backup_fasta_path)
+            db_type = "prot" if seq_type == "Protein" else "nucl"
+            cmd = ["makeblastdb", "-in", str(backup_fasta_path),
+                   "-dbtype", db_type, "-out", db_out_path]
+            try:
+                result = run_process(cmd, capture_output=True, text=True,
+                                     check=True)
+                return True, (result.stdout or "") + (result.stderr or "")
+            except subprocess.CalledProcessError as error:
+                return False, error.stderr or str(error)
+            except OSError as error:
+                return False, str(error)
 
         def on_task_done(success, output):
             self._append_log(output)

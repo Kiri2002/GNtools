@@ -593,7 +593,8 @@ plain/gz fixtures, 12/12 combinations).
 
 **Blast Zone** — local BLAST DB manager (`Gtk.TreeStore`, context menus, DnD
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
-modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
+modeltest-ng/raxml-ng tree pipeline and PNG tree viewer. Database creation
+accepts FASTA or FastQ; FastQ is converted to the `.fasta` backup first.
 
 ## Shared helpers
 

@@ -13,8 +13,10 @@ BLAST databases — Blast Zone
 * Databases are read from the BLAST database directory
   (``~/.config/tbtools/blast_dbs`` by default). Groups can be created and
   databases moved between groups by drag & drop.
-* **+** creates a database from a FASTA with ``makeblastdb``; **−** deletes the
-  selected database; the context menu renames or deletes groups and databases.
+* **+** creates a database with ``makeblastdb`` from a FASTA or FastQ file;
+  FastQ input is converted to FASTA and stored as the ``.fasta`` backup before
+  the database is built. **−** deletes the selected database; the context menu
+  renames or deletes groups and databases.
 * A copy of the source FASTA is kept as ``<database_name>.fasta`` next to the
   database, and the tree pipeline uses it.
 * Select one or more databases (use the checkboxes), paste a query and press
