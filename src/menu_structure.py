@@ -55,7 +55,6 @@ menu_structure = {
     "BLAST": {
         "BLAST GUI Wrapper": [
             "Remote BLAST (via Web)",
-            "BLASTall (Remote Version)",
             "Blast Zone",
             "Several Sequences to a Big File [Commonly Used]",
             "Two Sequence Sets",

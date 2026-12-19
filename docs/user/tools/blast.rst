@@ -85,27 +85,6 @@ BLAST wrappers
      - Converts XML to a Blast+ table, the TBtools self-defined table or a
        summary table.
 
-BLASTall (Remote Version)
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-**BLAST → BLAST GUI Wrapper → BLASTall (Remote Version)** is the GTK client for
-XiaLab's remote BLAST service (the ``com.xialab.blastclient`` panel that
-TBtools launches for this leaf).
-
-* Configure **API Base URL** and an optional **API Key** (empty uses the
-  TBtools default). **Fetch Species** lists the species/database names offered
-  by the server; choose a database type, BLAST type, E-value and max targets.
-* The sequence is cleaned (FASTA header and whitespace removed, 5–100,000
-  characters), submitted to ``/blast/submit``, polled via ``/blast/status/…``
-  and downloaded from ``/blast/results/…`` in tabular or XML form. The optional
-  output path saves the result.
-* The default endpoint currently answers **HTTP 502** (its upstream is down), so
-  the page reports that error instead of hanging; it was verified end to end
-  against a local stub implementing the documented API. Point the Base URL at a
-  working mirror or future revival of the service. TLS verification is off by
-  default because the service uses a self-signed certificate (matching
-  TBtools); enable **Verify TLS** for a proper certificate.
-
 Notes
 -----
 

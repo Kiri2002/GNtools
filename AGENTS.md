@@ -191,8 +191,7 @@ explains, and pauses.
   Sequences to FastQ / Regions Between Two Genomes → `blast_extra.py`;
   BLASTXML to Table → `blast_xml_tables.py`; Imitate NCBI-Web Plot / Alignment
   View / Dot-plot / Pileup Graph → `blast_xml_plots.py`; Remote BLAST (via Web)
-  → `blast_remote.py`; BLASTall (Remote Version) → `blastall.py`; e-Genome
-  Walking or e-Race → `genome_walking.py`; Quick Protein Anno / Quick Gene
+  → `blast_remote.py`; e-Genome Walking or e-Race → `genome_walking.py`; Quick Protein Anno / Quick Gene
   Family Identification → `blast_anno.py`
 - GO Annotation → `go_annotation.py`; GO Enrichment → `go_enrichment.py`; GO
   Term Parse → `go_term_parse.py`; GO Level Count → `go_level_count.py`; GO
@@ -282,10 +281,6 @@ explains, and pauses.
 - Remote BLAST (via Web): NCBI URL API (`CMD=Put`, poll `SearchInfo`, fetch
   Alignment in HTML/Text/XML/XML2/JSON2/Tabular), retries, `<out>.log`; live
   verified.
-- BLASTall (Remote Version): XiaLab API client (species, submit, status,
-  results) with configurable base URL and API key/TLS toggle; verified against
-  a local stub of the documented endpoints. The hosted backend currently
-  returns HTTP 502, which the client reports cleanly.
 - e-Genome Walking / e-RACE: reads DB via `blast_extra`, hook BLAST each step,
   deterministic best-extension choice (TBtools is interactive), 3' extension,
   step log; synthetic reads verified.
@@ -632,9 +627,7 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
   BLASTXML Visualization / GO Level Count/Compare / Enrichment Bar Plot use
   matplotlib PNGs instead of jigplot SVG/TIFF; GO Enrichment p-values differ in
   the last digits; KEGG Enrichment is REST-based; KEGG maps are new drawings;
-  eggNOG-mapper (local) is not ported; the BLASTall client is implemented but
-  its hosted backend was returning HTTP 502 when tested; a few TBtools
-  crashers (e.g. GO Level Count level 1, short emapper rows) now produce
+  eggNOG-mapper (local) is not ported; a few TBtools crashers (e.g. GO Level Count level 1, short emapper rows) now produce
   empty tables or log-and-skip.
 
 ## Local TBtools reference (v2.570)

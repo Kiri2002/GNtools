@@ -1231,12 +1231,6 @@ class PageLoader:
                 page.controller = BlastXmlToTableController(
                     builder, page, self.app_window
                 )
-            elif title == "BLASTall (Remote Version)":
-                from gntools.tools.blastall import BlastAllController
-
-                page.controller = BlastAllController(
-                    builder, page, self.app_window
-                )
             elif title == "Remote BLAST (via Web)":
                 from gntools.tools.blast_remote import RemoteBlastController
 
