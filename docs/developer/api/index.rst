@@ -31,6 +31,7 @@ Tool modules
    gntools.tools.ab1_utils
    gntools.tools.ab1_view
    gntools.tools.admixture_viz
+   gntools.tools.bam_state_assessor
    gntools.tools.bam_subset
    gntools.tools.bam_view_wig
    gntools.tools.basic_circos

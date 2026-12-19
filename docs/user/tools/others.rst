@@ -911,6 +911,19 @@ IQ-Tree Wrapper
   suffixes and a prefix output field. The resulting ``PREFIX.treefile`` is
   reported. Requires the external ``iqtree`` executable.
 
+BAM State Assessor
+-------------------
+
+**Others → HTS Data → BAM State Assessor**
+
+* Give a GFF/GTF with ``gene`` features and one BAM or a folder of ``*.bam``.
+  Genome coverage and mean depth come from ``samtools depth -a``; a gene is
+  **expressed** when its mean depth reaches **Depth threshold** and its breadth
+  reaches **Coverage threshold (%)**.
+* The report contains the three TBtools-style lines per BAM (coverage ratio,
+  depth, total/expressed gene counts) and the Result tab shows them. Java-style
+  double formatting is reused for the numbers.
+
 Remaining placeholder pages
 ---------------------------
 

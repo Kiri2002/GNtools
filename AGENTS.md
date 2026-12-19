@@ -105,6 +105,7 @@ explains, and pauses.
   SAM/BAM/CRAM BIN Cov → `hts_bin_cov.py`; VCF BIN Cov → `hts_bin_cov.py`
   BAM SubSet → `bam_subset.py`
   BAM File View → `bam_view_wig.py`; BAM to Wlg → `bam_view_wig.py`
+  BAM State Assessor → `bam_state_assessor.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -417,6 +418,8 @@ plain/gz fixtures, 12/12 combinations).
 - BAM File View: samtools view header + capped records shown as text (TBtools
   leaf was only a launcher stub).
 - BAM to Wlg: samtools depth -a per-base coverage written as a fixed-step WIG.
+- BAM State Assessor: samtools depth genome coverage/mean depth plus
+  per-gene breadth/depth expression calls, TBtools report wording.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -605,8 +608,8 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 ## Known limitations / remaining work
 
 - Placeholder pages: Graphics has 41 implemented leaves and 4 placeholders
-  (the four MCScanX wrappers); Others has 55 implemented leaves
-  and 18 placeholders, all documented as deliberate skips in
+  (the four MCScanX wrappers); Others has 56 implemented leaves
+  and 17 placeholders, all documented as deliberate skips in
   `docs/user/tools/graphics.rst` / `docs/user/tools/others.rst`:
   Phylogenetics pipelines that still need bundled APG data or an internal
   Gblocks port, RNAfold (ViennaRNA), MEME Suite wrappers, the two heavier HTS

@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "BAM State Assessor":
+                from gntools.tools.bam_state_assessor import (
+                    BamStateAssessorController,
+                )
+
+                page.controller = BamStateAssessorController(
+                    builder, page, self.app_window
+                )
             elif title == "BAM File View":
                 from gntools.tools.bam_view_wig import BamFileViewController
 
