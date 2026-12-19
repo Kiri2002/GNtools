@@ -276,44 +276,6 @@
                 </child>
               </object>
             </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Extra makeblastdb options</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">24</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="makedb_opts_entry">
-                    <property name="text"></property>
-                    <property name="width-chars">30</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Extra blast options</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">24</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="blast_opts_entry">
-                    <property name="text"></property>
-                    <property name="width-chars">30</property>
-                  </object>
-                </child>
-              </object>
-            </child>
           </object>
         </child>
       </object>

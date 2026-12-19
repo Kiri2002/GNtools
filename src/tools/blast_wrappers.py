@@ -1335,8 +1335,6 @@ class _BlastTwoSetsBase(GxfPageController):
         self.hits_entry = self.builder.get_object("num_hits_entry")
         self.alignments_entry = self.builder.get_object("num_alignments_entry")
         self.outfmt_combo = self.builder.get_object("outfmt_combo")
-        self.makedb_entry = self.builder.get_object("makedb_opts_entry")
-        self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
         self.blast_program_label = self.builder.get_object(
             "blast_program_label"
         )
@@ -1611,8 +1609,6 @@ class _BlastTwoSetsBase(GxfPageController):
                 evalue=evalue_text(self.evalue_entry),
                 num_hits=self.hits_entry.get_text().strip(),
                 num_alignments=self.alignments_entry.get_text().strip(),
-                makeblastdb_opts=self._entry_text(self.makedb_entry),
-                blast_opts=self._entry_text(self.blast_opts_entry),
                 out_fmt=out_fmt, log=self._append_log,
             ),
             done,
@@ -1772,8 +1768,6 @@ class BlastTwoSequenceSetsController(GxfPageController):
         self.hits_entry = self.builder.get_object("num_hits_entry")
         self.alignments_entry = self.builder.get_object("num_alignments_entry")
         self.outfmt_combo = self.builder.get_object("outfmt_combo")
-        self.makedb_entry = self.builder.get_object("makedb_opts_entry")
-        self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
         apply_blast_defaults(self.evalue_entry, self.hits_entry,
                              self.alignments_entry)
 
@@ -1861,8 +1855,6 @@ class BlastTwoSequenceSetsController(GxfPageController):
                     evalue=evalue_text(self.evalue_entry),
                     num_hits=self.hits_entry.get_text().strip(),
                     num_alignments=self.alignments_entry.get_text().strip(),
-                    makeblastdb_opts=self.makedb_entry.get_text().strip(),
-                    blast_opts=self.blast_opts_entry.get_text().strip(),
                     out_fmt=out_fmt, log=self._append_log,
                 )
             finally:

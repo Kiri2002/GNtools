@@ -813,7 +813,6 @@ class SeveralSequencesToFastqController(GxfPageController):
         self.output_btn = self.builder.get_object("output_blast_btn")
         self.evalue_entry = self.builder.get_object("evalue_entry")
         self.outfmt_combo = self.builder.get_object("outfmt_combo")
-        self.blast_opts_entry = self.builder.get_object("blast_opts_entry")
         self.short_check = self.builder.get_object("blast_short_check")
         apply_blast_defaults(self.evalue_entry)
 
@@ -922,7 +921,6 @@ class SeveralSequencesToFastqController(GxfPageController):
                     blast_short=blast_short, threads=threads,
                     evalue=evalue_text(self.evalue_entry),
                     outfmt=out_fmt,
-                    other_blast_opts=self.blast_opts_entry.get_text().strip(),
                     log=self._append_log,
                 )
                 return result, db_result
