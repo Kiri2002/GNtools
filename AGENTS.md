@@ -101,6 +101,7 @@ explains, and pauses.
   Differential Expression Analysis Prepare → `de_comparison_prepare.py`
   SRR Number to ENA Info. → `srr_to_ena_info.py`
   Fetch a TimeTree → `fetch_timetree.py`
+  MUSCLE Wrapper / MUSCLE Wrapper Version.5 / trimAL Wrapper / IQ-Tree Wrapper → `phylo_wrappers.py`
   SAM/BAM/CRAM BIN Cov → `hts_bin_cov.py`; VCF BIN Cov → `hts_bin_cov.py`
   BAM SubSet → `bam_subset.py`
   BAM File View → `bam_view_wig.py`; BAM to Wlg → `bam_view_wig.py`
@@ -404,6 +405,9 @@ plain/gz fixtures, 12/12 combinations).
   live-verified byte-identical to `GetENALinksOfSRR`.
 - Fetch a TimeTree: timetree.org prune-tree upload/download over HTTPS,
   Newick validation, optional tree PNG; live-verified with three species.
+- MUSCLE Wrapper / Version.5, trimAL Wrapper, IQ-Tree Wrapper: external
+  executables with TBtools-compatible argument construction and missing-binary
+  errors; verified with stub executables.
 - SAM/BAM/CRAM BIN Cov: samtools view based per-bin alignment counts with
   Overlap/StartPos/EndPos modes and natural chromosome order.
 - VCF BIN Cov: per-bin variant counts from POS/INFO END/REF length with the
@@ -601,13 +605,13 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 ## Known limitations / remaining work
 
 - Placeholder pages: Graphics has 41 implemented leaves and 4 placeholders
-  (the four MCScanX wrappers); Others has 51 implemented leaves
-  and 22 placeholders, all documented as deliberate skips in
+  (the four MCScanX wrappers); Others has 55 implemented leaves
+  and 18 placeholders, all documented as deliberate skips in
   `docs/user/tools/graphics.rst` / `docs/user/tools/others.rst`:
-  Phylogenetics wrappers that need external MUSCLE/trimAL/IQ-TREE/Gblocks
-  binaries or bundled APG/TimeTree data, RNAfold (ViennaRNA), MEME Suite
-  wrappers, HTS tools that need samtools/htslib or the large DESeq2 Java
-  backend, and TBtools' plugin marketplace/AI services.
+  Phylogenetics pipelines that still need bundled APG data or an internal
+  Gblocks port, RNAfold (ViennaRNA), MEME Suite wrappers, the two heavier HTS
+  tools (Merge BAM, BAM State Assessor), DESeq2 and TBtools' plugin
+  marketplace/AI services.
 - `Preferences` action prints to stdout.
 - `tree_visualizer.py`: scale bar and "Expected substitutions per site" text are
   commented out.

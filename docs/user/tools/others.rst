@@ -875,6 +875,42 @@ BAM to Wlg
   zero-coverage positions. Output defaults to ``<input>.wig``. Needs an indexed
   BAM for the depth scan.
 
+MUSCLE Wrapper / MUSCLE Wrapper Version.5
+-----------------------------------------
+
+**Others → Phylogenetics → MUSCLE Wrapper** and **MUSCLE Wrapper Version.5**
+
+* **MUSCLE Wrapper** runs MUSCLE v3 as
+  ``muscle -in INPUT -out OUTPUT -maxiters N [-maxhours H] [format]`` with
+  Fasta/CLW/CLWStrict/Html output, reproducing TBtools' ``QuickRunMUSCLE``.
+* **MUSCLE Wrapper Version.5** runs the v5 binary as
+  ``muscle5 -align|-super5 INPUT -output OUTPUT -consiters N -refineiters N
+  [-threads N]``. TBtools expects the binary to be named ``muscle5``; enter
+  ``muscle`` in the Executable field if your installation uses that name.
+* Both accept a command name or full executable path; the tool reports a
+  missing executable instead of silently doing nothing.
+
+trimAL Wrapper
+--------------
+
+**Others → Phylogenetics → trimAL Wrapper**
+
+* Runs ``trimal -in INPUT -out OUTPUT <format> <mode> [-keepheader]`` with the
+  TBtools format/mode sets (FASTA/CLUSTAL/NBRF/NEXUS/MEGA/PHYLIP3_2/PHYLIP
+  and ML_AUTOMATED1/GAPPYOUT/STRICT/NJ_STRICTPLUS). Input must already be
+  aligned FASTA; TBtools' conversion from other formats is not part of this
+  wrapper. Requires the external ``trimal`` executable.
+
+IQ-Tree Wrapper
+----------------
+
+**Others → Phylogenetics → IQ-Tree Wrapper**
+
+* Runs ``iqtree -s INPUT -pre PREFIX [-bb N -bnni | -b N] -m MODEL [-redo]
+  -nt THREADS|AUTO``, with Auto mapped to MFP, optional ``+R`` and ``+ASC``
+  suffixes and a prefix output field. The resulting ``PREFIX.treefile`` is
+  reported. Requires the external ``iqtree`` executable.
+
 Remaining placeholder pages
 ---------------------------
 
@@ -883,15 +919,13 @@ depend on external binaries that are not bundled with GNtools, on TBtools' own
 plugin/AI services, or on large bundled data that could not be verified in this
 port:
 
-* **Phylogenetics** — **One Step Build a ML Tree**, **MUSCLE Wrapper**,
-  **MUSCLE Wrapper Version.5**, **trimAL Wrapper**, **IQ-Tree Wrapper**,
-  **J-Gblocks** and **One Step GBK to Tree for Organelle Genome** require the
-  external MUSCLE, trimAL, IQ-TREE/Gblocks binaries (or a whole organelle
-  pipeline). The **Blast Zone** tree pipeline already drives seqkit → MAFFT →
-  ModelTest-NG → RAxML-NG for a comparable workflow. **Fetch a TimeTree** needs
-  the TimeTree web API, which is not implemented. **Quick Find Best Homology**
-  wraps ReciprocalBlast plus tree construction and an interactive dialog; its
-  BLAST half is covered by **Reciprocal BLAST** and **The Best ID Converter**.
+* **Phylogenetics** — **One Step Build a ML Tree**, **J-Gblocks** and
+  **One Step GBK to Tree for Organelle Genome** still need dedicated pipelines
+  or an internal Gblocks port. The **Blast Zone** tree pipeline already drives
+  seqkit → MAFFT → ModelTest-NG → RAxML-NG, and the MUSCLE/trimAL/IQ-TREE
+  wrappers cover the individual steps. **Quick Find Best Homology** wraps
+  ReciprocalBlast plus tree construction and an interactive dialog; its BLAST
+  half is covered by **Reciprocal BLAST** and **The Best ID Converter**.
   **Plant PhyloTree Re-build from Dual Names** depends on TBtools' bundled
   genus→family/APG IV data tables.
 * **Web-Lab** — **RNAfold Wrapper** requires the ViennaRNA ``RNAfold``

@@ -151,6 +151,7 @@ Tool modules
    gntools.tools.orf_utils
    gntools.tools.paf_ref_cov
    gntools.tools.paf_viz
+   gntools.tools.phylo_wrappers
    gntools.tools.plantcare_classes
    gntools.tools.plantcare_classify
    gntools.tools.ppi_predict

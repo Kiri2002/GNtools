@@ -467,6 +467,34 @@ class PageLoader:
                 page.controller = PseudoSyntenyController(
                     builder, page, self.app_window
                 )
+            elif title == "MUSCLE Wrapper":
+                from gntools.tools.phylo_wrappers import MuscleWrapperController
+
+                page.controller = MuscleWrapperController(
+                    builder, page, self.app_window
+                )
+            elif title == "MUSCLE Wrapper Version.5":
+                from gntools.tools.phylo_wrappers import MuscleV5Controller
+
+                page.controller = MuscleV5Controller(
+                    builder, page, self.app_window
+                )
+            elif title == "trimAL Wrapper":
+                from gntools.tools.phylo_wrappers import (
+                    TrimalWrapperController,
+                )
+
+                page.controller = TrimalWrapperController(
+                    builder, page, self.app_window
+                )
+            elif title == "IQ-Tree Wrapper":
+                from gntools.tools.phylo_wrappers import (
+                    IQTreeWrapperController,
+                )
+
+                page.controller = IQTreeWrapperController(
+                    builder, page, self.app_window
+                )
             elif title == "Fetch a TimeTree":
                 from gntools.tools.fetch_timetree import FetchTimeTreeController
 
