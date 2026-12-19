@@ -33,6 +33,10 @@ viewer.
 BLAST defaults and e-values
 ----------------------------
 
+* Local BLAST pages (all except Remote BLAST, which runs at NCBI) have a
+  **Stop** button next to **Run**. It terminates the running
+  ``makeblastdb``/BLAST/DIAMOND process group and returns the page to idle with
+  ``Stopped by user.`` in the Result tab. Blast Zone has its own Stop control.
 * After a successful BLAST run the **Result** tab shows the first **500 lines**
   of the result file (like ``head -n 500``), followed by a note when the file is
   longer. The full file stays at the path shown above the preview.

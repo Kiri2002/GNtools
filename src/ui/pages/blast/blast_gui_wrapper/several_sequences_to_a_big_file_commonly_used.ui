@@ -366,6 +366,15 @@
           </object>
         </child>
         <child>
+          <object class="GtkButton" id="stop_button">
+            <property name="label">Stop</property>
+            <property name="sensitive">false</property>
+            <style>
+              <class name="destructive-action"/>
+            </style>
+          </object>
+        </child>
+        <child>
           <object class="GtkProgressBar" id="progress_bar">
             <property name="valign">center</property>
             <property name="hexpand">true</property>

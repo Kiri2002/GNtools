@@ -9,6 +9,9 @@
 
 import math
 import os
+import signal
+import subprocess
+import threading
 from decimal import Decimal, InvalidOperation
 
 import gi
@@ -35,6 +38,148 @@ def max_threads():
     except (AttributeError, OSError):
         available = os.cpu_count() or 1
     return max(1, min(16, available))
+
+
+class BlastCancelled(RuntimeError):
+    """Raised when the user presses Stop on a local BLAST page."""
+
+
+class BlastCancelToken:
+    def __init__(self):
+        self._event = threading.Event()
+        self._processes = []
+        self._lock = threading.Lock()
+
+    @property
+    def cancelled(self):
+        return self._event.is_set()
+
+    def cancel(self):
+        self._event.set()
+        with self._lock:
+            processes = list(self._processes)
+        for process in processes:
+            try:
+                if os.name == "posix":
+                    os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+                else:
+                    process.terminate()
+            except (ProcessLookupError, OSError):
+                try:
+                    process.terminate()
+                except OSError:
+                    pass
+
+    def check(self):
+        if self.cancelled:
+            raise BlastCancelled("Stopped by user.")
+
+    def register(self, process):
+        with self._lock:
+            self._processes.append(process)
+        if self.cancelled:
+            self.cancel()
+
+    def unregister(self, process):
+        with self._lock:
+            if process in self._processes:
+                self._processes.remove(process)
+
+
+_thread_state = threading.local()
+
+
+def current_cancel_token():
+    return getattr(_thread_state, "token", None)
+
+
+def _set_thread_token(token):
+    _thread_state.token = token
+
+
+def _clear_thread_token():
+    _thread_state.token = None
+
+
+def run_process(argv, **kwargs):
+    """subprocess.run-compatible runner that can be stopped from the UI."""
+    token = current_cancel_token()
+    if token is not None:
+        token.check()
+    timeout = kwargs.pop("timeout", None)
+    check = kwargs.pop("check", False)
+    if kwargs.pop("capture_output", False):
+        kwargs.setdefault("stdout", subprocess.PIPE)
+        kwargs.setdefault("stderr", subprocess.PIPE)
+    if os.name == "posix":
+        kwargs.setdefault("start_new_session", True)
+    process = subprocess.Popen(argv, **kwargs)
+    if token is not None:
+        token.register(process)
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if os.name == "posix":
+            try:
+                os.killpg(os.getpgid(process.pid), signal.SIGTERM)
+            except OSError:
+                pass
+        process.communicate()
+        raise
+    finally:
+        if token is not None:
+            token.unregister(process)
+    if token is not None and token.cancelled:
+        raise BlastCancelled("Stopped by user.")
+    completed = subprocess.CompletedProcess(argv, process.returncode,
+                                            stdout, stderr)
+    if check and completed.returncode:
+        raise subprocess.CalledProcessError(
+            completed.returncode, argv, completed.stdout, completed.stderr
+        )
+    return completed
+
+
+def run_cancellable(controller, work, on_done):
+    """Run `work` with Stop-button support on a GxfPageController page."""
+    token = BlastCancelToken()
+    stop_btn = getattr(controller, "blast_stop_button", None)
+    if stop_btn is None:
+        try:
+            stop_btn = controller.builder.get_object("stop_button")
+        except (AttributeError, TypeError):
+            stop_btn = None
+        controller.blast_stop_button = stop_btn
+        if stop_btn is not None:
+            stop_btn.connect(
+                "clicked",
+                lambda _button: (
+                    controller._blast_cancel_token.cancel()
+                    if getattr(controller, "_blast_cancel_token", None)
+                    is not None else None
+                ),
+            )
+    controller._blast_cancel_token = token
+    if stop_btn is not None:
+        stop_btn.set_sensitive(True)
+
+    def worker():
+        _set_thread_token(token)
+        try:
+            return work()
+        finally:
+            _clear_thread_token()
+
+    def finished(result, error):
+        controller._blast_cancel_token = None
+        if stop_btn is not None:
+            stop_btn.set_sensitive(False)
+        if token.cancelled:
+            on_done(None, "Stopped by user.")
+        else:
+            on_done(result, error)
+
+    controller.run_in_background(worker, finished)
 
 
 DEFAULT_RESULT_PREVIEW_LINES = 500

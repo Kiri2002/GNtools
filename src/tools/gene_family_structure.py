@@ -529,7 +529,7 @@ def _run_diamond(protein_path, work_dir, threads):
         protein_text = source.read()
     with open(os.path.join(work_dir, db_name), "w", encoding="utf-8") as handle:
         handle.write(protein_text)
-    result = subprocess.run(makedb, cwd=work_dir, capture_output=True, text=True)
+    result = run_process(makedb, cwd=work_dir, capture_output=True, text=True)
     if result.returncode != 0:
         raise ValueError("DIAMOND makedb failed (exit=%d): %s"
                          % (result.returncode, (result.stderr or result.stdout).strip()))
@@ -543,7 +543,7 @@ def _run_diamond(protein_path, work_dir, threads):
         "--query", query_name,
         "--out", out_name,
     ]
-    result = subprocess.run(blastp, cwd=work_dir, capture_output=True, text=True)
+    result = run_process(blastp, cwd=work_dir, capture_output=True, text=True)
     if result.returncode != 0:
         raise ValueError("DIAMOND blastp failed (exit=%d): %s"
                          % (result.returncode, (result.stderr or result.stdout).strip()))
@@ -1432,6 +1432,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
+from gntools.tools.blast_defaults import run_process  # noqa: E402
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 

@@ -277,7 +277,8 @@ explains, and pauses.
   read-only `Auto (…)` value, has no extra-options/threads fields, and uses a
   two-column layout (files left, parameters right). Successful runs across all
   BLAST pages append the first 500 lines of their output file to the Result
-  tab, with a truncation note when the file is longer.
+  tab, with a truncation note when the file is longer. Local pages except
+  Remote BLAST have a Stop button that kills the running process group.
 - Reciprocal BLAST / Best ID Converter: forward+reverse BLAST or DIAMOND,
   XML→self-defined table, hardcoded 1e-5 reader filter, retention and quality
   tiers; byte-identical including side outputs.
@@ -603,7 +604,8 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
   `DEFAULT_MAX_TARGET_SEQS = 500`, `DEFAULT_MAX_ALIGNMENTS = 250`), output
   formats (`Tabular`/`XML`/`JSON` → outfmt 6/5/15, default Tabular),
   `max_threads()` (available CPUs capped at 16), `head_lines()` for the
-  500-line Result preview, the scientific/plain e-value entry
+  500-line Result preview, `run_process`/`run_cancellable` (Stop button and
+  process-group termination), the scientific/plain e-value entry
   behaviour (`apply_blast_defaults`, `attach_evalue_entry`, `evalue_text`),
   FASTA type detection and the query/subject → BLAST program matrix.
 - `fasta_id_utils.py` — FASTA/table detection, header/table parsing, ID

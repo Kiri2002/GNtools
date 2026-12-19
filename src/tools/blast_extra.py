@@ -219,7 +219,7 @@ def make_fq_blast_db(fastx_path, out_db_dir, log=None):
     result["command"] = argv
     _emit(log, "[FqBlast] " + " ".join(argv))
     try:
-        completed = subprocess.run(
+        completed = run_process(
             argv,
             cwd=out_db_dir,
             stdout=subprocess.PIPE,
@@ -392,7 +392,7 @@ def blast_to_fastq(db_prefix, query_fasta, out_path, blast_short=True,
         result["command"] = argv
         _emit(log, "[FqBlast] " + " ".join(argv))
         try:
-            completed = subprocess.run(
+            completed = run_process(
                 argv,
                 cwd=working_dir,
                 stdout=subprocess.PIPE,
@@ -797,7 +797,7 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt, evalue_text,
-    head_lines, max_threads,
+    head_lines, max_threads, run_process, run_cancellable,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -965,7 +965,7 @@ class SeveralSequencesToFastqController(GxfPageController):
                 + head_lines(result["out_path"]) + "\n"
             )
 
-        self.run_in_background(work, done)
+        run_cancellable(self, work, done)
 
 
 class RegionsBetweenTwoGenomesController(GxfPageController):
@@ -1067,7 +1067,7 @@ class RegionsBetweenTwoGenomesController(GxfPageController):
                 + head_lines(stats["out_path"]) + "\n"
             )
 
-        self.run_in_background(
+        run_cancellable(self, 
             lambda: regions_blast(
                 genome_a, genome_b, region_info, out_path,
                 blast_type=blast_type,

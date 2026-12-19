@@ -41,7 +41,7 @@ from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
     DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt,
     blast_program_for_types, detect_fasta_type, evalue_text, head_lines,
-    max_threads,
+    max_threads, run_process, run_cancellable,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -292,7 +292,7 @@ def _require_file(path, label):
 def _run_command(argv, cwd, log, label, allow_failure=False):
     _emit(log, "[BLAST] " + " ".join(argv))
     try:
-        completed = subprocess.run(
+        completed = run_process(
             argv,
             cwd=cwd,
             stdout=subprocess.PIPE,
@@ -1606,7 +1606,7 @@ class _BlastTwoSetsBase(GxfPageController):
             lines.append(head_lines(stats["out_path"]))
             self._set_result("\n".join(lines) + "\n")
 
-        self.run_in_background(
+        run_cancellable(self, 
             lambda: blast_two_sets(
                 query, subject, out_path, blast_type=blast_type,
                 threads=threads,
@@ -1747,7 +1747,7 @@ class ReciprocalBlastController(GxfPageController):
             lines.append(head_lines(stats["mapping_table"]))
             self._set_result("\n".join(lines) + "\n")
 
-        self.run_in_background(
+        run_cancellable(self, 
             lambda: reciprocal_blast(
                 query, subject, prefix,
                 threads=max_threads(),
@@ -1891,7 +1891,7 @@ class BlastTwoSequenceSetsController(GxfPageController):
                 + head_lines(stats["out_path"]) + "\n"
             )
 
-        self.run_in_background(work, done)
+        run_cancellable(self, work, done)
 
 
 def best_id_converter(query_fasta, subject_fasta, out_prefix, threads=2,
@@ -2052,7 +2052,7 @@ class BestIDConverterController(GxfPageController):
                 f"  {stats['mapping_table']}\n"
             )
 
-        self.run_in_background(
+        run_cancellable(self, 
             lambda: best_id_converter(
                 query, subject, prefix,
                 threads=max_threads(),

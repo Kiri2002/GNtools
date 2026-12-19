@@ -72,7 +72,7 @@ def _blast_hook(hook, db_prefix, threads, evalue, work_dir, log):
         "-out", out_path,
     ]
     log("[Walking] " + " ".join(argv))
-    subprocess.run(
+    run_process(
         argv, check=False, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, errors="replace",
     )
@@ -225,6 +225,7 @@ from gi.repository import Gdk, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
     apply_blast_defaults, evalue_text, head_lines, max_threads,
+    run_process, run_cancellable,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -330,7 +331,7 @@ class GenomeWalkingController(GxfPageController):
             lines.append(head_lines(stats["out_fasta"]))
             self._set_result("\n".join(lines) + "\n")
 
-        self.run_in_background(
+        run_cancellable(self, 
             lambda: walk_genome(
                 reads, db_dir, input_seq, output,
                 hook_len=int(self.hook_spin.get_value()),

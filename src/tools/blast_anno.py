@@ -1126,7 +1126,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
-    head_lines, max_threads,
+    head_lines, max_threads, run_cancellable,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -1225,7 +1225,7 @@ class QuickProteinAnnoController(_AnnoControllerBase):
                 + head_lines(stats["out_table"])
             )
 
-        self.run_in_background(
+        run_cancellable(self, 
             lambda: quick_protein_anno(
                 db_file, protein, out_table,
                 threads=max_threads(), hits=hits,
@@ -1326,7 +1326,7 @@ class QuickGeneFamilyIdentificationController(_AnnoControllerBase):
                 + head_lines(stats["q2s_table"]) + "\n"
             )
 
-        self.run_in_background(
+        run_cancellable(self, 
             lambda: quick_gene_family_identification(
                 query, db_file, family_ids, prefix,
                 threads=max_threads(),
