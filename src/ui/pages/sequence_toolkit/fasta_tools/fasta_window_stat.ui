@@ -204,9 +204,9 @@
             <property name="label">Parameters</property>
             <child>
               <object class="GtkBox">
-                <property name="orientation">horizontal</property>
+                <property name="orientation">vertical</property>
                 <property name="valign">start</property>
-                <property name="spacing">16</property>
+                <property name="spacing">8</property>
                 <property name="margin-top">12</property>
                 <property name="margin-bottom">12</property>
                 <property name="margin-start">12</property>
