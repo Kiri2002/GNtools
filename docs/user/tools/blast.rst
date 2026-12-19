@@ -37,6 +37,10 @@ BLAST defaults and e-values
   target sequences and **250** maximum alignments per target (fields that a
   page does not offer are simply absent). These values live in one place,
   ``gntools/tools/blast_defaults.py``, so the tools stay consistent.
+* Output format selectors offer exactly **Tabular**, **XML** and **JSON**;
+  **Tabular** is the default. Labels are plain names (no ``(outfmt 6)``-style
+  suffixes), and the selected format controls both the BLAST ``-outfmt`` value
+  and the automatic output extension (``.txt``, ``.xml`` or ``.json``).
 * E-value fields display scientific notation such as ``1 × 10⁻⁵``. Clicking
   into the field switches it to a plain decimal (``0.00001``) with the text
   selected; after leaving the field the value is parsed and shown in
@@ -72,8 +76,8 @@ BLAST wrappers
      - What it does
    * - **Two Sequence Files**
      - Query and subject FASTA
-     - Builds a temporary subject database, runs BLAST and writes XML, tabular
-       or pairwise output.
+     - Builds a temporary subject database, runs BLAST and writes tabular, XML or JSON
+       output.
    * - **Several Sequences to a Big File [Commonly Used]**
      - Query set, big subject FASTA
      - Same, but the subject is treated as one large reference file.
@@ -99,9 +103,8 @@ BLAST wrappers
    * - **Remote BLAST (via Web)**
      - FASTA records, nt/nr database, NCBI parameters
      - Submits each record to the NCBI BLAST URL API, waits for the result and
-       concatenates it in HTML/Text/XML/XML2/JSON2/Tabular form. The database
-       dropdown offers **nt** and **nr**, and the default output format is
-       **Tabular**.
+       concatenates it in Tabular, XML or JSON form. The database dropdown
+       offers **nt** and **nr**, and the default output format is **Tabular**.
    * - **e-Genome Walking or e-Race**
      - Reads/DB, seed sequence, hook length
      - Extends a seed from its 3′ end with iterative BLAST-based walking.

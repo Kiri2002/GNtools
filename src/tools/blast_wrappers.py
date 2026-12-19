@@ -39,8 +39,8 @@ from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
-    apply_blast_defaults, blast_program_for_types, detect_fasta_type,
-    evalue_text,
+    DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt,
+    blast_program_for_types, detect_fasta_type, evalue_text,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
@@ -251,12 +251,14 @@ def _normalise_out_fmt(out_fmt):
     if re.fullmatch(r"\d+", text):
         return text
     lowered = text.lower()
-    if lowered.startswith("blastxml") or lowered in ("xml", "blast_xml"):
+    if lowered in ("xml", "blastxml", "blast_xml") or lowered.startswith("xml"):
         return "5"
+    if lowered in ("json",) or lowered.startswith("json"):
+        return "15"
+    if lowered.startswith("tabular") or lowered.startswith("table"):
+        return "6"
     if lowered.startswith("pairwise"):
         return "0"
-    if lowered.startswith("table"):
-        return "7"
     raise ValueError(f"Unsupported BLAST outfmt: {out_fmt!r}")
 
 
@@ -365,9 +367,39 @@ def _count_table(table_path):
     return queries, rows
 
 
+def _count_json(path):
+    import json
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            data = json.load(handle)
+    except (OSError, ValueError):
+        return 0, 0
+    queries = 0
+    hits = 0
+
+    def walk(node):
+        nonlocal queries, hits
+        if isinstance(node, dict):
+            if "query_title" in node:
+                queries += 1
+            hit_list = node.get("hits")
+            if isinstance(hit_list, list):
+                hits += len(hit_list)
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    walk(data)
+    return queries, hits
+
+
 def _outfmt_counts(out_fmt, path):
     if out_fmt == "5":
         return _count_xml(path)
+    if out_fmt == "15":
+        return _count_json(path)
     return _count_table(path)
 
 
@@ -604,7 +636,7 @@ def blast_two_sets(query_fasta, subject_fasta, out_path, blast_type="blastn",
                    threads=2, evalue=DEFAULT_EVALUE,
                    num_hits=DEFAULT_HITS_TEXT,
                    num_alignments=DEFAULT_ALIGNMENTS_TEXT,
-                   makeblastdb_opts="", blast_opts="", out_fmt="5",
+                   makeblastdb_opts="", blast_opts="", out_fmt="6",
                    log=None):
     """Port of CompareTwoSeqSet.compare() for the 'Two Sequence Files' and
     'Several Sequences to a Big File' pages.
@@ -1274,15 +1306,18 @@ def reciprocal_blast(query_fasta, subject_fasta, out_prefix, threads=2,
 
 
 _OUTFMT_MAP = {
-    "XML (outfmt 5)": "5",
-    "Tabular (outfmt 6)": "6",
-    "Tabular with comments (outfmt 7)": "7",
-    "Pairwise (outfmt 0)": "0",
+    "Tabular": "6",
+    "XML": "5",
+    "JSON": "15",
 }
 
 
 def _output_extension(out_fmt):
-    return ".xml" if out_fmt == "5" else ".txt"
+    if out_fmt == "5":
+        return ".xml"
+    if out_fmt == "15":
+        return ".json"
+    return ".txt"
 
 
 class _BlastTwoSetsBase(GxfPageController):
@@ -1484,8 +1519,8 @@ class _BlastTwoSetsBase(GxfPageController):
             )
             return
         blast_type = self.blast_combo.get_active_id() or "blastn"
-        out_fmt = _OUTFMT_MAP.get(
-            self.outfmt_combo.get_active_id() or "XML (outfmt 5)", "5"
+        out_fmt = blast_outfmt(
+            self.outfmt_combo.get_active_id() or DEFAULT_OUTFMT
         )
         out_path = self.output_entry.get_text().strip()
         if not out_path:
@@ -1759,8 +1794,8 @@ class BlastTwoSequenceSetsController(GxfPageController):
             )
             return
         blast_type = self.blast_combo.get_active_id() or "blastn"
-        out_fmt = _OUTFMT_MAP.get(
-            self.outfmt_combo.get_active_id() or "XML (outfmt 5)", "5"
+        out_fmt = blast_outfmt(
+            self.outfmt_combo.get_active_id() or DEFAULT_OUTFMT
         )
         out_path = self.output_entry.get_text().strip()
         if not out_path or os.path.isdir(out_path):

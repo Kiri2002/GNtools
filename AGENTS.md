@@ -268,9 +268,10 @@ explains, and pauses.
 **BLAST**
 - Two Sequence Files / Several Sequences to a Big File / Two Sequence Sets:
   shared `CompareTwoSeqSet` port (temp DB, auto program, cap options, statuses),
-  byte-identical across DNA/protein, outfmt 5/6/7/0. The first two pages detect
-  query/subject types, lock the compatible program (blastp/blastn/tblastn/
-  blastx, no tblastx), and use the shared 1e-5 / 500 / 250 BLAST defaults.
+  byte-identical across DNA/protein. Output formats are Tabular (default),
+  XML (outfmt 5) and JSON (outfmt 15) with clean labels. The first two pages
+  detect query/subject types, lock the compatible program (blastp/blastn/
+  tblastn/blastx, no tblastx), and use the shared 1e-5 / 500 / 250 defaults.
 - Reciprocal BLAST / Best ID Converter: forward+reverse BLAST or DIAMOND,
   XML→self-defined table, hardcoded 1e-5 reader filter, retention and quality
   tiers; byte-identical including side outputs.
@@ -281,7 +282,7 @@ explains, and pauses.
 - BLASTXML to Table: 14-col Blast+ table, 22-col self-defined table, summary
   table; streaming expat parser; 54/54 converter runs byte-identical.
 - Remote BLAST (via Web): NCBI URL API (`CMD=Put`, poll `SearchInfo`, fetch
-  Alignment in HTML/Text/XML/XML2/JSON2/Tabular), retries, `<out>.log`; live
+  Alignment in Tabular/XML/JSON), retries, `<out>.log`; live
   verified. Submissions become queued task-list entries with per-task status,
   context menus (cancel queued/remove finished), bulk removal, unique output
   reservation and click-to-view result/log. Live sequence-type detection drives
@@ -593,7 +594,8 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 - `widgets.py` — `bind_file_chooser(button, entry, window, mode, title)`, modes
   `open`/`save`/`folder`.
 - `blast_defaults.py` — shared BLAST defaults (`DEFAULT_EVALUE = 1e-5`,
-  `DEFAULT_MAX_TARGET_SEQS = 500`, `DEFAULT_MAX_ALIGNMENTS = 250`), the
+  `DEFAULT_MAX_TARGET_SEQS = 500`, `DEFAULT_MAX_ALIGNMENTS = 250`), output
+  formats (`Tabular`/`XML`/`JSON` → outfmt 6/5/15, default Tabular), the
   scientific/plain e-value entry behaviour (`apply_blast_defaults`,
   `attach_evalue_entry`, `evalue_text`), FASTA type detection and the
   query/subject → BLAST program matrix.

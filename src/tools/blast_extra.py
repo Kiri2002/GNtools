@@ -796,17 +796,10 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gtk  # noqa: E402
 
 from gntools.tools.blast_defaults import (  # noqa: E402
-    apply_blast_defaults, evalue_text,
+    DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt, evalue_text,
 )
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
-
-_OUTFMT_MAP_FQ = {
-    "XML (outfmt 5)": "5",
-    "Tabular (outfmt 7)": "7",
-    "Pairwise (outfmt 0)": "0",
-}
-
 
 class SeveralSequencesToFastqController(GxfPageController):
     def setup(self):
@@ -885,15 +878,17 @@ class SeveralSequencesToFastqController(GxfPageController):
                 os.path.splitext(os.path.basename(subject))[0] + ".fqBLASTDB",
             )
         os.makedirs(db_dir, exist_ok=True)
-        out_fmt = _OUTFMT_MAP_FQ.get(
-            self.outfmt_combo.get_active_id() or "XML (outfmt 5)", "5"
+        out_fmt = blast_outfmt(
+            self.outfmt_combo.get_active_id() or DEFAULT_OUTFMT
         )
         out_path = self.output_entry.get_text().strip()
         if not out_path or os.path.isdir(out_path):
             out_path = os.path.join(
                 db_dir,
                 os.path.splitext(os.path.basename(subject))[0]
-                + ".fqblast" + (".xml" if out_fmt == "5" else ".txt"),
+                + ".fqblast"
+                + (".xml" if out_fmt == "5"
+                   else ".json" if out_fmt == "15" else ".txt"),
             )
         threads = int(self.threads_spin.get_value())
         blast_short = self.short_check.get_active()

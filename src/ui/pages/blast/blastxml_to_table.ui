@@ -132,7 +132,7 @@
                 <child>
                   <object class="GtkComboBoxText" id="mode_combo">
                     <items>
-                      <item id="blast">Blast+ table (outfmt 6 style)</item>
+                      <item id="blast">Blast+ table</item>
                       <item id="tb">TBtools self-defined table</item>
                       <item id="summary">Summary table</item>
                     </items>

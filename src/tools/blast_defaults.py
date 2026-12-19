@@ -24,6 +24,25 @@ DEFAULT_MAX_ALIGNMENTS = 250
 DEFAULT_HITS_TEXT = str(DEFAULT_MAX_TARGET_SEQS)
 DEFAULT_ALIGNMENTS_TEXT = str(DEFAULT_MAX_ALIGNMENTS)
 
+BLAST_OUTPUT_FORMATS = ("Tabular", "XML", "JSON")
+DEFAULT_OUTFMT = "Tabular"
+_BLAST_OUTFMT_CODES = {"tabular": "6", "xml": "5", "json": "15",
+                       "6": "6", "5": "5", "15": "15"}
+
+
+def blast_outfmt(display):
+    """Map a format label/id to BLAST+ ``-outfmt`` (Tabular, XML or JSON)."""
+    key = str(display or DEFAULT_OUTFMT).strip().lower()
+    if key in _BLAST_OUTFMT_CODES:
+        return _BLAST_OUTFMT_CODES[key]
+    if key.startswith("xml"):
+        return "5"
+    if key.startswith("json"):
+        return "15"
+    if key.startswith(("tab", "table")):
+        return "6"
+    return "6"
+
 _SUPERSCRIPT = {
     "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
     "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",

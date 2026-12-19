@@ -38,12 +38,9 @@ _USER_AGENT = "GNtools/0.1 (remote BLAST; +https://github.com/Kiri2002/GNtools)"
 
 _BLAST_PROGRAMS = ("blastn", "blastp", "blastx", "tblastn", "tblastx")
 _OUT_FORMATS = {
-    "HTML": "HTML",
-    "Text": "Text",
-    "XML": "XML",
-    "XML2": "XML2",
-    "JSON2": "JSON2",
     "Tabular": "Tabular",
+    "XML": "XML2",
+    "JSON": "JSON2",
 }
 
 

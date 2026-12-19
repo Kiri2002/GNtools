@@ -294,12 +294,11 @@
                 <child>
                   <object class="GtkComboBoxText" id="outfmt_combo">
                     <items>
-                      <item id="XML (outfmt 5)">XML (outfmt 5)</item>
-                      <item id="Tabular (outfmt 6)">Tabular (outfmt 6)</item>
-                      <item id="Tabular with comments (outfmt 7)">Tabular with comments (outfmt 7)</item>
-                      <item id="Pairwise (outfmt 0)">Pairwise (outfmt 0)</item>
+                      <item id="Tabular">Tabular</item>
+                      <item id="XML">XML</item>
+                      <item id="JSON">JSON</item>
                     </items>
-                    <property name="active-id">XML (outfmt 5)</property>
+                    <property name="active-id">Tabular</property>
                   </object>
                 </child>
               </object>
