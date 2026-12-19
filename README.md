@@ -92,5 +92,4 @@ GPL-3.0-or-later. See [COPYING](COPYING) and [AUTHORS](AUTHORS) — Kiri
 <kiri@vern.cc> and William Goodspeed <goodspeed@posteo.net>.
 
 GNtools is a Python / GTK4 rewrite inspired by
-[TBtools](https://github.com/CJ-Chen/TBtools-II). Development started on
-2026.12.14.
+[TBtools](https://github.com/CJ-Chen/TBtools-II).
