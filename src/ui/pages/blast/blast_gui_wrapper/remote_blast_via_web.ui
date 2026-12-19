@@ -155,7 +155,7 @@
                       </layout></object>
                     </child>
                     <child>
-                      <object class="GtkEntry" id="database_entry"><property name="width-chars">10</property><property name="text">nt</property><property name="hexpand">true</property>
+                      <object class="GtkComboBoxText" id="database_combo"><items><item id="nt">nt</item><item id="nr">nr</item></items><property name="active-id">nt</property><property name="hexpand">true</property>
                       <layout>
                         <property name="row">1</property>
                         <property name="column">1</property>
@@ -235,7 +235,7 @@
                       </layout></object>
                     </child>
                     <child>
-                      <object class="GtkComboBoxText" id="format_combo"><items><item id="HTML">HTML</item><item id="Text">Text</item><item id="XML">XML</item><item id="XML2">XML2</item><item id="JSON2">JSON2</item><item id="Tabular">Tabular</item></items><property name="active-id">XML2</property><property name="hexpand">true</property>
+                      <object class="GtkComboBoxText" id="format_combo"><items><item id="HTML">HTML</item><item id="Text">Text</item><item id="XML">XML</item><item id="XML2">XML2</item><item id="JSON2">JSON2</item><item id="Tabular">Tabular</item></items><property name="active-id">Tabular</property><property name="hexpand">true</property>
                       <layout>
                         <property name="row">6</property>
                         <property name="column">1</property>

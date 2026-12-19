@@ -67,9 +67,11 @@ BLAST wrappers
      - Extracts region pairs, BLASTs them and writes a tab6 table with region
        offsets applied.
    * - **Remote BLAST (via Web)**
-     - FASTA records, NCBI parameters
+     - FASTA records, nt/nr database, NCBI parameters
      - Submits each record to the NCBI BLAST URL API, waits for the result and
-       concatenates it in HTML/Text/XML/XML2/JSON2/Tabular form.
+       concatenates it in HTML/Text/XML/XML2/JSON2/Tabular form. The database
+       dropdown offers **nt** and **nr**, and the default output format is
+       **Tabular**.
    * - **e-Genome Walking or e-Race**
      - Reads/DB, seed sequence, hook length
      - Extends a seed from its 3′ end with iterative BLAST-based walking.

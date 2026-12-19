@@ -196,7 +196,7 @@ class RemoteBlastController(GxfPageController):
         self.output_entry = self.builder.get_object("output_entry")
         self.output_btn = self.builder.get_object("output_btn")
         self.program_combo = self.builder.get_object("program_combo")
-        self.database_entry = self.builder.get_object("database_entry")
+        self.database_combo = self.builder.get_object("database_combo")
         self.evalue_entry = self.builder.get_object("evalue_entry")
         self.hits_entry = self.builder.get_object("hits_entry")
         self.descriptions_entry = self.builder.get_object("descriptions_entry")
@@ -275,8 +275,8 @@ class RemoteBlastController(GxfPageController):
                 os.path.expanduser("~"), "remote_blast_result.txt"
             )
         program = self.program_combo.get_active_id() or "blastn"
-        database = self.database_entry.get_text().strip() or "nt"
-        out_fmt = self.format_combo.get_active_id() or "XML2"
+        database = self.database_combo.get_active_id() or "nt"
+        out_fmt = self.format_combo.get_active_id() or "Tabular"
         self._append_log(
             f"[RemoteBlast] Starting: {len(records)} record(s), {program}/"
             f"{database}, format {out_fmt} -> {out_path}"
