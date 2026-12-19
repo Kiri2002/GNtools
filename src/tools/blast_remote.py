@@ -25,6 +25,7 @@ from pathlib import Path
 
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
+from gntools.tools.fasta_stats import detect_seq_type  # noqa: E402
 from gntools.tools.gxf_page_base import GxfPageController  # noqa: E402
 from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 
@@ -110,6 +111,35 @@ def _fetch(rid, out_fmt, hits, descriptions, alignments):
     return _http_get(url)
 
 
+def _result_error(content, out_fmt):
+    """Return a reason when the NCBI response is an error page, not results."""
+    text = (content or "").strip()
+    if not text:
+        return "empty response from NCBI"
+    lowered = text.lower()
+    if "an error has occurred on the server" in lowered:
+        for line in text.splitlines():
+            if "an error has occurred on the server" in line.lower():
+                clean = re.sub(r"<[^>]+>", " ", line)
+                return re.sub(r"\s+", " ", clean).strip()[:300]
+        return "NCBI reported an error"
+    if out_fmt != "HTML" and (lowered.startswith("<!doctype")
+                              or lowered.startswith("<html")):
+        return "NCBI returned an HTML error page"
+        first_line = text.splitlines()[0] if text.splitlines() else text
+        return first_line[:300]
+    if lowered.startswith(("error:", "warning:")):
+        first_line = text.splitlines()[0] if text.splitlines() else text
+        return first_line[:300]
+    if out_fmt in ("XML", "XML2"):
+        if "<BlastOutput" not in text and not text.startswith("<?xml"):
+            return "response is not BLAST XML"
+    if out_fmt == "JSON2":
+        if not text.startswith(("{", "[")):
+            return "response is not JSON"
+    return ""
+
+
 def remote_blast(records, out_path, program="blastn", database="nt",
                  evalue="1e-5", hits="50", descriptions="10",
                  alignments="10", out_fmt="XML2", retries=5, log=None,
@@ -172,6 +202,7 @@ def remote_blast(records, out_path, program="blastn", database="nt",
             log(f"[RemoteBlast] Check status: {_rid_status_url(rid)}")
             log("[RemoteBlast] Waiting for results...")
             wait_count = 0
+            bad_status = ""
             while True:
                 if should_stop():
                     cancelled = True
@@ -184,6 +215,7 @@ def remote_blast(records, out_path, program="blastn", database="nt",
                 if status == "READY":
                     break
                 if status in ("FAILED", "UNKNOWN", "ERROR"):
+                    bad_status = status
                     log(f"[RemoteBlast] Search status {status} for {record_id}")
                     break
                 wait_count += 1
@@ -193,6 +225,15 @@ def remote_blast(records, out_path, program="blastn", database="nt",
                 time.sleep(1)
             if cancelled:
                 break
+            if bad_status:
+                message = (
+                    f"Warning, Blast Failed for {record_id}: "
+                    f"search status {bad_status}"
+                )
+                log_writer.write(message + "\n")
+                log(f"[RemoteBlast] {message}")
+                failed += 1
+                continue
             try:
                 result = _fetch(
                     rid, out_fmt, hits, descriptions, alignments
@@ -201,8 +242,11 @@ def remote_blast(records, out_path, program="blastn", database="nt",
                 log(f"[RemoteBlast] Download error: {error}")
                 failed += 1
                 continue
-            if result.startswith("Warning"):
-                log_writer.write(result + "\n")
+            reason = _result_error(result, out_fmt)
+            if reason:
+                message = f"Warning, Blast Failed for {record_id}: {reason}"
+                log_writer.write(message + "\n")
+                log(f"[RemoteBlast] {message}")
                 failed += 1
                 continue
             writer.write(result + "\n")
@@ -272,6 +316,14 @@ class RemoteBlastController(GxfPageController):
         self.alignments_entry = self.builder.get_object("alignments_entry")
         self.format_combo = self.builder.get_object("format_combo")
         self.retries_spin = self.builder.get_object("retries_spin")
+        self.mode_query_label = self.builder.get_object("mode_query_label")
+        self.mode_program_label = self.builder.get_object(
+            "mode_program_label"
+        )
+        self.mode_database_label = self.builder.get_object(
+            "mode_database_label"
+        )
+        self.mode_warning_label = self.builder.get_object("mode_warning_label")
         self.task_list = self.builder.get_object("task_list")
         self.task_count_label = self.builder.get_object("task_count_label")
         self.remove_finished_btn = self.builder.get_object("remove_finished_btn")
@@ -299,6 +351,14 @@ class RemoteBlastController(GxfPageController):
             self.remove_queued_btn.connect(
                 "clicked", self._on_remove_queued_clicked
             )
+        self._detect_timeout = None
+        self._detected_type = "No sequence"
+        self._auto_fixing = False
+        self.input_view.get_buffer().connect("changed",
+                                             self._on_input_changed)
+        self.program_combo.connect("changed", self._on_choice_changed)
+        self.database_combo.connect("changed", self._on_choice_changed)
+        self._validate_mode()
         self.tasks = []
         self._next_number = 1
         self._active_task = None
@@ -350,6 +410,122 @@ class RemoteBlastController(GxfPageController):
         task.log.append(line)
         if self._selected_task is task and self._log_mode == "task":
             GLib.idle_add(self._insert_log_line, line)
+
+    # ---------- sequence detection / mode panel ----------
+    def _on_input_changed(self, _buffer):
+        if self._detect_timeout is not None:
+            GLib.source_remove(self._detect_timeout)
+        self._detect_timeout = GLib.timeout_add(300, self._detect_after_delay)
+
+    def _detect_after_delay(self):
+        self._detect_timeout = None
+        self._refresh_detection(auto_fix=True)
+        return False
+
+    def _current_records(self):
+        buffer = self.input_view.get_buffer()
+        text = buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(),
+                               True)
+        return parse_fasta_text(text)
+
+    @staticmethod
+    def _records_type(records):
+        types = []
+        for _record_id, sequence in records:
+            if not sequence:
+                continue
+            types.append(detect_seq_type(sequence))
+        if not types:
+            return "No sequence"
+        unique = set(types)
+        if unique <= {"DNA", "RNA"}:
+            if len(unique) == 1:
+                return types[0]
+            return "Nucleic"
+        if len(unique) == 1:
+            return types[0]
+        return "Mixed"
+
+    @staticmethod
+    def _nucleic_type(sequence_type):
+        return sequence_type in ("DNA", "RNA", "Nucleic")
+
+    def _mode_issue(self, sequence_type, program, database):
+        if sequence_type == "No sequence":
+            return "Paste or load a FASTA sequence."
+        if sequence_type == "Mixed":
+            return ("Mixed protein/nucleotide records detected; submit the "
+                    "protein records and the nucleotide records as separate "
+                    "tasks.")
+        if sequence_type == "Unknown":
+            return "The sequence type could not be detected."
+        if sequence_type == "Protein":
+            if program == "blastp" and database == "nr":
+                return ""
+            if program == "tblastn" and database == "nt":
+                return ""
+            return ("Protein query: use blastp with nr, or tblastn with nt.")
+        if program == "blastn" and database == "nt":
+            return ""
+        if program == "blastx" and database == "nr":
+            return ""
+        if program == "tblastx" and database == "nt":
+            return ""
+        return ("Nucleotide query: use blastn/nt, blastx/nr, or tblastx/nt.")
+
+    def _mode_program(self):
+        return self.program_combo.get_active_id() or "blastn"
+
+    def _mode_database(self):
+        return self.database_combo.get_active_id() or "nt"
+
+    def _apply_choices(self, program, database):
+        self._auto_fixing = True
+        try:
+            self.program_combo.set_active_id(program)
+            self.database_combo.set_active_id(database)
+        finally:
+            self._auto_fixing = False
+
+    def _on_choice_changed(self, _combo):
+        if self._auto_fixing:
+            return
+        self._validate_mode()
+
+    def _refresh_detection(self, auto_fix=False):
+        sequence_type = self._records_type(self._current_records())
+        self._detected_type = sequence_type
+        if auto_fix and sequence_type in ("Protein", "DNA", "RNA", "Nucleic"):
+            issue = self._mode_issue(sequence_type, self._mode_program(),
+                                     self._mode_database())
+            if issue:
+                if sequence_type == "Protein":
+                    self._apply_choices("blastp", "nr")
+                else:
+                    self._apply_choices("blastn", "nt")
+        self._validate_mode()
+
+    def _validate_mode(self):
+        sequence_type = self._detected_type
+        program = self._mode_program()
+        database = self._mode_database()
+        if self.mode_query_label is not None:
+            self.mode_query_label.set_text(
+                "—" if sequence_type == "No sequence" else sequence_type
+            )
+            self.mode_program_label.set_text(program)
+            database_text = {"nt": "Nucleotide (nt)",
+                             "nr": "Protein (nr)"}.get(database, database)
+            self.mode_database_label.set_text(database_text)
+        issue = self._mode_issue(sequence_type, program, database)
+        if self.mode_warning_label is not None:
+            self.mode_warning_label.set_text(
+                issue or "Sequence type and BLAST settings are compatible."
+            )
+            self.mode_warning_label.set_visible(bool(issue))
+        self.run_btn.set_sensitive(not issue)
+        self._mode_issue_text = issue
+        return issue
 
     # ---------- task list helpers ----------
     def _rebuild_tasks(self):
@@ -470,6 +646,15 @@ class RemoteBlastController(GxfPageController):
         return None
 
     def _on_run_clicked(self, btn):
+        if self._detect_timeout is not None:
+            GLib.source_remove(self._detect_timeout)
+            self._detect_timeout = None
+        self._refresh_detection()
+        issue = self._mode_issue(self._detected_type, self._mode_program(),
+                                 self._mode_database())
+        if issue:
+            self._log_error(f"[RemoteBlast] {issue}")
+            return
         buffer = self.input_view.get_buffer()
         text = buffer.get_text(
             buffer.get_start_iter(), buffer.get_end_iter(), True
@@ -578,7 +763,7 @@ class RemoteBlastController(GxfPageController):
         if self._active_task is task:
             self._active_task = None
         if self._selected_task is task:
-            if task.status == "finished":
+            if task.status in ("finished", "failed"):
                 self._show_task_result(task)
             else:
                 self._render_task_log(task)

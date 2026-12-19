@@ -110,3 +110,13 @@ Notes
 * Remote BLAST refuses an output path already reserved by another task, touches
   accepted output files so the name is registered, and generates a unique
   timestamped name when the output field is left blank.
+* Pasting sequences runs live type detection (**Protein**, **DNA**, **RNA**,
+  **Nucleic** or **Mixed**). The **Task mode** panel under the parameters shows
+  ``Query | Mode | Database`` (for example ``Protein | blastp | Protein (nr)``),
+  automatically switches to the compatible preset, and blocks incompatible
+  program/database combinations (such as protein with ``blastn``/``nr``) with
+  an inline warning and a disabled Run button.
+* HTML error pages and NCBI server errors (for example an invalid query) are
+  treated as failed records rather than successful results, so they are never
+  written to the output file; the failure reason appears in the task log and
+  Result tab.

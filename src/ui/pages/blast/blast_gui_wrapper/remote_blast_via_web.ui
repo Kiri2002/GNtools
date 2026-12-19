@@ -273,8 +273,44 @@
                   </object>
                 </child>
                 <child>
+                  <object class="GtkSeparator"/>
+                </child>
+                <child>
+                  <object class="GtkGrid">
+                    <property name="column-spacing">18</property>
+                    <property name="row-spacing">2</property>
+                    <child>
+                      <object class="GtkLabel"><property name="label">Query</property><property name="xalign">0</property><style><class name="dim-label"/></style><layout><property name="row">0</property><property name="column">0</property></layout></object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel"><property name="label">Mode</property><property name="xalign">0</property><style><class name="dim-label"/></style><layout><property name="row">0</property><property name="column">1</property></layout></object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel"><property name="label">Database</property><property name="xalign">0</property><style><class name="dim-label"/></style><layout><property name="row">0</property><property name="column">2</property></layout></object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel" id="mode_query_label"><property name="label">—</property><property name="xalign">0</property><style><class name="heading"/></style><layout><property name="row">1</property><property name="column">0</property></layout></object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel" id="mode_program_label"><property name="label">—</property><property name="xalign">0</property><style><class name="heading"/></style><layout><property name="row">1</property><property name="column">1</property></layout></object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel" id="mode_database_label"><property name="label">—</property><property name="xalign">0</property><style><class name="heading"/></style><layout><property name="row">1</property><property name="column">2</property></layout></object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="mode_warning_label">
+                    <property name="label">Select a sequence and compatible BLAST settings.</property>
+                    <property name="visible">false</property>
+                    <property name="xalign">0</property>
+                    <property name="wrap">true</property>
+                    <style><class name="error"/></style>
+                  </object>
+                </child>
+                <child>
                   <object class="GtkLabel">
-                    <property name="label">Each FASTA record is submitted separately and the returned results are concatenated with headers. Increasing retries helps with transient NCBI submission failures.</property>
+                    <property name="label">Each FASTA record is submitted separately.</property>
                     <property name="xalign">0</property>
                     <property name="wrap">true</property>
                     <style><class name="dim-label"/></style>

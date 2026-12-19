@@ -282,7 +282,10 @@ explains, and pauses.
   Alignment in HTML/Text/XML/XML2/JSON2/Tabular), retries, `<out>.log`; live
   verified. Submissions become queued task-list entries with per-task status,
   context menus (cancel queued/remove finished), bulk removal, unique output
-  reservation and click-to-view result/log.
+  reservation and click-to-view result/log. Live sequence-type detection drives
+  a Query|Mode|Database panel, auto-selects blastp/nr or blastn/nt and rejects
+  incompatible combinations; HTML/server error responses count as failures
+  instead of successes.
 - e-Genome Walking / e-RACE: reads DB via `blast_extra`, hook BLAST each step,
   deterministic best-extension choice (TBtools is interactive), 3' extension,
   step log; synthetic reads verified.
