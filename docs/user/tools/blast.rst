@@ -85,6 +85,11 @@ BLAST defaults and e-values
   *Two Sequence Files*, *Two Sequence Sets*, *Several Sequences to a Big File*
   and *Several Sequences to FastQ* pages.
 
+**Quick Protein Anno** links directly to UniProt for the reviewed Swiss-Prot
+FASTA:
+`UniProt Swiss-Prot download <https://rest.uniprot.org/uniprotkb/stream?query=reviewed%3Atrue&format=fasta>`_.
+The same link is shown under the database field on the page.
+
 BLAST wrappers
 --------------
 

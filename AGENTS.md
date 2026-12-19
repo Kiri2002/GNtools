@@ -301,7 +301,8 @@ explains, and pauses.
 - BLASTXML Visualization: XML→matplotlib PNG (NCBI-style summary, dot-plot,
   pileup) and text alignment view; query/hit filters.
 - Quick Protein Anno: DIAMOND `makedb`+`blastp` XML + summary converter;
-  byte-identical. Quick Gene Family Identification: cache (`<db>.s2s`), family
+  byte-identical. The page links to the UniProt reviewed Swiss-Prot FASTA
+  download. Quick Gene Family Identification: cache (`<db>.s2s`), family
   seeding, auto-fill, Needleman-Wunsch BLOSUM62; byte-identical across many runs.
 
 **GO & KEGG**
