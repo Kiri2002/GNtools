@@ -40,7 +40,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Sequences:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="sequence_entry"><property name="placeholder-text">FASTA file, or id,length table</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="sequence_btn"><property name="label">...</property><property name="tooltip-text">Select the sequence file</property></object></child>
+                <child><object class="GtkButton" id="sequence_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the sequence file</property></object></child>
               </object>
             </child>
             <child>
@@ -49,7 +49,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Domains:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="domain_entry"><property name="placeholder-text">id start end [label] (optional; paste below)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="domain_btn"><property name="label">...</property><property name="tooltip-text">Select the domain list</property></object></child>
+                <child><object class="GtkButton" id="domain_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the domain list</property></object></child>
               </object>
             </child>
             <child>
@@ -65,7 +65,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Renaming:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="renaming_entry"><property name="placeholder-text">old, new map (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="renaming_btn"><property name="label">...</property><property name="tooltip-text">Select the renaming map</property></object></child>
+                <child><object class="GtkButton" id="renaming_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the renaming map</property></object></child>
               </object>
             </child>
             <child>
@@ -74,7 +74,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Newick tree:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="tree_entry"><property name="placeholder-text">Newick file used to order the tracks (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="tree_btn"><property name="label">...</property><property name="tooltip-text">Select the Newick tree</property></object></child>
+                <child><object class="GtkButton" id="tree_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the Newick tree</property></object></child>
               </object>
             </child>
             <child>
@@ -121,7 +121,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default BiosequenceView.png next to the sequence file)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the figure</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the figure</property></object></child>
           </object>
         </child>
       </object>

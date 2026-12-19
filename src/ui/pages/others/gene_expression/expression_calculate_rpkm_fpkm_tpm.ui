@@ -52,7 +52,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="counts_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the counts table</property>
                   </object>
                 </child>
@@ -70,7 +70,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="length_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the gene length table</property>
                   </object>
                 </child>
@@ -107,7 +107,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the normalised table</property>
               </object>
             </child>

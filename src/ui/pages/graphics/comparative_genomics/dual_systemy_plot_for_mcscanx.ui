@@ -40,7 +40,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">CTL:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="ctl_entry"><property name="placeholder-text">width, height, upper chromosome list, lower chromosome list</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="ctl_btn"><property name="label">...</property><property name="tooltip-text">Select the CTL file</property></object></child>
+                <child><object class="GtkButton" id="ctl_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the CTL file</property></object></child>
               </object>
             </child>
             <child>
@@ -49,7 +49,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Simplified GFF:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="gff_entry"><property name="placeholder-text">chr, gene, start, end table</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="gff_btn"><property name="label">...</property><property name="tooltip-text">Select the simplified GFF</property></object></child>
+                <child><object class="GtkButton" id="gff_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the simplified GFF</property></object></child>
               </object>
             </child>
             <child>
@@ -58,7 +58,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Collinearity:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="collinear_entry"><property name="placeholder-text">MCScanX collinearity file</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="collinear_btn"><property name="label">...</property><property name="tooltip-text">Select the collinearity file</property></object></child>
+                <child><object class="GtkButton" id="collinear_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the collinearity file</property></object></child>
               </object>
             </child>
             <child>
@@ -67,7 +67,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Gene Labels:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="labels_entry"><property name="placeholder-text">one gene per line (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="labels_btn"><property name="label">...</property><property name="tooltip-text">Select the gene label list</property></object></child>
+                <child><object class="GtkButton" id="labels_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the gene label list</property></object></child>
               </object>
             </child>
             <child>
@@ -111,7 +111,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default DualSynteny.png)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the figure</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the figure</property></object></child>
           </object>
         </child>
       </object>

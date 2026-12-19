@@ -52,7 +52,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the matrix</property>
                   </object>
                 </child>
@@ -70,7 +70,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="layout_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the sample layout</property>
                   </object>
                 </child>
@@ -88,7 +88,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="renaming_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the renaming map</property>
                   </object>
                 </child>
@@ -132,7 +132,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the layout heat map</property>
               </object>
             </child>

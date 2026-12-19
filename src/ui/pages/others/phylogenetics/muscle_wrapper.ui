@@ -63,7 +63,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Input:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="input_entry"><property name="placeholder-text">Input file</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="input_btn"><property name="label">...</property><property name="tooltip-text">Select the input file</property></object></child>
+                <child><object class="GtkButton" id="input_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the input file</property></object></child>
               </object>
             </child>
             <child>
@@ -72,7 +72,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Output:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output file (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the output</property></object></child>
+                <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the output</property></object></child>
               </object>
             </child>
             <child>

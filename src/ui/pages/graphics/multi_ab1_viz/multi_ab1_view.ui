@@ -39,7 +39,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="list_entry"><property name="placeholder-text">AB1 file list (optional; paste paths below)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="list_btn"><property name="label">...</property><property name="tooltip-text">Select a file containing AB1 paths</property></object></child>
+                <child><object class="GtkButton" id="list_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select a file containing AB1 paths</property></object></child>
               </object>
             </child>
             <child>
@@ -81,7 +81,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default Ab1View.png)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the chromatogram figure</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the chromatogram figure</property></object></child>
           </object>
         </child>
       </object>

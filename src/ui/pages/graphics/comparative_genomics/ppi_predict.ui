@@ -47,7 +47,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Query Proteins:</property><property name="xalign">0</property><property name="width-chars">17</property></object></child>
                 <child><object class="GtkEntry" id="query_entry"><property name="placeholder-text">Query-species protein FASTA</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="query_btn"><property name="label">...</property><property name="tooltip-text">Select the query protein FASTA</property></object></child>
+                <child><object class="GtkButton" id="query_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the query protein FASTA</property></object></child>
               </object>
             </child>
             <child>
@@ -56,7 +56,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Subject Proteins:</property><property name="xalign">0</property><property name="width-chars">17</property></object></child>
                 <child><object class="GtkEntry" id="subject_entry"><property name="placeholder-text">Subject-species protein FASTA</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="subject_btn"><property name="label">...</property><property name="tooltip-text">Select the subject protein FASTA</property></object></child>
+                <child><object class="GtkButton" id="subject_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the subject protein FASTA</property></object></child>
               </object>
             </child>
             <child>
@@ -65,7 +65,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Relationships:</property><property name="xalign">0</property><property name="width-chars">17</property></object></child>
                 <child><object class="GtkEntry" id="relation_entry"><property name="placeholder-text">Subject interaction table (proteinA proteinB ... score)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="relation_btn"><property name="label">...</property><property name="tooltip-text">Select the relationship table</property></object></child>
+                <child><object class="GtkButton" id="relation_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the relationship table</property></object></child>
               </object>
             </child>
             <child>
@@ -74,7 +74,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Working Directory:</property><property name="xalign">0</property><property name="width-chars">17</property></object></child>
                 <child><object class="GtkEntry" id="out_dir_entry"><property name="placeholder-text">Directory for reciprocal BLAST results and predictions</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="out_dir_btn"><property name="label">...</property><property name="tooltip-text">Select the working directory</property></object></child>
+                <child><object class="GtkButton" id="out_dir_btn"><property name="icon-name">folder-open-symbolic</property><property name="tooltip-text">Select the working directory</property></object></child>
               </object>
             </child>
             <child>

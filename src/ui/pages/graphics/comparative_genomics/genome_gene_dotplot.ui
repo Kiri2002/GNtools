@@ -74,7 +74,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Gene table:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="genes_entry"><property name="placeholder-text">chr, gene, start, end (one row per gene, both genomes)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="genes_btn"><property name="label">...</property><property name="tooltip-text">Select the gene table</property></object></child>
+                <child><object class="GtkButton" id="genes_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the gene table</property></object></child>
               </object>
             </child>
             <child>
@@ -83,7 +83,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Gene pairs:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="pairs_entry"><property name="placeholder-text">geneA, geneB, ... value column</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="pairs_btn"><property name="label">...</property><property name="tooltip-text">Select the gene pair file</property></object></child>
+                <child><object class="GtkButton" id="pairs_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the gene pair file</property></object></child>
               </object>
             </child>
             <child>
@@ -92,7 +92,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Chromosome layout:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="layout_entry"><property name="placeholder-text">genome: chr1 chr2 ... (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="layout_btn"><property name="label">...</property><property name="tooltip-text">Select the chromosome layout</property></object></child>
+                <child><object class="GtkButton" id="layout_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the chromosome layout</property></object></child>
               </object>
             </child>
             <child>
@@ -101,7 +101,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Highlight genes:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="highlight_entry"><property name="placeholder-text">gene [TAB #colour] (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="highlight_btn"><property name="label">...</property><property name="tooltip-text">Select the highlight gene list</property></object></child>
+                <child><object class="GtkButton" id="highlight_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the highlight gene list</property></object></child>
               </object>
             </child>
             <child>
@@ -150,7 +150,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default GenomeGeneDotplot.png next to the gene table)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the dotplot</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the dotplot</property></object></child>
           </object>
         </child>
       </object>

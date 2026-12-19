@@ -86,7 +86,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="first_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the first sequence</property>
                   </object>
                 </child>
@@ -140,7 +140,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="second_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the second sequence</property>
                   </object>
                 </child>
@@ -230,7 +230,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the alignment</property>
               </object>
             </child>

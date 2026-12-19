@@ -33,7 +33,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">TGA Image:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="input_entry"><property name="placeholder-text">Input .tga image</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="input_btn"><property name="label">...</property><property name="tooltip-text">Select the TGA image</property></object></child>
+                <child><object class="GtkButton" id="input_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the TGA image</property></object></child>
               </object>
             </child>
             <child>
@@ -42,7 +42,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Colour Table:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="tab_entry"><property name="placeholder-text">Output table (optional; default ColorCode.tab.xls)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="tab_btn"><property name="label">...</property><property name="tooltip-text">Save the colour table</property></object></child>
+                <child><object class="GtkButton" id="tab_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the colour table</property></object></child>
               </object>
             </child>
             <child>
@@ -51,7 +51,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Preview PNG:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="png_entry"><property name="placeholder-text">Output preview (optional; default ColorCode.png)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="png_btn"><property name="label">...</property><property name="tooltip-text">Save the colour preview</property></object></child>
+                <child><object class="GtkButton" id="png_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the colour preview</property></object></child>
               </object>
             </child>
             <child>

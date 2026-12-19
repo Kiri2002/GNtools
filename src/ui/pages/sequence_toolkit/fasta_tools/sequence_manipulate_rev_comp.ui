@@ -83,7 +83,7 @@
                             </child>
                             <child>
                               <object class="GtkButton" id="input_browse_btn">
-                                <property name="label">...</property>
+                                <property name="icon-name">document-open-symbolic</property>
                                 <property name="tooltip-text">Select input fasta file</property>
                               </object>
                             </child>
@@ -275,13 +275,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="output_entry">
-                    <property name="placeholder-text">Drag and drop an output file or directory here, or click ... to browse (optional)</property>
+                    <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button (optional)</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="output_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select output fasta file</property>
                   </object>
                 </child>

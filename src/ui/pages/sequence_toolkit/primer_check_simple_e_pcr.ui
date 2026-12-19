@@ -53,7 +53,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Two lines per primer pair: primer_ID&lt;TAB&gt;sequence (the first line is the forward primer and the second line is the reverse primer). Blank lines and lines starting with # are skipped. Drop a primer file or use ... to load it.</property>
+                <property name="label">Two lines per primer pair: primer_ID&lt;TAB&gt;sequence (the first line is the forward primer and the second line is the reverse primer). Blank lines and lines starting with # are skipped. Drop a primer file or use the load button.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -84,7 +84,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="primer_load_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="valign">start</property>
                     <property name="tooltip-text">Load a primer info file</property>
                   </object>
@@ -125,7 +125,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="subject_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select subject FASTA file</property>
                   </object>
                 </child>

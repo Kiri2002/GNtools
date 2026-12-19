@@ -65,13 +65,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="mrna_entry">
-                    <property name="placeholder-text">Drag and drop the mRNA FASTA file here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop the mRNA FASTA file here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="mrna_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the input mRNA FASTA file</property>
                   </object>
                 </child>
@@ -105,13 +105,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="dna_entry">
-                    <property name="placeholder-text">Drag and drop the genome DNA FASTA file here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop the genome DNA FASTA file here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="dna_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the input genome DNA FASTA file</property>
                   </object>
                 </child>
@@ -145,13 +145,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="output_gff3_entry">
-                    <property name="placeholder-text">Drag and drop an output file or directory here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="output_gff3_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select the output .gff3 file</property>
                   </object>
                 </child>
@@ -194,13 +194,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="output_nogood_entry">
-                    <property name="placeholder-text">Drag and drop an output file or directory here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="output_nogood_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select the output not-good ID file</property>
                   </object>
                 </child>

@@ -70,7 +70,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input1_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the first table</property>
                   </object>
                 </child>
@@ -102,7 +102,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input2_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the second table</property>
                   </object>
                 </child>
@@ -138,7 +138,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the appended table</property>
               </object>
             </child>

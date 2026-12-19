@@ -59,15 +59,15 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="before_gxf_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Open file</property>
                   </object>
                 </child>
               </object>
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Drag and drop the file here, or click ... to browse</property>
+                <property name="label">Drag and drop the file here, or click the browse button</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -108,15 +108,15 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="after_gxf_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Open file</property>
                   </object>
                 </child>
               </object>
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Drag and drop the file here, or click ... to browse</property>
+                <property name="label">Drag and drop the file here, or click the browse button</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -157,15 +157,15 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_dir_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">folder-open-symbolic</property>
+                    <property name="tooltip-text">Select folder</property>
                   </object>
                 </child>
               </object>
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Drag and drop the file here, or click ... to browse</property>
+                <property name="label">Drag and drop the file here, or click the browse button</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>

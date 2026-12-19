@@ -65,13 +65,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="ref_gxf_entry">
-                    <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="ref_gxf_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the input GFF3/GTF file</property>
                   </object>
                 </child>
@@ -110,7 +110,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="patch_gxf_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the patch GXF file</property>
                   </object>
                 </child>
@@ -118,7 +118,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Drag and drop the patch file here, or click ... to browse</property>
+                <property name="label">Drag and drop the patch file here, or click the browse button</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -153,13 +153,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="output_gxf_entry">
-                    <property name="placeholder-text">Drag and drop an output file or directory here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="output_gxf_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select the output file</property>
                   </object>
                 </child>

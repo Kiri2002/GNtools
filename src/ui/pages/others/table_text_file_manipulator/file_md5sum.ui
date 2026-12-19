@@ -70,7 +70,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Add files</property>
                     <property name="valign">start</property>
                   </object>

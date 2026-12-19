@@ -65,13 +65,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="input_gxf_entry">
-                    <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop a GFF3/GTF file here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="input_gxf_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the input GFF3/GTF file</property>
                   </object>
                 </child>
@@ -142,13 +142,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="output_gxf_entry">
-                    <property name="placeholder-text">Drag and drop an output file or directory here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop an output file or directory here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="output_gxf_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select the output GXF file</property>
                   </object>
                 </child>

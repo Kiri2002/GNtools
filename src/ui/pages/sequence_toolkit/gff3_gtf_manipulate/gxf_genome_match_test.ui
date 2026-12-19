@@ -91,7 +91,7 @@
                             </child>
                             <child>
                               <object class="GtkButton" id="gxf_browse_btn">
-                                <property name="label">...</property>
+                                <property name="icon-name">document-open-symbolic</property>
                                 <property name="tooltip-text">Select input GXF file</property>
                               </object>
                             </child>
@@ -194,7 +194,7 @@
                             </child>
                             <child>
                               <object class="GtkButton" id="genome_browse_btn">
-                                <property name="label">...</property>
+                                <property name="icon-name">document-open-symbolic</property>
                                 <property name="tooltip-text">Select genome FASTA file</property>
                               </object>
                             </child>

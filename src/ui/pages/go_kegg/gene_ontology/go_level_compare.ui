@@ -59,8 +59,8 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="obo_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Open file</property>
                   </object>
                 </child>
               </object>
@@ -147,7 +147,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_dir_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">folder-open-symbolic</property>
                     <property name="tooltip-text">Browse to the output directory</property>
                   </object>
                 </child>

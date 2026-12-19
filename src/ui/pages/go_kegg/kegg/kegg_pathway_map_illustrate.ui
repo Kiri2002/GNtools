@@ -48,7 +48,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="map_dir_entry"><property name="placeholder-text">Directory containing mapXXXXX.html and mapXXXXX.png</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="map_dir_btn"><property name="label">...</property><property name="tooltip-text">Browse</property></object></child>
+                <child><object class="GtkButton" id="map_dir_btn"><property name="icon-name">folder-open-symbolic</property><property name="tooltip-text">Select folder</property></object></child>
               </object>
             </child>
             <child>
@@ -59,7 +59,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="gene2ko_entry"><property name="placeholder-text">gene&lt;TAB&gt;K00001,K00002</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="gene2ko_btn"><property name="label">...</property><property name="tooltip-text">Browse</property></object></child>
+                <child><object class="GtkButton" id="gene2ko_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Open file</property></object></child>
               </object>
             </child>
             <child>
@@ -70,7 +70,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="value_entry"><property name="placeholder-text">gene&lt;TAB&gt;log2FC or gene&lt;TAB&gt;r,g,b</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="value_btn"><property name="label">...</property><property name="tooltip-text">Browse</property></object></child>
+                <child><object class="GtkButton" id="value_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Open file</property></object></child>
               </object>
             </child>
             <child>
@@ -81,7 +81,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="output_dir_entry"><property name="placeholder-text">Blank writes KEGG_Map_Output inside the map directory</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="output_dir_btn"><property name="label">...</property><property name="tooltip-text">Browse</property></object></child>
+                <child><object class="GtkButton" id="output_dir_btn"><property name="icon-name">folder-open-symbolic</property><property name="tooltip-text">Select folder</property></object></child>
               </object>
             </child>
             <child>

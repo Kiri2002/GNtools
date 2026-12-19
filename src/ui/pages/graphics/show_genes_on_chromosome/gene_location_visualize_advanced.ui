@@ -33,7 +33,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Gene table:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="table_entry"><property name="placeholder-text">chr, start, end, gene ID</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="table_btn"><property name="label">...</property><property name="tooltip-text">Select the gene table</property></object></child>
+                <child><object class="GtkButton" id="table_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the gene table</property></object></child>
               </object>
             </child>
             <child>
@@ -42,7 +42,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Chr. lengths:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="length_entry"><property name="placeholder-text">chr, length table or GFF3/GTF (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="length_btn"><property name="label">...</property><property name="tooltip-text">Select chromosome lengths</property></object></child>
+                <child><object class="GtkButton" id="length_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select chromosome lengths</property></object></child>
               </object>
             </child>
             <child>
@@ -51,7 +51,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Gene colours:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="color_entry"><property name="placeholder-text">gene, #rrggbb map (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="color_btn"><property name="label">...</property><property name="tooltip-text">Select the gene colour map</property></object></child>
+                <child><object class="GtkButton" id="color_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the gene colour map</property></object></child>
               </object>
             </child>
             <child>
@@ -60,7 +60,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Gene links:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="link_entry"><property name="placeholder-text">geneA, geneB pairs (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="link_btn"><property name="label">...</property><property name="tooltip-text">Select the gene links</property></object></child>
+                <child><object class="GtkButton" id="link_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the gene links</property></object></child>
               </object>
             </child>
             <child>
@@ -69,7 +69,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Heat strips:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="heat_entry"><property name="placeholder-text">chr, start, end, value (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="heat_btn"><property name="label">...</property><property name="tooltip-text">Select chromosome heat map data</property></object></child>
+                <child><object class="GtkButton" id="heat_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select chromosome heat map data</property></object></child>
               </object>
             </child>
             <child>
@@ -105,7 +105,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default GeneLocationAdvanced.png)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the figure</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the figure</property></object></child>
           </object>
         </child>
       </object>

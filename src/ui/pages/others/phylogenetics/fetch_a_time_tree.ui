@@ -70,7 +70,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Newick:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output .nwk (optional; default TimeTree.nwk)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the Newick tree</property></object></child>
+                <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the Newick tree</property></object></child>
               </object>
             </child>
             <child>
@@ -79,7 +79,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Tree Image:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="png_entry"><property name="placeholder-text">Optional PNG preview</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="png_btn"><property name="label">...</property><property name="tooltip-text">Save a tree preview</property></object></child>
+                <child><object class="GtkButton" id="png_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save a tree preview</property></object></child>
               </object>
             </child>
           </object>

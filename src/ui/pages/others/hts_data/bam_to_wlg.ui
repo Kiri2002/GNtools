@@ -33,7 +33,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">BAM File:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="bam_entry"><property name="placeholder-text">SAM or BAM file</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="bam_btn"><property name="label">...</property><property name="tooltip-text">Select the BAM file</property></object></child>
+                <child><object class="GtkButton" id="bam_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the BAM file</property></object></child>
               </object>
             </child>
             <child>
@@ -42,7 +42,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Output WIG:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output WIG (optional; default &lt;input&gt;.wig)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the WIG file</property></object></child>
+                <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the WIG file</property></object></child>
               </object>
             </child>
             <child>

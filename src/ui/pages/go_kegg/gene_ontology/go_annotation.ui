@@ -59,8 +59,8 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="xml_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Open file</property>
                   </object>
                 </child>
               </object>
@@ -84,8 +84,8 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="query2gi_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Open file</property>
                   </object>
                 </child>
               </object>
@@ -109,8 +109,8 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="idmapping_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Open file</property>
                   </object>
                 </child>
               </object>
@@ -205,7 +205,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the GO annotation table</property>
               </object>
             </child>

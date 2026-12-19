@@ -82,7 +82,7 @@
                             </child>
                             <child>
                               <object class="GtkButton" id="input_browse_btn">
-                                <property name="label">...</property>
+                                <property name="icon-name">document-open-symbolic</property>
                                 <property name="tooltip-text">Select input fasta file</property>
                               </object>
                             </child>
@@ -206,7 +206,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">folder-open-symbolic</property>
                     <property name="tooltip-text">Select output directory</property>
                   </object>
                 </child>

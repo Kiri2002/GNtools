@@ -151,8 +151,8 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_blast_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">document-save-symbolic</property>
+                    <property name="tooltip-text">Save file</property>
                   </object>
                 </child>
               </object>

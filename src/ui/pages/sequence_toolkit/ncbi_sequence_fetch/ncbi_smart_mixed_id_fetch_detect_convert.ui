@@ -53,7 +53,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Supports nucleotide accessions (e.g. NM_000240), protein accessions (e.g. NP_000240), GeneID:7157, GI numbers and free-text queries. IDs are detected, resolved and converted to the Target DB. Drop an ID list file or use ... to load it.</property>
+                <property name="label">Supports nucleotide accessions (e.g. NM_000240), protein accessions (e.g. NP_000240), GeneID:7157, GI numbers and free-text queries. IDs are detected, resolved and converted to the Target DB. Drop an ID list file or use the load button.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -84,7 +84,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="id_load_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="valign">start</property>
                     <property name="tooltip-text">Load an ID list file</property>
                   </object>
@@ -125,7 +125,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_dir_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">folder-open-symbolic</property>
                     <property name="tooltip-text">Select output directory</property>
                   </object>
                 </child>

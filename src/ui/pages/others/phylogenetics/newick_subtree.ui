@@ -52,7 +52,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="tree_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the Newick tree</property>
                   </object>
                 </child>
@@ -70,7 +70,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="names_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the taxon list</property>
                   </object>
                 </child>
@@ -114,7 +114,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the sub-tree</property>
               </object>
             </child>

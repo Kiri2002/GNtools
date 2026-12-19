@@ -117,7 +117,7 @@ In this implementation the files are written as &lt;output&gt; (all six frames) 
                             </child>
                             <child>
                               <object class="GtkButton" id="input_browse_btn">
-                                <property name="label">...</property>
+                                <property name="icon-name">document-open-symbolic</property>
                                 <property name="tooltip-text">Select input nucleotide FASTA file</property>
                               </object>
                             </child>
@@ -200,7 +200,7 @@ In this implementation the files are written as &lt;output&gt; (all six frames) 
                 </child>
                 <child>
                   <object class="GtkButton" id="output_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select output FASTA file</property>
                   </object>
                 </child>

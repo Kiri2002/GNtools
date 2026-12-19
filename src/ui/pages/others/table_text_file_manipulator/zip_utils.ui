@@ -55,7 +55,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="pack_dir_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">folder-open-symbolic</property>
                     <property name="tooltip-text">Select the directory</property>
                   </object>
                 </child>
@@ -73,7 +73,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="pack_out_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Choose the archive path</property>
                   </object>
                 </child>
@@ -114,7 +114,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="unpack_open_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the archive</property>
                   </object>
                 </child>
@@ -132,7 +132,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="unpack_out_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">folder-open-symbolic</property>
                     <property name="tooltip-text">Select the destination directory</property>
                   </object>
                 </child>

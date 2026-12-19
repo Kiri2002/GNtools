@@ -40,7 +40,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Query Genome:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="query_genome_entry"><property name="placeholder-text">Query genome FASTA</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="query_genome_btn"><property name="label">...</property><property name="tooltip-text">Select the query genome</property></object></child>
+                <child><object class="GtkButton" id="query_genome_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the query genome</property></object></child>
               </object>
             </child>
             <child>
@@ -49,7 +49,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Query GFF:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="query_gxf_entry"><property name="placeholder-text">Query simplified GFF</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="query_gxf_btn"><property name="label">...</property><property name="tooltip-text">Select the query GFF</property></object></child>
+                <child><object class="GtkButton" id="query_gxf_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the query GFF</property></object></child>
               </object>
             </child>
             <child>
@@ -58,7 +58,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Subject Genome:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="subject_genome_entry"><property name="placeholder-text">Subject genome FASTA</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="subject_genome_btn"><property name="label">...</property><property name="tooltip-text">Select the subject genome</property></object></child>
+                <child><object class="GtkButton" id="subject_genome_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the subject genome</property></object></child>
               </object>
             </child>
             <child>
@@ -67,7 +67,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Subject GFF:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="subject_gxf_entry"><property name="placeholder-text">Subject simplified GFF</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="subject_gxf_btn"><property name="label">...</property><property name="tooltip-text">Select the subject GFF</property></object></child>
+                <child><object class="GtkButton" id="subject_gxf_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the subject GFF</property></object></child>
               </object>
             </child>
             <child>
@@ -116,7 +116,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Hit Table:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="table_entry"><property name="placeholder-text">Optional TSV of mined links</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="table_btn"><property name="label">...</property><property name="tooltip-text">Save the hit table</property></object></child>
+                <child><object class="GtkButton" id="table_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the hit table</property></object></child>
               </object>
             </child>
             <child>
@@ -125,7 +125,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Block Image:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default PseudoSyntenyBlock.png)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the block figure</property></object></child>
+                <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the block figure</property></object></child>
               </object>
             </child>
           </object>

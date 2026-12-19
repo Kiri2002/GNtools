@@ -39,7 +39,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="input_entry"><property name="placeholder-text">Aligned FASTA file</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="input_btn"><property name="label">...</property><property name="tooltip-text">Select the alignment</property></object></child>
+                <child><object class="GtkButton" id="input_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the alignment</property></object></child>
               </object>
             </child>
             <child>
@@ -74,7 +74,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output FASTA (optional; default &lt;input&gt;_trimmed.fasta)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the trimmed alignment</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the trimmed alignment</property></object></child>
           </object>
         </child>
       </object>

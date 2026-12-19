@@ -62,7 +62,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input_gff_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select input GTF/GFF3 file</property>
                   </object>
                 </child>
@@ -164,7 +164,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input_genome_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select genome FASTA file</property>
                   </object>
                 </child>
@@ -306,7 +306,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select output FASTA file</property>
                   </object>
                 </child>

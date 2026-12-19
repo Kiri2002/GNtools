@@ -64,13 +64,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="obo_entry">
-                    <property name="placeholder-text">Drag and drop go-basic.obo here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop go-basic.obo here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="obo_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the go-basic.obo file</property>
                   </object>
                 </child>
@@ -150,13 +150,13 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="query2go_entry">
-                    <property name="placeholder-text">Drag and drop a query2GO file here, or click ... to browse</property>
+                    <property name="placeholder-text">Drag and drop a query2GO file here, or click the browse button</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="query2go_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the query2GO background file</property>
                   </object>
                 </child>
@@ -199,8 +199,8 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="selection_btn">
-                    <property name="label">Load ...</property>
-                    <property name="tooltip-text">Load the selection IDs into the text area</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Load the selection IDs from a file</property>
                   </object>
                 </child>
               </object>
@@ -251,7 +251,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_dir_btn">
-                <property name="label">...</property>
+                <property name="icon-name">folder-open-symbolic</property>
                 <property name="tooltip-text">Select the output directory</property>
               </object>
             </child>

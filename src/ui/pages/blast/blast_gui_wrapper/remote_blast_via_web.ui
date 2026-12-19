@@ -103,7 +103,7 @@
                     </child>
                     <child>
                       <object class="GtkButton" id="output_btn">
-                        <property name="label">...</property>
+                        <property name="icon-name">document-save-symbolic</property>
                         <property name="tooltip-text">Save the result file</property>
                       </object>
                     </child>

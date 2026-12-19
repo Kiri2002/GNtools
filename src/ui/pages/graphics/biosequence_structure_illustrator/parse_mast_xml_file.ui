@@ -52,7 +52,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the MAST XML file</property>
                   </object>
                 </child>
@@ -70,7 +70,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="region_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Save the motif region table</property>
                   </object>
                 </child>
@@ -88,7 +88,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="sequence_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Save the sequence/motif table</property>
                   </object>
                 </child>

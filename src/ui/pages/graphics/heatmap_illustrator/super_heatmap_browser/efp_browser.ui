@@ -33,7 +33,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">TGA Image:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="tga_entry"><property name="placeholder-text">Pictograph .tga image</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="tga_btn"><property name="label">...</property><property name="tooltip-text">Select the TGA image</property></object></child>
+                <child><object class="GtkButton" id="tga_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the TGA image</property></object></child>
               </object>
             </child>
             <child>
@@ -42,7 +42,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Sample Colours:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="color_entry"><property name="placeholder-text">sample, R,G,B table</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="color_btn"><property name="label">...</property><property name="tooltip-text">Select the sample colour table</property></object></child>
+                <child><object class="GtkButton" id="color_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the sample colour table</property></object></child>
               </object>
             </child>
             <child>
@@ -51,7 +51,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Expression:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="expression_entry"><property name="placeholder-text">gene + sample matrix (first row = sample names)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="expression_btn"><property name="label">...</property><property name="tooltip-text">Select the expression matrix</property></object></child>
+                <child><object class="GtkButton" id="expression_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the expression matrix</property></object></child>
                 <child><object class="GtkButton" id="list_button"><property name="label">List Genes</property></object></child>
               </object>
             </child>
@@ -101,7 +101,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default &lt;gene&gt;_eFP.png)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the eFP image</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the eFP image</property></object></child>
           </object>
         </child>
       </object>

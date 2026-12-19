@@ -168,7 +168,8 @@
                                     </child>
                                     <child>
                                       <object class="GtkButton" id="query_file_btn">
-                                        <property name="icon-name">folder-open-symbolic</property>
+                                        <property name="icon-name">document-open-symbolic</property>
+                                        <property name="tooltip-text">Open the query FASTA</property>
                                       </object>
                                     </child>
                                   </object>
@@ -366,7 +367,8 @@
                                 </child>
                                 <child>
                                   <object class="GtkButton" id="output_browse_btn">
-                                    <property name="icon-name">folder-open-symbolic</property>
+                                    <property name="icon-name">document-save-symbolic</property>
+                                    <property name="tooltip-text">Save the output table</property>
                                   </object>
                                 </child>
                               </object>

@@ -52,7 +52,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the input file</property>
                   </object>
                 </child>
@@ -70,7 +70,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="map_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the replacement map</property>
                   </object>
                 </child>
@@ -104,7 +104,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the result</property>
               </object>
             </child>

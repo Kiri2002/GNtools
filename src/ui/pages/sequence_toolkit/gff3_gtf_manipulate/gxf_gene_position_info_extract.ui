@@ -72,7 +72,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input_gxf_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select input GFF3/GTF file</property>
                   </object>
                 </child>
@@ -112,7 +112,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_gene_pos_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select output gene-position file</property>
                   </object>
                 </child>
@@ -152,7 +152,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_chr_len_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select optional output chromosome-length file</property>
                   </object>
                 </child>

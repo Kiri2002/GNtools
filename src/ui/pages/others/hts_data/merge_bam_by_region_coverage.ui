@@ -61,7 +61,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">GFF/GTF File:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="gff_entry"><property name="placeholder-text">Annotation used to build regions</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="gff_btn"><property name="label">...</property><property name="tooltip-text">Select the GFF/GTF file</property></object></child>
+                <child><object class="GtkButton" id="gff_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the GFF/GTF file</property></object></child>
               </object>
             </child>
             <child>
@@ -70,7 +70,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">BAM Folder:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="bam_dir_entry"><property name="placeholder-text">Folder with at least two *.bam files</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="bam_dir_btn"><property name="label">...</property><property name="tooltip-text">Select the BAM folder</property></object></child>
+                <child><object class="GtkButton" id="bam_dir_btn"><property name="icon-name">folder-open-symbolic</property><property name="tooltip-text">Select the BAM folder</property></object></child>
               </object>
             </child>
             <child>
@@ -79,7 +79,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Output Folder:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="out_dir_entry"><property name="placeholder-text">Output folder (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="out_dir_btn"><property name="label">...</property><property name="tooltip-text">Select the output folder</property></object></child>
+                <child><object class="GtkButton" id="out_dir_btn"><property name="icon-name">folder-open-symbolic</property><property name="tooltip-text">Select the output folder</property></object></child>
               </object>
             </child>
             <child>

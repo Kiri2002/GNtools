@@ -52,7 +52,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="input_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select the MEME/MAST XML</property>
                   </object>
                 </child>
@@ -88,7 +88,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the tab-delimited table</property>
               </object>
             </child>

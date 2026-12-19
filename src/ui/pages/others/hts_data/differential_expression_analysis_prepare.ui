@@ -32,7 +32,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="input_entry"><property name="placeholder-text">Expression matrix with header and row names</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="input_btn"><property name="label">...</property><property name="tooltip-text">Select the expression matrix</property></object></child>
+                <child><object class="GtkButton" id="input_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the expression matrix</property></object></child>
                 <child><object class="GtkButton" id="load_button"><property name="label">Load Samples</property></object></child>
               </object>
             </child>
@@ -168,7 +168,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="dir_entry"><property name="placeholder-text">Output directory for sample.info and comp.info</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="dir_btn"><property name="label">...</property><property name="tooltip-text">Select the output directory</property></object></child>
+            <child><object class="GtkButton" id="dir_btn"><property name="icon-name">folder-open-symbolic</property><property name="tooltip-text">Select the output directory</property></object></child>
             <child><object class="GtkButton" id="export_button"><property name="label">Export Files</property><style><class name="suggested-action"/></style></object></child>
           </object>
         </child>

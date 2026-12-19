@@ -91,7 +91,7 @@
                     </child>
                     <child>
                       <object class="GtkButton" id="merge_list_browse_btn">
-                        <property name="label">...</property>
+                        <property name="icon-name">document-open-symbolic</property>
                         <property name="valign">start</property>
                         <property name="tooltip-text">Select one or more fasta files (one path per line above)</property>
                       </object>
@@ -117,7 +117,7 @@
                     </child>
                     <child>
                       <object class="GtkButton" id="merge_output_browse_btn">
-                        <property name="label">...</property>
+                        <property name="icon-name">document-save-symbolic</property>
                         <property name="tooltip-text">Select output fasta file</property>
                       </object>
                     </child>
@@ -194,7 +194,7 @@
                     </child>
                     <child>
                       <object class="GtkButton" id="split_input_browse_btn">
-                        <property name="label">...</property>
+                        <property name="icon-name">document-open-symbolic</property>
                         <property name="tooltip-text">Select input fasta file</property>
                       </object>
                     </child>
@@ -219,7 +219,7 @@
                     </child>
                     <child>
                       <object class="GtkButton" id="split_prefix_browse_btn">
-                        <property name="label">...</property>
+                        <property name="icon-name">document-save-symbolic</property>
                         <property name="tooltip-text">Select output path/prefix (files are named prefix_1.fasta, prefix_2.fasta, ...)</property>
                       </object>
                     </child>

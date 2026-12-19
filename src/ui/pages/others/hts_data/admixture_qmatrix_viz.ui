@@ -39,7 +39,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="q_entry"><property name="placeholder-text">ADMIXTURE .Q matrix</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="q_btn"><property name="label">...</property><property name="tooltip-text">Select the Q matrix</property></object></child>
+                <child><object class="GtkButton" id="q_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the Q matrix</property></object></child>
               </object>
             </child>
             <child>
@@ -48,7 +48,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Sample IDs:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="samples_entry"><property name="placeholder-text">One sample name per line (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="samples_btn"><property name="label">...</property><property name="tooltip-text">Select the sample ID file</property></object></child>
+                <child><object class="GtkButton" id="samples_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the sample ID file</property></object></child>
               </object>
             </child>
             <child>
@@ -57,7 +57,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Groups:</property><property name="xalign">0</property><property name="width-chars">12</property></object></child>
                 <child><object class="GtkEntry" id="groups_entry"><property name="placeholder-text">sample, group map (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="groups_btn"><property name="label">...</property><property name="tooltip-text">Select the group map</property></object></child>
+                <child><object class="GtkButton" id="groups_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the group map</property></object></child>
               </object>
             </child>
             <child>
@@ -96,7 +96,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default AdmixtureQmatrix.png)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the figure</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the figure</property></object></child>
           </object>
         </child>
       </object>

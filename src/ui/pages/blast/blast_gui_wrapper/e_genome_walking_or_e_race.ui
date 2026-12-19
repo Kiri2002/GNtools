@@ -59,8 +59,8 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="reads_btn">
-                    <property name="label">...</property>
-                    <property name="tooltip-text">Browse</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Open file</property>
                   </object>
                 </child>
               </object>
@@ -84,7 +84,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="db_dir_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">folder-open-symbolic</property>
                     <property name="tooltip-text">Browse to the database directory</property>
                   </object>
                 </child>
@@ -135,7 +135,7 @@
             </child>
             <child>
               <object class="GtkButton" id="output_btn">
-                <property name="label">...</property>
+                <property name="icon-name">document-save-symbolic</property>
                 <property name="tooltip-text">Save the extended sequence</property>
               </object>
             </child>

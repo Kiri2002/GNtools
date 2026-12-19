@@ -49,7 +49,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="gxf_entry"><property name="placeholder-text">Optional list file</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="gxf_btn"><property name="label">...</property><property name="tooltip-text">Select a GFF list file</property></object></child>
+                <child><object class="GtkButton" id="gxf_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select a GFF list file</property></object></child>
               </object>
             </child>
             <child>
@@ -65,7 +65,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Gene Pairs:</property><property name="xalign">0</property><property name="width-chars">16</property></object></child>
                 <child><object class="GtkEntry" id="pairs_entry"><property name="placeholder-text">Two-column gene pair table</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="pairs_btn"><property name="label">...</property><property name="tooltip-text">Select the gene pair table</property></object></child>
+                <child><object class="GtkButton" id="pairs_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the gene pair table</property></object></child>
               </object>
             </child>
             <child>
@@ -109,7 +109,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default SyntenyPath.png)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the path figure</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the path figure</property></object></child>
           </object>
         </child>
       </object>

@@ -97,7 +97,7 @@ Translation uses the standard codon table; stop codons are written as *.</proper
                 </child>
                 <child>
                   <object class="GtkButton" id="input_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="tooltip-text">Select input CDS FASTA file</property>
                   </object>
                 </child>
@@ -137,7 +137,7 @@ Translation uses the standard codon table; stop codons are written as *.</proper
                 </child>
                 <child>
                   <object class="GtkButton" id="output_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select output protein FASTA file</property>
                   </object>
                 </child>

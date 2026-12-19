@@ -33,7 +33,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Genome FASTA:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="genome_entry"><property name="placeholder-text">Genome .fa/.fasta/.fna</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="genome_btn"><property name="label">...</property><property name="tooltip-text">Select the genome FASTA</property></object></child>
+                <child><object class="GtkButton" id="genome_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the genome FASTA</property></object></child>
               </object>
             </child>
             <child>
@@ -42,7 +42,7 @@
                 <property name="spacing">8</property>
                 <child><object class="GtkLabel"><property name="label">Annotation:</property><property name="xalign">0</property><property name="width-chars">14</property></object></child>
                 <child><object class="GtkEntry" id="gxf_entry"><property name="placeholder-text">GFF3 or GTF file</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="gxf_btn"><property name="label">...</property><property name="tooltip-text">Select the GFF3/GTF file</property></object></child>
+                <child><object class="GtkButton" id="gxf_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the GFF3/GTF file</property></object></child>
               </object>
             </child>
             <child>
@@ -76,7 +76,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output folder (optional; default GenomeAnalysisInit beside the genome)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Select the output folder</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">folder-open-symbolic</property><property name="tooltip-text">Select the output folder</property></object></child>
           </object>
         </child>
       </object>

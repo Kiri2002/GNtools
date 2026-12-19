@@ -53,7 +53,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Paste one GI or nucleotide accession per line (blank lines and lines starting with # are skipped). Drop an ID list file or use ... to load it. Basic mode supports up to 100 queries.</property>
+                <property name="label">Paste one GI or nucleotide accession per line (blank lines and lines starting with # are skipped). Drop an ID list file or use the load button. Basic mode supports up to 100 queries.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -84,7 +84,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="id_load_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-open-symbolic</property>
                     <property name="valign">start</property>
                     <property name="tooltip-text">Load an ID list file</property>
                   </object>
@@ -166,7 +166,7 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="output_browse_btn">
-                    <property name="label">...</property>
+                    <property name="icon-name">document-save-symbolic</property>
                     <property name="tooltip-text">Select output file</property>
                   </object>
                 </child>

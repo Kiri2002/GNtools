@@ -39,7 +39,7 @@
                 <property name="orientation">horizontal</property>
                 <property name="spacing">8</property>
                 <child><object class="GtkEntry" id="input_entry"><property name="placeholder-text">Genome FASTA file (optional; paste below)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="input_btn"><property name="label">...</property><property name="tooltip-text">Select the genome FASTA</property></object></child>
+                <child><object class="GtkButton" id="input_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the genome FASTA</property></object></child>
                 <child><object class="GtkButton" id="lengths_button"><property name="label">Calculate Lengths</property></object></child>
               </object>
             </child>
@@ -58,7 +58,7 @@
                 <child><object class="GtkSpinButton" id="min_spin"><property name="adjustment">min_adj</property><property name="width-chars">10</property></object></child>
                 <child><object class="GtkLabel"><property name="label">Optional GXF:</property><property name="xalign">0</property></object></child>
                 <child><object class="GtkEntry" id="gxf_entry"><property name="placeholder-text">GFF3/GTF to filter by retained chromosomes (optional)</property><property name="hexpand">true</property></object></child>
-                <child><object class="GtkButton" id="gxf_btn"><property name="label">...</property><property name="tooltip-text">Select the GXF</property></object></child>
+                <child><object class="GtkButton" id="gxf_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the GXF</property></object></child>
               </object>
             </child>
             <child>
@@ -84,7 +84,7 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output FASTA (optional; default LengthFiltered.fasta)</property><property name="hexpand">true</property></object></child>
-            <child><object class="GtkButton" id="output_btn"><property name="label">...</property><property name="tooltip-text">Save the filtered FASTA</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the filtered FASTA</property></object></child>
           </object>
         </child>
       </object>

@@ -669,8 +669,10 @@ not reverse-engineer TBtools again**: readable decompiled sources live at
 
 - Root: `GtkBox id="page_root"`, vertical, spacing 12, margins 16; header
   `page_title` (`title-2`) and `page_description` (`dim-label`, wrap).
-- Group inputs in `GtkFrame`s (inner margins 12, spacing 8); entries + `...`
-  browse buttons, entries `hexpand`.
+- Group inputs in `GtkFrame`s (inner margins 12, spacing 8); entries plus
+  **icon-only** browse buttons (`document-open-symbolic`,
+  `document-save-symbolic`, or `folder-open-symbolic` for directories) with
+  a `tooltip-text`; never use a literal `...` label, entries `hexpand`.
 - Execution row: `GtkButton id="run_button"` (`suggested-action`) +
   `GtkProgressBar id="progress_bar"` (`hexpand`, `show-text=false`,
   **`valign=center`** so it aligns with the button).
