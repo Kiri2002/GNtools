@@ -423,6 +423,14 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "Merge BAM by Region Coverage":
+                from gntools.tools.merge_bam_region import (
+                    MergeBamRegionController,
+                )
+
+                page.controller = MergeBamRegionController(
+                    builder, page, self.app_window
+                )
             elif title == "BAM State Assessor":
                 from gntools.tools.bam_state_assessor import (
                     BamStateAssessorController,

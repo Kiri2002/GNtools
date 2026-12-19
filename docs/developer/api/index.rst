@@ -136,6 +136,7 @@ Tool modules
    gntools.tools.mcscanx_text_merge
    gntools.tools.meme_mast_xml_to_tab
    gntools.tools.merge_and_split
+   gntools.tools.merge_bam_region
    gntools.tools.micro_synteny_format
    gntools.tools.micro_synteny_plot
    gntools.tools.micro_synteny_view

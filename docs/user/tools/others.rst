@@ -924,6 +924,26 @@ BAM State Assessor
   depth, total/expressed gene counts) and the Result tab shows them. Java-style
   double formatting is reused for the numbers.
 
+Merge BAM by Region Coverage
+----------------------------
+
+**Others → HTS Data → Merge BAM by Region Coverage**
+
+* Builds regions from gene/mRNA/transcript features (overlaps merged, gaps and
+  chromosome tails chunked by **Interval**) and counts, per region and BAM, the
+  overlapping reads and covered bases. **BY_READS** keeps the BAM with the most
+  reads, **PARETO_SELECT_ONE** the best non-dominated (covered bases, reads)
+  BAM, and **MERGE_TWO_PER_CRITERION** can keep a reads-best and a
+  coverage-best BAM together.
+* Adjacent regions with the same chosen BAM set are merged. Reads are
+  deduplicated by name/chromosome/position, records with an ``N`` intron above
+  **Max Intron** are skipped, and the result is written as ``region.txt``,
+  ``merged_region.txt``, ``merged.bam`` and sorted/indexed
+  ``merged_sorted.bam``. BAMs must be coordinate-sorted/indexed; samtools is
+  required. This is a samtools-based port of TBtools'
+  ``BAMMergeByRegionCoverage`` (threads option accepted but work is
+  sequential).
+
 Remaining placeholder pages
 ---------------------------
 
