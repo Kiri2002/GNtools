@@ -87,7 +87,7 @@ BLAST defaults and e-values
 
 **Quick Protein Anno** links directly to UniProt for the reviewed Swiss-Prot
 FASTA:
-`UniProt Swiss-Prot download <https://rest.uniprot.org/uniprotkb/stream?query=reviewed%3Atrue&format=fasta>`_.
+`UniProt downloads page <https://www.uniprot.org/help/downloads>`_.
 The same link is shown under the database field on the page.
 
 BLAST wrappers
