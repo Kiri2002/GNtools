@@ -10,6 +10,7 @@
 
 import os
 import re
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -108,7 +109,8 @@ def _fetch(rid, out_fmt, hits, descriptions, alignments):
 
 def remote_blast(records, out_path, program="blastn", database="nt",
                  evalue="1e-5", hits="50", descriptions="10",
-                 alignments="10", out_fmt="XML2", retries=5, log=None):
+                 alignments="10", out_fmt="XML2", retries=5, log=None,
+                 should_stop=None):
     """Port of RemoteBlastGUIPanel's per-record web BLAST loop.
 
     ``records`` is a list of ``(id, sequence)`` pairs (e.g. from
@@ -117,6 +119,8 @@ def remote_blast(records, out_path, program="blastn", database="nt",
     """
     if log is None:
         log = lambda message: None  # noqa: E731
+    if should_stop is None:
+        should_stop = lambda: False  # noqa: E731
     if not records:
         raise ValueError("No FASTA records were provided.")
     out_fmt = _OUT_FORMATS.get(out_fmt, out_fmt)
@@ -126,15 +130,22 @@ def remote_blast(records, out_path, program="blastn", database="nt",
     log_path = out_path + ".log"
     succeeded = 0
     failed = 0
+    cancelled = False
     with open(out_path, "w", encoding="utf-8") as writer, \
             open(log_path, "w", encoding="utf-8") as log_writer:
         for index, (record_id, sequence) in enumerate(records, 1):
+            if should_stop():
+                cancelled = True
+                break
             log(
                 f"[RemoteBlast] {index}/{len(records)} {record_id} "
                 f"({len(sequence)} bp) -> {program}/{database}"
             )
             rid = ""
             for _attempt in range(retries):
+                if should_stop():
+                    cancelled = True
+                    break
                 try:
                     rid = _send(
                         record_id, sequence, program, database, evalue,
@@ -146,6 +157,8 @@ def remote_blast(records, out_path, program="blastn", database="nt",
                 if rid:
                     break
                 time.sleep(2)
+            if cancelled:
+                break
             if not rid:
                 message = f"Warning, Blast Failed for {record_id}"
                 log_writer.write(message + "\n")
@@ -157,6 +170,9 @@ def remote_blast(records, out_path, program="blastn", database="nt",
             log("[RemoteBlast] Waiting for results...")
             wait_count = 0
             while True:
+                if should_stop():
+                    cancelled = True
+                    break
                 try:
                     status = _check(rid)
                 except (urllib.error.URLError, TimeoutError, OSError) as error:
@@ -172,6 +188,8 @@ def remote_blast(records, out_path, program="blastn", database="nt",
                     log(f"[RemoteBlast] Still {status or 'WAITING'} "
                         f"({wait_count}s)")
                 time.sleep(1)
+            if cancelled:
+                break
             try:
                 result = _fetch(
                     rid, out_fmt, hits, descriptions, alignments
@@ -186,6 +204,8 @@ def remote_blast(records, out_path, program="blastn", database="nt",
                 continue
             writer.write(result + "\n")
             succeeded += 1
+    if cancelled:
+        log("[RemoteBlast] Stopped by user.")
     log(f"[RemoteBlast] Finished: {succeeded} result(s), {failed} failure(s).")
     return {
         "out_path": out_path,
@@ -196,6 +216,7 @@ def remote_blast(records, out_path, program="blastn", database="nt",
         "program": program,
         "database": database,
         "out_fmt": out_fmt,
+        "cancelled": cancelled,
     }
 
 
@@ -213,6 +234,8 @@ class RemoteBlastController(GxfPageController):
         self.alignments_entry = self.builder.get_object("alignments_entry")
         self.format_combo = self.builder.get_object("format_combo")
         self.retries_spin = self.builder.get_object("retries_spin")
+        self.stop_btn = self.builder.get_object("stop_button")
+        self._stop_event = None
 
         bind_file_chooser(
             self.output_btn, self.output_entry, self.window,
@@ -225,6 +248,9 @@ class RemoteBlastController(GxfPageController):
         drop = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
         drop.connect("drop", self._on_text_drop)
         self.input_view.add_controller(drop)
+        if self.stop_btn is not None:
+            self.stop_btn.set_sensitive(False)
+            self.stop_btn.connect("clicked", self._on_stop_clicked)
         self.run_btn.connect("clicked", self._on_run_clicked)
 
     def _on_drop(self, target, value, x, y):
@@ -270,6 +296,16 @@ class RemoteBlastController(GxfPageController):
         buffer.set_text(text)
         self._append_log(f"[RemoteBlast] Loaded {path}")
 
+    def _on_stop_clicked(self, _button):
+        if self._stop_event is None:
+            return
+        self._stop_event.set()
+        if self.stop_btn is not None:
+            self.stop_btn.set_sensitive(False)
+        self._append_log(
+            "[RemoteBlast] Stop requested; stopping after the current request."
+        )
+
     def _on_run_clicked(self, btn):
         buffer = self.input_view.get_buffer()
         text = buffer.get_text(
@@ -292,11 +328,20 @@ class RemoteBlastController(GxfPageController):
             f"{database}, format {out_fmt} -> {out_path}"
         )
 
+        self._stop_event = threading.Event()
+        if self.stop_btn is not None:
+            self.stop_btn.set_sensitive(True)
+
         def done(stats, error):
+            if self.stop_btn is not None:
+                self.stop_btn.set_sensitive(False)
+            self._stop_event = None
             if error is not None:
                 self._append_log(f"[RemoteBlast] Error: {error}")
                 self._set_result(f"# Remote BLAST (via Web)\n\nError:\n{error}\n")
                 return
+            if stats.get("cancelled"):
+                self._append_log("[RemoteBlast] Run stopped by user.")
             self._append_log(
                 f"[RemoteBlast] Finished: {stats['succeeded']} succeeded, "
                 f"{stats['failed']} failed."
@@ -318,7 +363,8 @@ class RemoteBlastController(GxfPageController):
                 f"Format: {stats['out_fmt']}\n"
                 f"Succeeded: {stats['succeeded']}\n"
                 f"Failed: {stats['failed']}\n"
-                f"Output: {stats['out_path']}\n"
+                + ("Stopped: yes\n" if stats.get("cancelled") else "")
+                + f"Output: {stats['out_path']}\n"
                 f"Log: {stats['log_path']}\n"
                 "\n" + preview
             )
@@ -332,6 +378,7 @@ class RemoteBlastController(GxfPageController):
                 alignments=self.alignments_entry.get_text().strip() or "10",
                 out_fmt=out_fmt, retries=int(self.retries_spin.get_value()),
                 log=self._append_log,
+                should_stop=self._stop_event.is_set,
             ),
             done,
         )
