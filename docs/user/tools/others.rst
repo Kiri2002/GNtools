@@ -805,6 +805,21 @@ e-GelImage
   spread vertically when bands are close. Output defaults to
   ``eGelImage.png``.
 
+Fetch a TimeTree
+----------------
+
+**Others → Phylogenetics → Fetch a TimeTree**
+
+* Enter one scientific name per line (``Genus species`` or
+  ``Genus x species``) or load a list file; duplicates are removed. Names are
+  submitted to timetree.org's prune-tree service over HTTPS and the resulting
+  tree is downloaded as Newick.
+* The Result tab shows the Newick text and any unresolved/substituted-name
+  warnings; the optional output field saves a ``.nwk`` file and the optional
+  image field draws a branch-length preview. Requires an internet connection.
+  TimeTree may return subspecies-level taxa for a species query, as on the
+  website itself.
+
 Remaining placeholder pages
 ---------------------------
 

@@ -72,6 +72,7 @@ Tool modules
    gntools.tools.fasta_subseq
    gntools.tools.fasta_to_table_convert
    gntools.tools.fasta_window_stat
+   gntools.tools.fetch_timetree
    gntools.tools.file_line_count
    gntools.tools.file_md5sum
    gntools.tools.genbank_info_extract

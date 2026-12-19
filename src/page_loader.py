@@ -431,6 +431,12 @@ class PageLoader:
                 page.controller = PseudoSyntenyController(
                     builder, page, self.app_window
                 )
+            elif title == "Fetch a TimeTree":
+                from gntools.tools.fetch_timetree import FetchTimeTreeController
+
+                page.controller = FetchTimeTreeController(
+                    builder, page, self.app_window
+                )
             elif title == "Find Gene Block Evolutionary Path by Gene Pairs":
                 from gntools.tools.synteny_path import SyntenyPathController
 

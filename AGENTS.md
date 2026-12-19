@@ -100,6 +100,7 @@ explains, and pauses.
   SRA Run to Info. Tab → `sra_run_info.py`
   Differential Expression Analysis Prepare → `de_comparison_prepare.py`
   SRR Number to ENA Info. → `srr_to_ena_info.py`
+  Fetch a TimeTree → `fetch_timetree.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -397,6 +398,8 @@ plain/gz fixtures, 12/12 combinations).
   comparison builder writing `sample.info` and `comp.info` for DE analysis.
 - SRR Number to ENA Info.: ENA read_run filereport metadata per accession;
   live-verified byte-identical to `GetENALinksOfSRR`.
+- Fetch a TimeTree: timetree.org prune-tree upload/download over HTTPS,
+  Newick validation, optional tree PNG; live-verified with three species.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -583,8 +586,8 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 ## Known limitations / remaining work
 
 - Placeholder pages: Graphics has 40 implemented leaves and 5 placeholders
-  (PPI Predict and the four MCScanX wrappers); Others has 45 implemented leaves
-  and 28 placeholders, all documented as deliberate skips in
+  (PPI Predict and the four MCScanX wrappers); Others has 46 implemented leaves
+  and 27 placeholders, all documented as deliberate skips in
   `docs/user/tools/graphics.rst` / `docs/user/tools/others.rst`:
   Phylogenetics wrappers that need external MUSCLE/trimAL/IQ-TREE/Gblocks
   binaries or bundled APG/TimeTree data, RNAfold (ViennaRNA), MEME Suite
