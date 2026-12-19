@@ -855,6 +855,26 @@ BAM SubSet
   BAM is removed. Output defaults to ``<input>.subset.bam`` plus ``.bai``.
   This is a samtools-based replacement for TBtools' htsjdk ``BAMSubSet``.
 
+BAM File View
+-------------
+
+**Others → HTS Data → BAM File View**
+
+* Shows the SAM header and the first **Max Records** alignments of a BAM file
+  through ``samtools view`` in the Result tab (200k-character preview cap).
+  TBtools' menu leaf only opened a separate viewer program; this is a new GTK
+  text view built on samtools.
+
+BAM to Wlg
+----------
+
+**Others → HTS Data → BAM to Wlg**
+
+* Computes per-base coverage with ``samtools depth -a`` and writes a fixed-step
+  WIG track (one ``fixedStep`` block per chromosome, start 1, step 1), including
+  zero-coverage positions. Output defaults to ``<input>.wig``. Needs an indexed
+  BAM for the depth scan.
+
 Remaining placeholder pages
 ---------------------------
 

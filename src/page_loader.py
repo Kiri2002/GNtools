@@ -423,6 +423,18 @@ class PageLoader:
                 page.controller = GeneDotplotController(
                     builder, page, self.app_window
                 )
+            elif title == "BAM File View":
+                from gntools.tools.bam_view_wig import BamFileViewController
+
+                page.controller = BamFileViewController(
+                    builder, page, self.app_window
+                )
+            elif title == "BAM to Wlg":
+                from gntools.tools.bam_view_wig import BamToWigController
+
+                page.controller = BamToWigController(
+                    builder, page, self.app_window
+                )
             elif title == "BAM SubSet":
                 from gntools.tools.bam_subset import BamSubSetController
 

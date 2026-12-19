@@ -103,6 +103,7 @@ explains, and pauses.
   Fetch a TimeTree → `fetch_timetree.py`
   SAM/BAM/CRAM BIN Cov → `hts_bin_cov.py`; VCF BIN Cov → `hts_bin_cov.py`
   BAM SubSet → `bam_subset.py`
+  BAM File View → `bam_view_wig.py`; BAM to Wlg → `bam_view_wig.py`
   Table Column Collapse → `table_column_collapse.py`
   Trans Value Sum → `trans_value_sum.py`
   Table Column(Simple) Manipulate → `table_column_select.py`
@@ -409,6 +410,9 @@ plain/gz fixtures, 12/12 combinations).
   same three modes and ordering.
 - BAM SubSet: samtools view -L from a BED file, sort and index; temporary
   unsorted BAM removed.
+- BAM File View: samtools view header + capped records shown as text (TBtools
+  leaf was only a launcher stub).
+- BAM to Wlg: samtools depth -a per-base coverage written as a fixed-step WIG.
 - Table Column Collapse: group columns via a sample map and aggregate with
   Mean/Sum/Max/Min/Var/Std; sample order uses the new `java_collections.py`
   `JavaHashSet` emulator (verified against Java on 5 orders), so results are
@@ -597,8 +601,8 @@ modeltest-ng/raxml-ng tree pipeline and PNG tree viewer.
 ## Known limitations / remaining work
 
 - Placeholder pages: Graphics has 41 implemented leaves and 4 placeholders
-  (the four MCScanX wrappers); Others has 49 implemented leaves
-  and 24 placeholders, all documented as deliberate skips in
+  (the four MCScanX wrappers); Others has 51 implemented leaves
+  and 22 placeholders, all documented as deliberate skips in
   `docs/user/tools/graphics.rst` / `docs/user/tools/others.rst`:
   Phylogenetics wrappers that need external MUSCLE/trimAL/IQ-TREE/Gblocks
   binaries or bundled APG/TimeTree data, RNAfold (ViennaRNA), MEME Suite
