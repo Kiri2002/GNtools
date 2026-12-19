@@ -122,6 +122,9 @@
                     </child>
                     <child>
                       <object class="GtkScrolledWindow">
+                        <style>
+                          <class name="input-box"/>
+                        </style>
                         <property name="min-content-height">110</property>
                         <property name="hexpand">true</property>
                         <child>
