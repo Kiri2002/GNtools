@@ -33,8 +33,10 @@ viewer.
 BLAST defaults and e-values
 ----------------------------
 
-* BLAST pages use all CPUs available to the process automatically; there is no
-  threads/CPU field to configure. The value is taken from
+* BLAST pages choose their thread count automatically; there is no threads/CPU
+  field to configure. They use all CPUs available to the process, capped at
+  **16**, because BLAST+ scaling saturates around 8–16 threads and extra
+  threads mostly add I/O and memory pressure. The value comes from
   ``gntools/tools/blast_defaults.py:max_threads()`` (CPU affinity when
   available, otherwise the CPU count).
 * All BLAST pages start with an E-value of **1 × 10⁻⁵**, **500** maximum

@@ -25,11 +25,16 @@ DEFAULT_HITS_TEXT = str(DEFAULT_MAX_TARGET_SEQS)
 DEFAULT_ALIGNMENTS_TEXT = str(DEFAULT_MAX_ALIGNMENTS)
 
 def max_threads():
-    """Return the number of CPUs available to this process."""
+    """Return the BLAST thread count: all CPUs, capped at 16.
+
+    BLAST+ scaling saturates around 8-16 threads, after which I/O and memory
+    bandwidth become the bottleneck; more threads can even hurt performance.
+    """
     try:
-        return max(1, len(os.sched_getaffinity(0)))
+        available = len(os.sched_getaffinity(0))
     except (AttributeError, OSError):
-        return max(1, os.cpu_count() or 1)
+        available = os.cpu_count() or 1
+    return max(1, min(16, available))
 
 
 BLAST_OUTPUT_FORMATS = ("Tabular", "XML", "JSON")
