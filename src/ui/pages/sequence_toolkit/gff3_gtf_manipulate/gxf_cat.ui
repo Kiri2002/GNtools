@@ -82,8 +82,9 @@
                 </child>
                 <child>
                   <object class="GtkButton" id="add_files_btn">
-                    <property name="label">Add Files...</property>
-                    <property name="tooltip-text">Select one or more GFF3/GTF files to append to the list</property>
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Add GFF3/GTF files to the list</property>
+                    <property name="valign">start</property>
                   </object>
                 </child>
               </object>
