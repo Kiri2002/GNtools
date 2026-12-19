@@ -1095,9 +1095,6 @@ class BlastXmlToTableController(GxfPageController):
         self.input_btn = self.builder.get_object("input_xml_btn")
         self.output_entry = self.builder.get_object("output_table_entry")
         self.output_btn = self.builder.get_object("output_table_btn")
-        self.mode_combo = self.builder.get_object("mode_combo")
-        self.hit_spin = self.builder.get_object("hit_num_spin")
-
         bind_file_chooser(
             self.input_btn, self.input_entry, self.window,
             mode="open", title="Select BLAST XML File",
@@ -1138,18 +1135,16 @@ class BlastXmlToTableController(GxfPageController):
                 f"{in_path or '(not set)'}"
             )
             return
-        mode = self.mode_combo.get_active_id() or "blast"
         out_path = self.output_entry.get_text().strip()
         if not out_path or os.path.isdir(out_path):
             out_path = os.path.join(
                 os.path.dirname(in_path) or ".",
                 os.path.splitext(os.path.basename(in_path))[0]
-                + _MODE_SUFFIX[mode],
+                + _MODE_SUFFIX["blast"],
             )
-        hit_num = int(self.hit_spin.get_value())
 
         self._append_log(
-            f"[BlastXmlTable] Starting: {in_path} ({mode}) -> {out_path}"
+            f"[BlastXmlTable] Starting: {in_path} (Blast+ tabular) -> {out_path}"
         )
 
         def done(stats, error):
@@ -1158,8 +1153,7 @@ class BlastXmlToTableController(GxfPageController):
                 self._set_result(f"# BLASTXML to Table\n\nError:\n{error}\n")
                 return
             self._append_log(
-                f"[BlastXmlTable] Finished: {stats['rows']} row(s), mode "
-                f"{stats['mode']}."
+                f"[BlastXmlTable] Finished: {stats['rows']} row(s)."
             )
             self._append_log(f"[BlastXmlTable] Output: {stats['out_path']}")
             preview = ""
@@ -1167,7 +1161,7 @@ class BlastXmlToTableController(GxfPageController):
             self._set_result(
                 "# BLASTXML to Table\n"
                 f"Input: {in_path}\n"
-                f"Mode: {stats['mode']}\n"
+                f"Format: BLAST tabular (outfmt 6)\n"
                 f"Output: {stats['out_path']}\n"
                 f"Rows: {stats['rows']}\n"
                 "\n" + preview
@@ -1175,8 +1169,7 @@ class BlastXmlToTableController(GxfPageController):
 
         self.run_in_background(
             lambda: xml_to_table(
-                in_path, out_path, mode=mode, hit_num=hit_num,
-                log=self._append_log,
+                in_path, out_path, mode="blast", log=self._append_log,
             ),
             done,
         )

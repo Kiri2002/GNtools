@@ -285,8 +285,10 @@ explains, and pauses.
   the user-facing page is now BLAST Query vs Subject.
 - Regions Between Two Genomes: FASTA index extraction, per-region BLAST,
   coordinate offsets, Java double formatting.
-- BLASTXML to Table: 14-col Blast+ table, 22-col self-defined table, summary
-  table; streaming expat parser; 54/54 converter runs byte-identical.
+- BLASTXML to Table: the page always writes the 14-column Blast+ tabular
+  (outfmt 6) table; the mode/summary parameters were removed from the UI.
+  Backend also retains the 22-col self-defined and summary writers; streaming
+  expat parser; 54/54 converter runs byte-identical.
 - Remote BLAST (via Web): NCBI URL API (`CMD=Put`, poll `SearchInfo`, fetch
   Alignment in Tabular/XML/JSON), retries, `<out>.log`; live
   verified. Submissions become queued task-list entries with per-task status,

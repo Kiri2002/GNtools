@@ -17,7 +17,9 @@
           <object class="GtkLabel" id="page_title">
             <property name="label">BLASTXML to Table</property>
             <property name="xalign">0</property>
-            <style><class name="title-2"/></style>
+            <style>
+              <class name="title-2"/>
+            </style>
           </object>
         </child>
         <child>
@@ -25,7 +27,9 @@
             <property name="label">Converts BLAST XML into a Blast+ table, a TBtools self-defined table or a summary table.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
       </object>
@@ -109,77 +113,15 @@
       </object>
     </child>
     <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Table mode</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">24</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkComboBoxText" id="mode_combo">
-                    <items>
-                      <item id="blast">Blast+ table</item>
-                      <item id="tb">TBtools self-defined table</item>
-                      <item id="summary">Summary table</item>
-                    </items>
-                    <property name="active-id">blast</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Summary hit limit</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">24</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkSpinButton" id="hit_num_spin">
-                    <property name="adjustment">
-                      <object class="GtkAdjustment">
-                        <property name="lower">1</property>
-                        <property name="upper">100000</property>
-                        <property name="step-increment">1</property>
-                        <property name="page-increment">10</property>
-                        <property name="value">20</property>
-                      </object>
-                    </property>
-                    <property name="numeric">true</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
       <object class="GtkBox">
         <property name="orientation">horizontal</property>
         <property name="spacing">8</property>
         <child>
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
-            <style><class name="suggested-action"/></style>
+            <style>
+              <class name="suggested-action"/>
+            </style>
           </object>
         </child>
         <child>

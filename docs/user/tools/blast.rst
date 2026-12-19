@@ -138,8 +138,8 @@ BLAST wrappers
        auto-fill.
    * - **BLASTXML to Table**
      - BLAST XML
-     - Converts XML to a Blast+ table, the TBtools self-defined table or a
-       summary table.
+     - Converts XML to the 14-column Blast+ tabular (outfmt 6) table. The
+       output format is fixed; no mode or hit-limit parameters are shown.
 
 Notes
 -----
