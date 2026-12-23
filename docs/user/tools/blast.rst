@@ -55,10 +55,12 @@ BLAST defaults and e-values
   target sequences and **250** maximum alignments per target (fields that a
   page does not offer are simply absent). These values live in one place,
   ``gntools/tools/blast_defaults.py``, so the tools stay consistent.
-* Output format selectors offer exactly **Tabular**, **XML** and **JSON**;
-  **Tabular** is the default. Labels are plain names (no ``(outfmt 6)``-style
-  suffixes), and the selected format controls both the BLAST ``-outfmt`` value
-  and the automatic output extension (``.txt``, ``.xml`` or ``.json``).
+* Most BLAST pages offer an output format selector with **Tabular**, **XML**
+  and **JSON**; **Tabular** is the default. Labels are plain names (no
+  ``(outfmt 6)``-style suffixes). **BLAST Query vs Subject** instead uses
+  checkboxes for Tabular, XML and JSON, with **Tabular and XML checked by
+  default**, plus an optional **Fasta extract** checkbox for writing all
+  subject sequences.
 * E-value fields display scientific notation such as ``1 × 10⁻⁵``. Clicking
   into the field switches it to a plain decimal (``0.00001``) with the text
   selected; after leaving the field the value is parsed and shown in
@@ -87,6 +89,14 @@ BLAST defaults and e-values
   two-column layout (inputs left, parameters right) and replaces the old
   *Two Sequence Files*, *Two Sequence Sets*, *Several Sequences to a Big File*
   and *Several Sequences to FastQ* pages.
+* **BLAST Query vs Subject** always runs BLAST to XML first, then converts
+  that XML to Tabular and/or JSON when those checkboxes are selected. Output
+  names default to ``<Query>_blast_<Subject>.<ext>`` next to the query file;
+  the supported suffixes are ``.tsv``, ``.xml``, ``.json`` and FASTA variants
+  (``.fasta``, ``.fa``, ``.faa``, ``.fna``, ``.ffn``, ``.frn``). A recognized
+  suffix typed in the output box is colour-coded and stripped before the
+  selected suffixes are appended; multiple selected formats produce one file
+  per suffix. If no FASTA suffix is supplied, ``.fasta`` is used.
 
 **Quick Protein Anno** links directly to UniProt for the reviewed Swiss-Prot
 FASTA:
@@ -108,7 +118,8 @@ BLAST wrappers
      - Unified replacement for Two Sequence Files, Two Sequence Sets, Several
        Sequences to a Big File and Several Sequences to FastQ. Auto-detects
        types/program, converts FastQ to FASTA, builds a temporary subject
-       database and writes tabular, XML or JSON output.
+       database, runs XML first, and writes the selected Tabular/XML/JSON
+       outputs plus an optional subject FASTA.
    * - **Reciprocal BLAST**
      - Query and subject FASTA, output prefix
      - Forward and reverse BLAST or DIAMOND; writes the reciprocal mapping,
@@ -145,7 +156,7 @@ Notes
 -----
 
 * Blank output paths usually derive a name from the input, e.g.
-  ``<query_stem>.vs.<subject_stem>.blast.xml``.
+  ``<query_stem>_blast_<subject_stem>.<ext>`` for BLAST Query vs Subject.
 * The wrappers accept extra ``makeblastdb``/``blast`` options as a free-text
   field; use the same syntax as on the command line.
 * **e-Genome Walking** chooses the best extension deterministically (longest

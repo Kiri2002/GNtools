@@ -33,15 +33,17 @@ behaviours that plain Python code would not produce:
 
 from __future__ import annotations
 
+import json
 import math
 import os
 import re
 import sys
 import tempfile
+import xml.etree.ElementTree as ET
 from decimal import Decimal, ROUND_FLOOR, ROUND_HALF_EVEN, localcontext
 import xml.parsers.expat as expat
 
-__all__ = ["xml_to_table"]
+__all__ = ["xml_to_table", "xml_to_json"]
 
 MODES = ("blast", "tb", "summary")
 
@@ -1071,6 +1073,95 @@ def xml_to_table(xml_path, out_path, mode="blast", log=None, hit_num=20):
         % (mode, out_path, rows, "" if rows == 1 else "s"),
     )
     return {"out_path": out_path, "mode": mode, "rows": rows, "status": "ok"}
+
+def _json_int(value, default=0):
+    try:
+        return int(str(value or "").strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def _json_float(value, default=0.0):
+    try:
+        return float(str(value or "").strip())
+    except (TypeError, ValueError):
+        return default
+
+
+def xml_to_json(xml_path, out_path, log=None):
+    """Convert a BLAST XML result to an NCBI-style JSON document.
+
+    The XML is parsed locally; no additional BLAST run is needed.  The output
+    follows the ``BlastOutput2``/``report`` structure used by ``outfmt 15``.
+    """
+    if log is None:
+        log = lambda message: None  # noqa: E731
+    try:
+        root = ET.parse(xml_path).getroot()
+    except ET.ParseError:
+        with open(xml_path, "r", encoding="utf-8", errors="replace") as handle:
+            text = handle.read().replace("& ", "&amp; ")
+        root = ET.fromstring(text)
+
+    report = {
+        "program": root.findtext("BlastOutput_program") or "",
+        "version": root.findtext("BlastOutput_version") or "",
+        "reference": root.findtext("BlastOutput_reference") or "",
+        "search_target": {
+            "db": root.findtext("BlastOutput_db") or "",
+        },
+        "iterations": [],
+    }
+    for iteration in root.findall("./BlastOutput_iterations/Iteration"):
+        hits = []
+        for hit in iteration.findall("./Iteration_hits/Hit"):
+            hsps = []
+            for hsp in hit.findall("./Hit_hsps/Hsp"):
+                qframe = _json_int(hsp.findtext("Hsp_query-frame"), 1)
+                sframe = _json_int(hsp.findtext("Hsp_hit-frame"), 1)
+                hsps.append({
+                    "num": _json_int(hsp.findtext("Hsp_num")),
+                    "bit_score": _json_float(hsp.findtext("Hsp_bit-score")),
+                    "score": _json_int(hsp.findtext("Hsp_score")),
+                    "evalue": _json_float(hsp.findtext("Hsp_evalue")),
+                    "identity": _json_int(hsp.findtext("Hsp_identity")),
+                    "positive": _json_int(hsp.findtext("Hsp_positive")),
+                    "query_from": _json_int(hsp.findtext("Hsp_query-from")),
+                    "query_to": _json_int(hsp.findtext("Hsp_query-to")),
+                    "hit_from": _json_int(hsp.findtext("Hsp_hit-from")),
+                    "hit_to": _json_int(hsp.findtext("Hsp_hit-to")),
+                    "query_strand": "plus" if qframe >= 0 else "minus",
+                    "hit_strand": "plus" if sframe >= 0 else "minus",
+                    "align_len": _json_int(hsp.findtext("Hsp_align-len")),
+                    "gaps": _json_int(hsp.findtext("Hsp_gaps")),
+                    "query_seq": hsp.findtext("Hsp_qseq") or "",
+                    "hit_seq": hsp.findtext("Hsp_hseq") or "",
+                    "midline": hsp.findtext("Hsp_midline") or "",
+                })
+            hits.append({
+                "num": _json_int(hit.findtext("Hit_num")),
+                "id": hit.findtext("Hit_id") or "",
+                "def": hit.findtext("Hit_def") or "",
+                "accession": hit.findtext("Hit_accession") or "",
+                "len": _json_int(hit.findtext("Hit_len")),
+                "hsps": hsps,
+            })
+        report["iterations"].append({
+            "num": _json_int(iteration.findtext("Iteration_iter-num")),
+            "query_id": iteration.findtext("Iteration_query-ID") or "",
+            "query_title": iteration.findtext("Iteration_query-def") or "",
+            "query_len": _json_int(iteration.findtext("Iteration_query-len")),
+            "hits": hits,
+        })
+
+    payload = {"BlastOutput2": [{"report": report}]}
+    with open(out_path, "w", encoding="utf-8", newline="\n") as handle:
+        json.dump(payload, handle, indent=2)
+        handle.write("\n")
+    _log(log, "[BlastXML] JSON result written to %s" % out_path)
+    return {"out_path": out_path, "mode": "json", "rows": len(report["iterations"]),
+            "status": "ok"}
+
 
 # ==================== GTK page controller ====================
 

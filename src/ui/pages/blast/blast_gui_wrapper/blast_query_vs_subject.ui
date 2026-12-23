@@ -241,8 +241,15 @@
                         <property name="spacing">8</property>
                         <child>
                           <object class="GtkEntry" id="output_blast_entry">
-                            <property name="placeholder-text">Blank writes next to the query file</property>
+                            <property name="placeholder-text">Blank uses &lt;Query&gt;_blast_&lt;Subject&gt; in the query directory</property>
                             <property name="hexpand">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkLabel" id="output_suffix_label">
+                            <property name="label">.tsv .xml</property>
+                            <property name="xalign">0</property>
+                            <style><class name="dim-label"/></style>
                           </object>
                         </child>
                         <child>
@@ -370,25 +377,44 @@
                 </child>
                 <child>
                   <object class="GtkBox">
-                    <property name="orientation">horizontal</property>
-                    <property name="spacing">12</property>
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">4</property>
                     <child>
                       <object class="GtkLabel">
-                        <property name="label">Output format</property>
+                        <property name="label">Output formats</property>
                         <property name="xalign">0</property>
                         <property name="width-chars">24</property>
                       </object>
                     </child>
                     <child>
-                      <object class="GtkComboBoxText" id="outfmt_combo">
-                        <items>
-                          <item id="Tabular">Tabular</item>
-                          <item id="XML">XML</item>
-                          <item id="JSON">JSON</item>
-                        </items>
-                        <property name="active-id">Tabular</property>
+                      <object class="GtkBox">
+                        <property name="orientation">horizontal</property>
+                        <property name="spacing">12</property>
+                        <child>
+                          <object class="GtkCheckButton" id="outfmt_tabular_check">
+                            <property name="label">Tabular</property>
+                            <property name="active">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkCheckButton" id="outfmt_xml_check">
+                            <property name="label">XML</property>
+                            <property name="active">true</property>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkCheckButton" id="outfmt_json_check">
+                            <property name="label">JSON</property>
+                          </object>
+                        </child>
                       </object>
                     </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkCheckButton" id="fasta_extract_check">
+                    <property name="label">Fasta extract</property>
+                    <property name="tooltip-text">Also write all subject sequences as a FASTA file.</property>
                   </object>
                 </child>
                 <child>

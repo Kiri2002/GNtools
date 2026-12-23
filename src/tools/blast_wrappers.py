@@ -37,6 +37,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, Gtk  # noqa: E402
 
+from gntools.tools.blast_xml_tables import xml_to_json, xml_to_table  # noqa: E402
 from gntools.tools.blast_defaults import (  # noqa: E402
     DEFAULT_ALIGNMENTS_TEXT, DEFAULT_EVALUE, DEFAULT_HITS_TEXT,
     DEFAULT_OUTFMT, apply_blast_defaults, blast_outfmt,
@@ -1315,6 +1316,28 @@ def _output_extension(out_fmt):
     return ".txt"
 
 
+_BLAST_OUTPUT_SUFFIXES = {
+    "tabular": ".tsv",
+    "xml": ".xml",
+    "json": ".json",
+    "fasta": ".fasta",
+}
+_BLAST_FASTA_SUFFIXES = (".fasta", ".fa", ".faa", ".fna", ".ffn", ".frn")
+
+
+def _blast_supported_suffix(ext):
+    low = (ext or "").lower()
+    if low == ".tsv":
+        return "tabular"
+    if low == ".xml":
+        return "xml"
+    if low == ".json":
+        return "json"
+    if low in _BLAST_FASTA_SUFFIXES:
+        return "fasta"
+    return None
+
+
 class BlastQueryVsSubjectController(GxfPageController):
     """Unified query-vs-subject BLAST page (files, paste, FASTA or FastQ)."""
 
@@ -1345,7 +1368,19 @@ class BlastQueryVsSubjectController(GxfPageController):
         self.alignments_entry = self.builder.get_object(
             "num_alignments_entry"
         )
-        self.outfmt_combo = self.builder.get_object("outfmt_combo")
+        self.outfmt_tabular_check = self.builder.get_object(
+            "outfmt_tabular_check"
+        )
+        self.outfmt_xml_check = self.builder.get_object("outfmt_xml_check")
+        self.outfmt_json_check = self.builder.get_object("outfmt_json_check")
+        self.fasta_extract_check = self.builder.get_object(
+            "fasta_extract_check"
+        )
+        self.output_suffix_label = self.builder.get_object(
+            "output_suffix_label"
+        )
+        self._auto_output_base = ""
+        self._updating_output = False
 
         bind_file_chooser(
             self.query_btn, self.query_entry, self.window,
@@ -1380,9 +1415,17 @@ class BlastQueryVsSubjectController(GxfPageController):
                                     self._on_notebook_switched)
         self.subject_notebook.connect("switch-page",
                                       self._on_notebook_switched)
+        self.output_entry.connect("changed", self._on_output_changed)
+        for check in (
+            self.outfmt_tabular_check, self.outfmt_xml_check,
+            self.outfmt_json_check, self.fasta_extract_check,
+        ):
+            check.connect("toggled", self._on_output_format_toggled)
         apply_blast_defaults(self.evalue_entry, self.hits_entry,
                              self.alignments_entry)
         self._refresh_detection()
+        self._update_output_default()
+        self._update_suffix_preview()
 
     def _on_entry_drop(self, _target, value, _x, _y, entry):
         try:
@@ -1404,10 +1447,143 @@ class BlastQueryVsSubjectController(GxfPageController):
     def _detect_after_delay(self):
         self._detect_timeout = None
         self._refresh_detection()
+        self._update_output_default()
+        self._update_suffix_preview()
         return False
 
     def _on_notebook_switched(self, _notebook, _page, _page_num):
         self._refresh_detection()
+        self._update_output_default()
+        self._update_suffix_preview()
+
+    def _selected_output_formats(self):
+        formats = []
+        if self.outfmt_tabular_check.get_active():
+            formats.append("tabular")
+        if self.outfmt_xml_check.get_active():
+            formats.append("xml")
+        if self.outfmt_json_check.get_active():
+            formats.append("json")
+        if self.fasta_extract_check.get_active():
+            formats.append("fasta")
+        return formats
+
+    def _output_query_info(self):
+        query_paste = (self.query_notebook is not None
+                       and self.query_notebook.get_current_page() == 1)
+        query_file = self.query_entry.get_text().strip()
+        if query_paste:
+            if not self._view_text(self.query_view).strip():
+                return None, "query"
+            return os.getcwd(), "query"
+        if not query_file:
+            return None, "query"
+        return (os.path.dirname(os.path.abspath(query_file))
+                or os.getcwd(),
+                os.path.splitext(os.path.basename(query_file))[0]
+                or "query")
+
+    def _subject_stem(self):
+        subject_paste = (self.subject_notebook is not None
+                         and self.subject_notebook.get_current_page() == 1)
+        subject_file = self.subject_entry.get_text().strip()
+        if subject_paste:
+            return "subject"
+        return (os.path.splitext(os.path.basename(subject_file))[0]
+                or "subject")
+
+    def _default_output_base(self):
+        directory, query_stem = self._output_query_info()
+        if directory is None:
+            return ""
+        return os.path.join(
+            directory, f"{query_stem}_blast_{self._subject_stem()}"
+        )
+
+    def _split_output_text(self, text):
+        text = (text or "").strip()
+        if not text:
+            return "", "", "empty"
+        if text == self._auto_output_base:
+            return text, "", "none"
+        expanded = os.path.expanduser(text)
+        if os.path.isdir(expanded):
+            return expanded, "", "directory"
+        base, ext = os.path.splitext(text)
+        if ext:
+            kind = _blast_supported_suffix(ext)
+            if kind:
+                return base, ext, kind
+            return text, ext, "unsupported"
+        return text, "", "none"
+
+    def _output_suffixes(self, typed_suffix="", typed_kind=None):
+        formats = set(self._selected_output_formats())
+        suffixes = {}
+        if "tabular" in formats:
+            suffixes["tabular"] = ".tsv"
+        if "xml" in formats:
+            suffixes["xml"] = ".xml"
+        if "json" in formats:
+            suffixes["json"] = ".json"
+        if "fasta" in formats:
+            if (typed_kind == "fasta"
+                    and typed_suffix.lower() in _BLAST_FASTA_SUFFIXES):
+                suffixes["fasta"] = typed_suffix
+            else:
+                suffixes["fasta"] = ".fasta"
+        return suffixes
+
+    def _update_output_default(self):
+        if self._updating_output:
+            return
+        default_base = self._default_output_base()
+        if not default_base:
+            self._update_suffix_preview()
+            return
+        current = self.output_entry.get_text().strip()
+        if not current or current == self._auto_output_base:
+            self._updating_output = True
+            try:
+                self.output_entry.set_text(default_base)
+            finally:
+                self._updating_output = False
+            self._auto_output_base = default_base
+        self._update_suffix_preview()
+
+    def _update_suffix_preview(self):
+        if self.output_suffix_label is None:
+            return
+        _base, typed_suffix, typed_state = self._split_output_text(
+            self.output_entry.get_text()
+        )
+        suffixes = self._output_suffixes(
+            typed_suffix, typed_state if typed_state in
+            ("tabular", "xml", "json", "fasta") else None
+        )
+        text = " ".join(suffixes[k] for k in
+                        ("tabular", "xml", "json", "fasta") if k in suffixes)
+        if not text:
+            text = "(no output selected)"
+        if typed_suffix and typed_state in ("tabular", "xml", "json", "fasta"):
+            color = "#26a269"
+        elif typed_suffix and typed_state == "unsupported":
+            color = "#c01c28"
+        else:
+            color = "#3584e4"
+        self.output_suffix_label.set_markup(
+            f'<span foreground="{color}">'
+            f'{GLib.markup_escape_text(text)}</span>'
+        )
+
+    def _on_output_changed(self, _entry):
+        if self._updating_output:
+            return
+        self._auto_output_base = ""
+        self._update_suffix_preview()
+
+    def _on_output_format_toggled(self, _check):
+        self._update_suffix_preview()
 
     @staticmethod
     def _view_text(view):
@@ -1580,50 +1756,102 @@ class BlastQueryVsSubjectController(GxfPageController):
             self._append_log(f"[{self.tool_label}] Error: {error}")
             return
 
-        out_fmt = blast_outfmt(
-            self.outfmt_combo.get_active_id() or DEFAULT_OUTFMT
+        selected_formats = self._selected_output_formats()
+        if not selected_formats:
+            for path in temps:
+                try:
+                    os.unlink(path)
+                except OSError:
+                    pass
+            self._append_log(
+                "[BlastQueryVsSubject] Error: select at least one output "
+                "format (Tabular, XML, JSON or Fasta extract)."
+            )
+            return
+        typed_base, typed_suffix, typed_state = self._split_output_text(
+            self.output_entry.get_text()
         )
-        out_path = self.output_entry.get_text().strip()
-        query_paste = (self.query_notebook is not None
-                       and self.query_notebook.get_current_page() == 1)
-        subject_paste = (self.subject_notebook is not None
-                         and self.subject_notebook.get_current_page() == 1)
-        query_file = self.query_entry.get_text().strip()
-        subject_file = self.subject_entry.get_text().strip()
-        query_stem = ("query" if query_paste
-                      else os.path.splitext(
-                          os.path.basename(query_file))[0] or "query")
-        subject_stem = ("subject" if subject_paste
-                        else os.path.splitext(
-                            os.path.basename(subject_file))[0] or "subject")
-        fallback_dir = (os.path.dirname(query_file) if query_file
-                        and not query_paste else os.getcwd())
-        default_name = (
-            f"{query_stem}.vs.{subject_stem}.blast"
-            f"{_output_extension(out_fmt)}"
+        default_base = self._default_output_base()
+        if not typed_base:
+            base_path = default_base
+        elif typed_state == "directory":
+            base_path = os.path.join(
+                typed_base, os.path.basename(default_base)
+            )
+        else:
+            base_path = typed_base
+        base_path = os.path.abspath(os.path.expanduser(base_path))
+        output_suffixes = self._output_suffixes(
+            typed_suffix,
+            typed_state if typed_state in ("tabular", "xml", "json", "fasta")
+            else None,
         )
-        if not out_path:
-            out_path = os.path.join(fallback_dir, default_name)
-        elif os.path.isdir(out_path):
-            out_path = os.path.join(out_path, default_name)
-        out_path = os.path.abspath(os.path.expanduser(out_path))
-
+        xml_selected = "xml" in selected_formats
+        if xml_selected:
+            xml_path = base_path + output_suffixes["xml"]
+            xml_temporary = False
+        else:
+            handle, xml_path = tempfile.mkstemp(
+                prefix="gntools_blast_", suffix=".xml"
+            )
+            os.close(handle)
+            xml_temporary = True
+        output_paths = {
+            kind: base_path + output_suffixes[kind]
+            for kind in selected_formats if kind in output_suffixes
+        }
         self._append_log(
             f"[{self.tool_label}] Starting: {blast_type} "
-            f"query={query_source} subject={subject_source} -> {out_path}"
+            f"query={query_source} subject={subject_source} -> "
+            + ", ".join(output_paths.values())
         )
 
         def work():
+            xml_stats = None
             try:
-                return blast_two_sets(
-                    query_path, subject_path, out_path,
+                xml_stats = blast_two_sets(
+                    query_path, subject_path, xml_path,
                     blast_type=blast_type, threads=max_threads(),
                     evalue=evalue_text(self.evalue_entry),
                     num_hits=self.hits_entry.get_text().strip(),
                     num_alignments=self.alignments_entry.get_text().strip(),
-                    out_fmt=out_fmt, log=self._append_log,
+                    out_fmt="5", log=self._append_log,
                 )
+                if xml_stats.get("status") != "SUCCESS":
+                    return xml_stats
+                if "tabular" in selected_formats:
+                    xml_to_table(
+                        xml_path, output_paths["tabular"], mode="blast",
+                        log=self._append_log,
+                    )
+                if "json" in selected_formats:
+                    xml_to_json(
+                        xml_path, output_paths["json"],
+                        log=self._append_log,
+                    )
+                if "fasta" in selected_formats:
+                    shutil.copyfile(
+                        subject_path, output_paths["fasta"]
+                    )
+                    self._append_log(
+                        f"[{self.tool_label}] Subject FASTA written: "
+                        f"{output_paths['fasta']}"
+                    )
+                xml_stats["output_paths"] = dict(output_paths)
+                xml_stats["selected_formats"] = list(selected_formats)
+                xml_stats["primary_output"] = (
+                    output_paths.get("tabular")
+                    or output_paths.get("xml")
+                    or output_paths.get("json")
+                    or output_paths.get("fasta")
+                )
+                return xml_stats
             finally:
+                if xml_temporary:
+                    try:
+                        os.unlink(xml_path)
+                    except OSError:
+                        pass
                 for path in temps:
                     try:
                         os.unlink(path)
@@ -1643,19 +1871,33 @@ class BlastQueryVsSubjectController(GxfPageController):
                 f"{stats['hits']} hit(s), exit "
                 f"{stats['blast_exit_code']}."
             )
-            self._append_log(f"[{self.tool_label}] Output: {stats['out_path']}")
+            output_paths = stats.get("output_paths", {})
+            for kind in ("tabular", "xml", "json", "fasta"):
+                if kind in output_paths:
+                    self._append_log(
+                        f"[{self.tool_label}] {kind.upper()} output: "
+                        f"{output_paths[kind]}"
+                    )
+            primary = stats.get("primary_output") or stats["out_path"]
+            self._append_log(f"[{self.tool_label}] Output: {primary}")
             lines = [
                 "# BLAST Query vs Subject",
                 f"Status: {stats['status']}",
                 f"Program: {stats['blast_type']}",
-                f"Output format: {stats['out_fmt']}",
+                "Output formats: " + ", ".join(
+                    stats.get("selected_formats", [])
+                ),
                 f"Query: {query_source}",
                 f"Subject: {subject_source}",
-                f"Output: {stats['out_path']}",
+            ]
+            for kind in ("tabular", "xml", "json", "fasta"):
+                if kind in output_paths:
+                    lines.append(f"Output {kind}: {output_paths[kind]}")
+            lines.extend([
                 f"Query sequences: {stats['queries']}",
                 f"Hits: {stats['hits']}",
                 f"BLAST exit code: {stats['blast_exit_code']}",
-            ]
+            ])
             if stats.get("error"):
                 lines.append(f"Error: {stats['error']}")
             if stats.get("commands"):
@@ -1664,7 +1906,7 @@ class BlastQueryVsSubjectController(GxfPageController):
                 lines.extend(f"  {cmd}" for cmd in stats["commands"])
             lines.append("")
             lines.append("Result preview (first 500 lines):")
-            lines.append(head_lines(stats["out_path"]))
+            lines.append(head_lines(primary))
             self._set_result("\n".join(lines) + "\n")
 
         run_cancellable(self, work, done)

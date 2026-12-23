@@ -270,8 +270,14 @@ explains, and pauses.
   FastQ. Accepts FASTA/FastQ files or pasted text, converts FastQ to FASTA,
   detects query/subject types, locks the compatible program (blastp/blastn/
   tblastn/blastx, no tblastx), and uses the shared 1e-5 / 500 / 250 defaults.
-  Uses the `CompareTwoSeqSet` backend with Tabular/XML/JSON output, max CPUs
-  (up to 16), a two-column layout, Stop button and 500-line Result preview.
+  Output options are checkboxes: Tabular and XML are selected by default, JSON
+  and Fasta extract are optional. BLAST always runs to XML first and converts
+  to Tabular/JSON locally; the optional FASTA output copies all subject
+  sequences. Output defaults to `<Query>_blast_<Subject>` in the query
+  directory, with `.tsv`/`.xml`/`.json`/FASTA suffixes (`.fasta` by default).
+  Recognized suffixes typed in the output box are colour-coded and stripped;
+  multiple selected formats produce one file per suffix. Uses max CPUs (up to
+  16), a two-column layout, Stop button and 500-line Result preview.
   BLAST pages use `max_threads()` (all available CPUs, capped at 16) because
   BLAST+ scaling saturates; the Threads/CPUs controls were removed. Successful
   runs across all BLAST pages append the first 500 lines of their output file
