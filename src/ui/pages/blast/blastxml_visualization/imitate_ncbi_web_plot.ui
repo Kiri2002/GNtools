@@ -17,7 +17,9 @@
           <object class="GtkLabel" id="page_title">
             <property name="label">Imitate NCBI-Web Plot</property>
             <property name="xalign">0</property>
-            <style><class name="title-2"/></style>
+            <style>
+              <class name="title-2"/>
+            </style>
           </object>
         </child>
         <child>
@@ -25,7 +27,9 @@
             <property name="label">Draws a graphical BLAST alignment summary (query bar and hit HSP bars) similar to the NCBI web BLAST result page.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
-            <style><class name="dim-label"/></style>
+            <style>
+              <class name="dim-label"/>
+            </style>
           </object>
         </child>
       </object>
@@ -80,58 +84,6 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Query ID (optional)</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">22</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="query_entry">
-                    <property name="placeholder-text">Blank uses the first query</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Hit ID (optional)</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">22</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="hit_entry">
-                    <property name="placeholder-text">Blank uses the first hit</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-          </object>
-        </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkFrame">
-        <child>
-          <object class="GtkBox">
-            <property name="orientation">vertical</property>
-            <property name="spacing">8</property>
-            <property name="margin-top">12</property>
-            <property name="margin-bottom">12</property>
-            <property name="margin-start">12</property>
-            <property name="margin-end">12</property>
-            <child>
               <object class="GtkLabel">
                 <property name="label">Set Output PNG Figure</property>
                 <property name="xalign">0</property>
@@ -167,7 +119,9 @@
         <child>
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
-            <style><class name="suggested-action"/></style>
+            <style>
+              <class name="suggested-action"/>
+            </style>
           </object>
         </child>
         <child>

@@ -367,8 +367,10 @@ class _BlastVizBase(GxfPageController):
             )
         if not self.is_text and not output.lower().endswith(".png"):
             output += ".png"
-        query = self.query_entry.get_text().strip() or None
-        hit = self.hit_entry.get_text().strip() or None
+        query = (self.query_entry.get_text().strip()
+                 if self.query_entry is not None else None) or None
+        hit = (self.hit_entry.get_text().strip()
+               if self.hit_entry is not None else None) or None
         self._append_log(f"[{self.tool_label}] Starting: {xml_path} -> {output}")
 
         def done(stats, error):
