@@ -301,7 +301,9 @@ explains, and pauses.
   deterministic best-extension choice (TBtools is interactive), 3' extension,
   step log; synthetic reads verified.
 - BLASTXML Visualization: XML→matplotlib PNG (NCBI-style summary, dot-plot,
-  pileup) and text alignment view; query/hit filters.
+  pileup) and text alignment view; query/hit filters. The NCBI-web plot puts
+  the query x-axis on top, reverses the y-axis, and opens the finished PNG in
+  the system viewer via `xdg-open`.
 - Quick Protein Anno: DIAMOND `makedb`+`blastp` XML + summary converter;
   byte-identical. The page links to the UniProt reviewed Swiss-Prot FASTA
   download. Quick Gene Family Identification: cache (`<db>.s2s`), family

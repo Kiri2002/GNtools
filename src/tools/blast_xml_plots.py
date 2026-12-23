@@ -9,6 +9,7 @@
 
 import os
 import re
+import subprocess
 import tempfile
 import xml.etree.ElementTree as ET
 
@@ -224,6 +225,10 @@ def ncbi_web_plot(xml_path, out_png, query=None, hit=None, log=None,
     axes.set_yticklabels(
         [(item["acc"] or item["def"])[:28] for item in hits], fontsize=7
     )
+    # NCBI-style layout: first hit at the top and the query axis along the top.
+    axes.invert_yaxis()
+    axes.xaxis.tick_top()
+    axes.xaxis.set_label_position("top")
     axes.set_xlabel(f"Query position: {iteration['query_def']} (bp)")
     axes.set_title("BLAST alignment summary")
     axes.grid(True, axis="x", alpha=0.3)
@@ -291,6 +296,7 @@ from gntools.tools.widgets import bind_file_chooser  # noqa: E402
 class _BlastVizBase(GxfPageController):
     plot_func = None
     is_text = False
+    open_png = False
     tool_label = "BlastViz"
 
     def setup(self):
@@ -328,6 +334,21 @@ class _BlastVizBase(GxfPageController):
             return False
         entry.set_text(files[0].get_path())
         return True
+
+    def _open_system_viewer(self, path):
+        try:
+            subprocess.Popen(
+                ["xdg-open", path],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+            self._append_log(
+                f"[{self.tool_label}] Opened in the system image viewer."
+            )
+        except OSError as error:
+            self._append_log(
+                f"[{self.tool_label}] Could not open image viewer: {error}"
+            )
 
     def _on_run_clicked(self, btn):
         xml_path = self.input_entry.get_text().strip()
@@ -369,6 +390,8 @@ class _BlastVizBase(GxfPageController):
                 f"Output: {stats['out_path']}\n"
                 "\n" + preview
             )
+            if self.open_png and not self.is_text:
+                self._open_system_viewer(stats["out_path"])
 
         self.run_in_background(
             lambda: self.plot_func(
@@ -392,6 +415,7 @@ class DotPlotController(_BlastVizBase):
 
 class ImitateWebPlotController(_BlastVizBase):
     plot_func = staticmethod(ncbi_web_plot)
+    open_png = True
     tool_label = "ImitateNCBIWeb"
 
 
