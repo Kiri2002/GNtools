@@ -119,7 +119,12 @@ jobs:
           ARCNAME="gntools-${VERSION}-${{ matrix.slug }}-full"
           rm -rf .smoke && mkdir .smoke
           if [ "${{ matrix.format }}" = "zip" ]; then
-            unzip -q "dist/${ARCNAME}.zip" -d .smoke
+            python - <<'PY'
+          import pathlib
+          import zipfile
+          archive = next(pathlib.Path("dist").glob("*-${{ matrix.slug }}-full.zip"))
+          zipfile.ZipFile(archive).extractall(".smoke")
+          PY
             TESTROOT="$PWD/.smoke/$ARCNAME"
             test -f "$TESTROOT/gntools.bat"
             test -f "$TESTROOT/Scripts/gntools-launcher.py"
