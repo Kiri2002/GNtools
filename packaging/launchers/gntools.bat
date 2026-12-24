@@ -11,4 +11,4 @@ if not exist "%ROOT%\.gntools-unpacked" (
 )
 if exist "%ROOT%\Scripts\activate.bat" call "%ROOT%\Scripts\activate.bat"
 set "PATH=%ROOT%;%ROOT%\Library\mingw-w64\bin;%ROOT%\Library\usr\bin;%ROOT%\Library\bin;%ROOT%\Scripts;%PATH%"
-"%ROOT%\Scripts\python.exe" "%ROOT%\Scripts\gntools-launcher.py" %*
+"%ROOT%\python.exe" "%ROOT%\Scripts\gntools-launcher.py" %*

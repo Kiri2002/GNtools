@@ -125,11 +125,12 @@ jobs:
           PY
             TESTROOT="$PWD/.smoke/$ARCNAME"
             test -f "$TESTROOT/gntools.bat"
+            test -f "$TESTROOT/python.exe"
             test -f "$TESTROOT/Scripts/gntools-launcher.py"
             if [ -f "$TESTROOT/Scripts/conda-unpack.exe" ]; then
               "$TESTROOT/Scripts/conda-unpack.exe"
             fi
-            TEST_PY="$TESTROOT/Scripts/python.exe"
+            TEST_PY="$TESTROOT/python.exe"
           else
             tar -xzf "dist/${ARCNAME}.tar.gz" -C .smoke
             TESTROOT="$PWD/.smoke/$ARCNAME"
