@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -e
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [ ! -f "$ROOT/.gntools-unpacked" ]; then
+    if [ -f "$ROOT/bin/conda-unpack" ]; then
+        if ! "$ROOT/bin/python" "$ROOT/bin/conda-unpack" >/dev/null 2>&1; then
+            echo "Warning: conda-unpack failed; the package may need to be extracted to a writable folder." >&2
+        fi
+    fi
+    : > "$ROOT/.gntools-unpacked"
+fi
+if [ -f "$ROOT/bin/activate" ]; then
+    # shellcheck disable=SC1091
+    . "$ROOT/bin/activate"
+fi
+export PATH="$ROOT/bin:$PATH"
+export XDG_DATA_DIRS="$ROOT/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+if [ -d "$ROOT/lib" ]; then
+    export LD_LIBRARY_PATH="$ROOT/lib:${LD_LIBRARY_PATH:-}"
+    if [ "$(uname -s)" = "Darwin" ]; then
+        export DYLD_LIBRARY_PATH="$ROOT/lib:${DYLD_LIBRARY_PATH:-}"
+    fi
+fi
+exec "$ROOT/bin/python" "$ROOT/bin/gntools-launcher.py" "$@"

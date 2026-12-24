@@ -37,3 +37,10 @@ log.txt
 
 # Sphinx autosummary output (regenerated on build)
 docs/developer/api/generated/
+
+# Local packaging work directories
+.pkg_tools/
+.build-tools/
+.build-env/
+.smoke/
+.tmp_*/

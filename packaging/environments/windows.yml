@@ -1,0 +1,19 @@
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - gtk4
+  - libadwaita
+  - pygobject
+  - glib
+  - adwaita-icon-theme
+  - librsvg
+  - matplotlib-base
+  - numpy
+  - scipy
+  - pillow
+  - biopython
+  - psutil
+  - xlsxwriter
+  - conda-pack

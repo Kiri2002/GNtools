@@ -1,0 +1,154 @@
+name: Build GNtools packages
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  source:
+    name: Fresh source archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build source archive
+        run: python packaging/make_source_archive.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gntools-source
+          path: dist/gntools-*-source.tar.gz
+          if-no-files-found: error
+
+  full:
+    name: Full portable ${{ matrix.slug }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            slug: linux-x86_64
+            env_file: packaging/environments/linux.yml
+            format: tar.gz
+          - os: windows-latest
+            slug: windows-x86_64
+            env_file: packaging/environments/windows.yml
+            format: zip
+          - os: macos-15-intel
+            slug: macos-x86_64
+            env_file: packaging/environments/macos.yml
+            format: tar.gz
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create conda environment
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-file: ${{ matrix.env_file }}
+          environment-name: gntools-build
+          init-shell: bash
+          cache-downloads: true
+          post-cleanup: none
+
+      - name: Install eggNOG-mapper v3
+        run: |
+          set -euo pipefail
+          python -m pip install --no-cache-dir "git+https://github.com/eggnogdb/eggnog-mapper.git@v3.0.1"
+
+      - name: Install GNtools files into environment
+        run: |
+          set -euo pipefail
+          python packaging/build_portable.py --prefix "$CONDA_PREFIX" --source "$PWD"
+
+      - name: Check packaged environment
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import importlib
+          import pathlib
+          import sys
+          root = pathlib.Path(sys.prefix)
+          sys.path.insert(1, str(root / 'share' / 'gntools'))
+          import gi
+          gi.require_version('Gtk', '4.0')
+          gi.require_version('Adw', '1')
+          from gi.repository import Gio
+          Gio.Resource.load(str(root / 'share' / 'gntools' / 'gntools.gresource'))._register()
+          from gntools import main, page_loader
+          for name in (
+              'gntools.tools.go_annotation',
+              'gntools.tools.blast_xml_plots',
+              'gntools.tools.blast_xml_tables',
+          ):
+              importlib.import_module(name)
+          print('GNtools imports OK')
+          PY
+          if command -v emapper.py >/dev/null 2>&1; then
+            emapper.py --version || true
+          fi
+
+      - name: Read version and pack
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n "s/.*version: '\([^']*\)'.*/\1/p" meson.build | head -n 1)
+          ARCNAME="gntools-${VERSION}-${{ matrix.slug }}-full"
+          mkdir -p dist
+          conda-pack -p "$CONDA_PREFIX" \
+            -o "dist/${ARCNAME}.${{ matrix.format }}" \
+            --arcroot "$ARCNAME" --format "${{ matrix.format }}" \
+            --compress-level 4 --n-threads 2
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          ls -lh dist
+
+      - name: Test extracted package
+        run: |
+          set -euo pipefail
+          ARCNAME="gntools-${VERSION}-${{ matrix.slug }}-full"
+          rm -rf .smoke && mkdir .smoke
+          if [ "${{ matrix.format }}" = "zip" ]; then
+            unzip -q "dist/${ARCNAME}.zip" -d .smoke
+            TESTROOT="$PWD/.smoke/$ARCNAME"
+            test -f "$TESTROOT/gntools.bat"
+            test -f "$TESTROOT/Scripts/gntools-launcher.py"
+            if [ -f "$TESTROOT/Scripts/conda-unpack.exe" ]; then
+              "$TESTROOT/Scripts/conda-unpack.exe"
+            fi
+            TEST_PY="$TESTROOT/Scripts/python.exe"
+          else
+            tar -xzf "dist/${ARCNAME}.tar.gz" -C .smoke
+            TESTROOT="$PWD/.smoke/$ARCNAME"
+            test -x "$TESTROOT/bin/gntools"
+            test -f "$TESTROOT/bin/gntools-launcher.py"
+            if [ -f "$TESTROOT/bin/conda-unpack" ]; then
+              "$TESTROOT/bin/python" "$TESTROOT/bin/conda-unpack"
+            fi
+            TEST_PY="$TESTROOT/bin/python"
+          fi
+          "$TEST_PY" - <<PY
+          import pathlib, sys
+          root = pathlib.Path("$TESTROOT").resolve()
+          sys.path.insert(1, str(root / "share" / "gntools"))
+          import gi
+          gi.require_version("Gtk", "4.0")
+          gi.require_version("Adw", "1")
+          from gi.repository import Gio
+          Gio.Resource.load(str(root / "share" / "gntools" / "gntools.gresource"))
+          from gntools import main, page_loader
+          print("Extracted package imports OK")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gntools-full-${{ matrix.slug }}
+          path: dist/gntools-*-${{ matrix.slug }}-full.*
+          if-no-files-found: error

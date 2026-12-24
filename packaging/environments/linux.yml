@@ -1,0 +1,33 @@
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12
+  - gtk4
+  - libadwaita
+  - pygobject
+  - glib
+  - adwaita-icon-theme
+  - librsvg
+  - matplotlib-base
+  - numpy
+  - scipy
+  - pillow
+  - biopython
+  - psutil
+  - xlsxwriter
+  - conda-pack
+  - blast
+  - diamond
+  - samtools
+  - seqkit
+  - mafft
+  - modeltest-ng
+  - raxml-ng
+  - muscle
+  - trimal
+  - iqtree
+  - hmmer
+  - prodigal
+  - mmseqs2

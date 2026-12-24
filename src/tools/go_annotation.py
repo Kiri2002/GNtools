@@ -72,11 +72,13 @@ def find_emapper_executable():
     env_path = os.environ.get(_EMAPPER_ENV)
     if env_path:
         candidates.append(env_path)
+    # In the portable builds the bundled environment is on PATH; prefer it
+    # over a separately installed ~/Env/python/bio copy.
     candidates.extend([
-        str(_DEFAULT_EMAPPER),
         shutil.which("emapper.py"),
         shutil.which("emapper"),
         shutil.which("eggnog-mapper"),
+        str(_DEFAULT_EMAPPER),
     ])
     for candidate in candidates:
         if candidate and os.path.isfile(candidate) and os.access(candidate, os.X_OK):

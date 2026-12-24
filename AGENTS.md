@@ -50,6 +50,15 @@ explains, and pauses.
 - Build: `meson setup build --prefix=/usr/local`, `meson compile -C build`,
   `meson install -C build`. `meson test -C build` validates desktop entry,
   AppStream and the GSettings schema only (there is no app test suite).
+- Packaging: `packaging/environments/{linux,macos,windows}.yml` define the
+  relocatable conda environments; `packaging/build_portable.py` installs GNtools
+  files and launchers into a prefix; `packaging/launchers/` contains the Unix
+  `gntools`, Windows `gntools.bat` and shared `gntools-launcher.py`;
+  `packaging/make_source_archive.py` makes the fresh source tarball; and
+  `.github/workflows/build-packaging.yml` builds portable/linux, Windows and
+  macOS archives through micromamba/conda-pack. Full builds include external
+  CLI tools where packages exist (Windows currently mostly lacks them) and
+  never include BLAST/eggNOG databases. Portable output is under `dist/`.
 - Docs (Sphinx, two sites): `make -C docs user` -> `docs/_build/user`,
   `make -C docs developer` -> `docs/_build/developer`; regenerate the API index
   with `cd docs && python3 update_api_index.py`. Keep both builds warning-free
@@ -797,6 +806,8 @@ Use a temporary script (delete it and any screenshots afterwards):
 GNtools/
 ├── meson.build, README.md, AGENTS.md, COPYING, NEWS, AUTHORS
 ├── io.github.Kiri2002.GNtools.json      # Flatpak manifest
+├── .github/workflows/build-packaging.yml # portable/source release builds
+├── packaging/                           # conda envs, launchers, source packer
 ├── docs/                                # Sphinx user + developer guides
 ├── assets/                              # README assets
 ├── data/                                # desktop, metainfo, schema, service, icons
