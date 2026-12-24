@@ -80,14 +80,14 @@ as assets on the GitHub Releases page for tag ``v<version>``:
   plain source tree with the Meson files, docs and packaging scripts. It needs
   the Python/GTK dependencies and whichever external command-line programs you
   use, as listed above. Follow **Build from source** after extracting it.
-* **Full portable archive** — one archive per operating system:
-  ``gntools-<version>-linux-x86_64-full.tar.gz``,
-  ``gntools-<version>-windows-x86_64-full.zip`` and
-  ``gntools-<version>-macos-arm64-full.tar.gz``. These contain a relocatable
+* **Portable archive** — one archive per operating system:
+  ``gntools-<version>-linux-x86_64-portable.tar.gz``,
+  ``gntools-<version>-windows-x86_64-portable.zip`` and
+  ``gntools-<version>-macos-arm64-portable.tar.gz``. These contain a relocatable
   Python/GTK environment, GNtools and the external tools. No dependency
   installation is needed.
 
-Extract the full archive to a writable folder. On Linux and macOS run
+Extract the portable archive to a writable folder. On Linux and macOS run
 ``bin/gntools``; on Windows run ``gntools.bat``. The first launch runs the
 relocation helper automatically, so do not run the launcher directly from
 inside the archive. The portable builds do not include BLAST or eggNOG

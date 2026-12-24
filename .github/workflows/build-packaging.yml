@@ -86,7 +86,7 @@ jobs:
           if-no-files-found: error
 
   full:
-    name: Full portable ${{ matrix.slug }}
+    name: Portable ${{ matrix.slug }}
     needs: prepare
     runs-on: ${{ matrix.os }}
     strategy:
@@ -148,7 +148,7 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n "s/.*version: '\([^']*\)'.*/\1/p" meson.build | head -n 1)
-          ARCNAME="gntools-${VERSION}-${{ matrix.slug }}-full"
+          ARCNAME="gntools-${VERSION}-${{ matrix.slug }}-portable"
           mkdir -p dist
           conda-pack -p "$CONDA_PREFIX" \
             -o "dist/${ARCNAME}.${{ matrix.format }}" \
@@ -160,14 +160,14 @@ jobs:
       - name: Test extracted package
         run: |
           set -euo pipefail
-          ARCNAME="gntools-${VERSION}-${{ matrix.slug }}-full"
+          ARCNAME="gntools-${VERSION}-${{ matrix.slug }}-portable"
           rm -rf .smoke && mkdir .smoke
           TESTROOT_REL=".smoke/${ARCNAME}"
           if [ "${{ matrix.format }}" = "zip" ]; then
             python - <<'PY'
           import pathlib
           import zipfile
-          archive = next(pathlib.Path("dist").glob("*-${{ matrix.slug }}-full.zip"))
+          archive = next(pathlib.Path("dist").glob("*-${{ matrix.slug }}-portable.zip"))
           zipfile.ZipFile(archive).extractall(".smoke")
           PY
             TESTROOT="$PWD/.smoke/$ARCNAME"
@@ -203,8 +203,8 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: gntools-full-${{ matrix.slug }}
-          path: dist/gntools-*-${{ matrix.slug }}-full.*
+          name: gntools-portable-${{ matrix.slug }}
+          path: dist/gntools-*-${{ matrix.slug }}-portable.*
           if-no-files-found: error
 
   release:
@@ -231,7 +231,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.version.outputs.version }}
-          name: GNtools ${{ steps.version.outputs.version }}
+          name: GNtools ${{ steps.version.outputs.version }} Portable
           files: release-assets/*
           fail_on_unmatched_files: true
           generate_release_notes: true

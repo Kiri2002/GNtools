@@ -5,7 +5,7 @@ Two kinds of builds are produced:
 - **Fresh / source**: `dist/gntools-<version>-source.tar.gz` — the GNtools source
   tree, Meson files and documentation. The user installs Python/GTK and the
   optional command-line tools themselves.
-- **Full / portable**: a relocatable conda environment containing GNtools,
+- **Portable**: a relocatable conda environment containing GNtools,
   Python, GTK 4/libadwaita/PyGObject, Python libraries and external CLI tools.
   No dependency installation is needed on the target machine.
 
@@ -18,9 +18,9 @@ The portable builds are:
 
 | Platform | Archive | Launcher |
 |---|---|---|
-| Linux x86_64 | `gntools-<version>-linux-x86_64-full.tar.gz` | `bin/gntools` |
-| Windows x86_64 | `gntools-<version>-windows-x86_64-full.zip` | `gntools.bat` |
-| macOS arm64 (Apple Silicon) | `gntools-<version>-macos-arm64-full.tar.gz` | `bin/gntools` |
+| Linux x86_64 | `gntools-<version>-linux-x86_64-portable.tar.gz` | `bin/gntools` |
+| Windows x86_64 | `gntools-<version>-windows-x86_64-portable.zip` | `gntools.bat` |
+| macOS arm64 (Apple Silicon) | `gntools-<version>-macos-arm64-portable.tar.gz` | `bin/gntools` |
 
 Extract an archive to a writable folder and run the launcher. The first launch
 runs `conda-unpack` automatically; this is why the archive should be extracted
@@ -56,8 +56,8 @@ micromamba create -y -p "$PWD/.pkg_tools/env-linux" \
   --prefix "$PWD/.pkg_tools/env-linux" --source "$PWD"
 .pkg_tools/env-linux/bin/conda-pack \
   -p "$PWD/.pkg_tools/env-linux" \
-  -o "dist/gntools-0.1.0-linux-x86_64-full.tar.gz" \
-  --arcroot "gntools-0.1.0-linux-x86_64-full" --format tar.gz
+  -o "dist/gntools-0.1.0-linux-x86_64-portable.tar.gz" \
+  --arcroot "gntools-0.1.0-linux-x86_64-portable" --format tar.gz
 ```
 
 For Windows use `packaging/environments/windows.yml`, the environment's
@@ -73,5 +73,5 @@ The GitHub Actions workflow `.github/workflows/build-packaging.yml` runs the
 same steps on Linux x86_64, Windows x86_64 and macOS arm64 runners. A manual
 run has a **Build target** choice (`all`, `linux`, `windows` or `macos`), so
 you can rebuild just one platform. It uploads the source archive and the
-built full archive(s) to the GitHub Release for tag `v<version>` (the version
+built portable archive(s) to the GitHub Release for tag `v<version>` (the version
 is read from `meson.build`).
