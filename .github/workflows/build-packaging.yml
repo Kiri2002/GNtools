@@ -2,6 +2,17 @@ name: Build GNtools packages
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Build target
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - linux
+          - windows
+          - macos
   push:
     tags:
       - 'v*'
@@ -13,6 +24,51 @@ env:
   PYTHONUTF8: "1"
 
 jobs:
+  prepare:
+    name: Select build targets
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - name: Build matrix
+        id: select
+        env:
+          TARGET: ${{ inputs.target }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          import os
+
+          target = os.environ.get("TARGET") or "all"
+          targets = {
+              "linux": {
+                  "os": "ubuntu-latest",
+                  "slug": "linux-x86_64",
+                  "env_file": "packaging/environments/linux.yml",
+                  "format": "tar.gz",
+              },
+              "windows": {
+                  "os": "windows-latest",
+                  "slug": "windows-x86_64",
+                  "env_file": "packaging/environments/windows.yml",
+                  "format": "zip",
+              },
+              "macos": {
+                  "os": "macos-15",
+                  "slug": "macos-arm64",
+                  "env_file": "packaging/environments/macos.yml",
+                  "format": "tar.gz",
+              },
+          }
+          if target == "all":
+              selected = list(targets.values())
+          elif target in targets:
+              selected = [targets[target]]
+          else:
+              raise SystemExit(f"Unknown target: {target}")
+          print("matrix=" + json.dumps({"include": selected}))
+          PY
+
   source:
     name: Fresh source archive
     runs-on: ubuntu-latest
@@ -31,23 +87,11 @@ jobs:
 
   full:
     name: Full portable ${{ matrix.slug }}
+    needs: prepare
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - os: ubuntu-latest
-            slug: linux-x86_64
-            env_file: packaging/environments/linux.yml
-            format: tar.gz
-          - os: windows-latest
-            slug: windows-x86_64
-            env_file: packaging/environments/windows.yml
-            format: zip
-          - os: macos-15
-            slug: macos-arm64
-            env_file: packaging/environments/macos.yml
-            format: tar.gz
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     defaults:
       run:
         shell: bash -el {0}

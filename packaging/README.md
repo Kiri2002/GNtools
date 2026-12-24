@@ -70,6 +70,8 @@ python packaging/make_source_archive.py
 ```
 
 The GitHub Actions workflow `.github/workflows/build-packaging.yml` runs the
-same steps on Linux x86_64, Windows x86_64 and macOS arm64 runners. It uploads
-the source archive and all full archives to the GitHub Release for tag
-`v<version>` (the version is read from `meson.build`).
+same steps on Linux x86_64, Windows x86_64 and macOS arm64 runners. A manual
+run has a **Build target** choice (`all`, `linux`, `windows` or `macos`), so
+you can rebuild just one platform. It uploads the source archive and the
+built full archive(s) to the GitHub Release for tag `v<version>` (the version
+is read from `meson.build`).

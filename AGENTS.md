@@ -58,7 +58,9 @@ explains, and pauses.
   `.github/workflows/build-packaging.yml` builds portable Linux x86_64,
   Windows x86_64 and macOS arm64 archives through micromamba/conda-pack and
   publishes them, plus the source archive, as GitHub Release assets for tag
-  `v<version>` via `softprops/action-gh-release`. The macOS arm64 environment
+  `v<version>` via `softprops/action-gh-release`. Manual runs take a
+  `target` choice (`all`/`linux`/`windows`/`macos`) that builds only the
+  selected platform. The macOS arm64 environment
   lacks ModelTest-NG and adwaita-icon-theme (no osx-arm64 packages). Full
   builds include external CLI tools where packages exist (Windows currently
   mostly lacks them) and never include BLAST/eggNOG databases. Portable output
