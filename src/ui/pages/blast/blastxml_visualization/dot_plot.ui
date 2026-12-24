@@ -22,7 +22,7 @@
         </child>
         <child>
           <object class="GtkLabel" id="page_description">
-            <property name="label">Draws query vs. subject coordinates for each HSP of a selected hit.</property>
+            <property name="label">Draws query vs. subject alignment points for the first hits of the first query.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <style><class name="dim-label"/></style>
@@ -85,36 +85,26 @@
                 <property name="spacing">12</property>
                 <child>
                   <object class="GtkLabel">
-                    <property name="label">Query ID (optional)</property>
+                    <property name="label">Hits per query</property>
                     <property name="xalign">0</property>
                     <property name="width-chars">22</property>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkEntry" id="query_entry">
-                    <property name="placeholder-text">Blank uses the first query</property>
-                    <property name="hexpand">true</property>
+                  <object class="GtkEntry" id="hits_per_query_entry">
+                    <property name="text">0</property>
+                    <property name="width-chars">10</property>
+                    <property name="tooltip-text">0 = no limit</property>
                   </object>
                 </child>
               </object>
             </child>
             <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Hit ID (optional)</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">22</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="hit_entry">
-                    <property name="placeholder-text">Blank uses the first hit</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
+              <object class="GtkLabel">
+                <property name="label">Use 0 for no limit.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
               </object>
             </child>
           </object>
@@ -133,9 +123,44 @@
             <property name="margin-end">12</property>
             <child>
               <object class="GtkLabel">
-                <property name="label">Set Output PNG Figure</property>
+                <property name="label">Set Output Figure</property>
                 <property name="xalign">0</property>
                 <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Output formats</property>
+                <property name="xalign">0</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkCheckButton" id="outfmt_png_check">
+                    <property name="label">PNG</property>
+                    <property name="active">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkCheckButton" id="outfmt_svg_check">
+                    <property name="label">SVG</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkCheckButton" id="outfmt_pdf_check">
+                    <property name="label">PDF</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkCheckButton" id="separate_check">
+                <property name="label">Separate files</property>
+                <property name="tooltip-text">Also save separated files in a folder named &lt;name&gt;_separated. The merged figure is still saved.</property>
               </object>
             </child>
             <child>
@@ -144,8 +169,15 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="output_entry">
-                    <property name="placeholder-text">Blank writes &lt;xml_stem&gt;_plot.png</property>
+                    <property name="placeholder-text">Blank uses &lt;xml_stem&gt;_plot</property>
                     <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="output_suffix_label">
+                    <property name="label">.png</property>
+                    <property name="xalign">0</property>
+                    <style><class name="dim-label"/></style>
                   </object>
                 </child>
                 <child>
@@ -154,6 +186,15 @@
                     <property name="tooltip-text">Save file</property>
                   </object>
                 </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Enter only the file name — the selected suffixes are added automatically. If you type a suffix, it will be stripped or ignored where recognized. Separate files go to &lt;name&gt;_separated/.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+                <style><class name="dim-label"/></style>
               </object>
             </child>
           </object>

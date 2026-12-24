@@ -12,7 +12,9 @@ BLAST databases — Blast Zone
 
 * Databases are read from the BLAST database directory
   (``~/.config/tbtools/blast_dbs`` by default). Groups can be created and
-  databases moved between groups by drag & drop.
+  databases moved between groups by drag & drop. Long database names are
+  shortened in the list so the coloured ``[DNA]``/``[Protein]`` type tag stays
+  visible; the full name is shown in the tooltip.
 * **+** creates a database with ``makeblastdb`` from a FASTA or FastQ file;
   FastQ input is converted to FASTA and stored as the ``.fasta`` backup before
   the database is built. **−** deletes the selected database; the context menu
@@ -21,19 +23,41 @@ BLAST databases — Blast Zone
   database, and the tree pipeline uses it.
 * Select one or more databases (use the checkboxes), paste a query and press
   **Run**: the correct BLAST program is chosen automatically for each database
-  combination and the results are merged. The **BLAST mode** field is
-  read-only: it shows **Auto** until both a query and at least one database are
-  selected, then the program(s) that will be used (for example ``blastp``).
-* Blast Zone output is always tabular, so there is no output-format selector.
+  combination. The **BLAST mode** field is read-only: it shows **Auto** until
+  both a query and at least one database are selected, then the program(s) that
+  will be used (for example ``blastp``).
+* Mixing DNA and protein databases is allowed. Raw outputs stay mixed, and
+  Fasta extract writes the original database sequences. When building a tree
+  from a mixed selection, DNA subject sequences are translated to protein
+  (six-frame translation, longest ORF) while protein subjects are kept. A
+  tooltip on **Build a PhyloTree** appears only in this mixed-DB case and
+  recommends using same-type databases for reliable trees.
+* Output formats are checkboxes for **Tabular**, **XML**, **JSON** and
+  **Fasta extract**; **Tabular and XML are checked by default**. BLAST runs to
+  XML for each database first and converts the selected formats locally.
+  Fasta extract writes all subject sequences from the selected database(s);
+  a typed FASTA suffix such as ``.fa`` is preserved, otherwise ``.fasta`` is
+  used. **Merge** is checked by default: one file per selected format contains
+  all databases. When it is unchecked, each database gets its own files named
+  ``<base>_<database>.<ext>``; the database suffix is shown on a separate
+  orange line below the output name, in compact form, with the full list in
+  its tooltip.
+* The output box takes a base name without extension, defaults to
+  ``<Query>_blast`` in the query directory, and shows the selected suffixes
+  live. The same suffix notice as BLAST Query vs Subject applies.
 
 Tree building
 ~~~~~~~~~~~~~
 
 After a BLAST run the **Visualize Tree** button becomes available once a tree
-exists. The pipeline runs ``seqkit grep`` → ``mafft`` → ``modeltest-ng`` →
-``raxml-ng``, picks the best model, writes the tree under
+exists. Subject IDs are read from the BLAST **XML** result (not from the
+tabular table), then the pipeline runs ``seqkit grep`` → ``mafft`` →
+``modeltest-ng`` → ``raxml-ng``, picks the best model, writes the tree under
 ``<output_stem>_Tree_Workspace/`` and opens the rendered PNG in your image
-viewer.
+viewer. If XML output was unchecked, an internal XML copy is retained for the
+tree pipeline. Sequence IDs duplicated across selected databases are
+de-duplicated before alignment, so shared subject IDs do not cause duplicate
+taxa errors.
 
 BLAST defaults and e-values
 ----------------------------
@@ -151,6 +175,9 @@ BLAST wrappers
      - BLAST XML
      - Converts XML to the 14-column Blast+ tabular (outfmt 6) table. The
        output format is fixed; no mode or hit-limit parameters are shown.
+       Selecting an XML file auto-fills the output as
+       ``<input_stem>_blast.tsv`` next to the XML; a manually edited output
+       path is preserved.
 
 Notes
 -----

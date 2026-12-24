@@ -1194,6 +1194,8 @@ class BlastXmlToTableController(GxfPageController):
             self.output_btn, self.output_entry, self.window,
             mode="save", title="Save Table",
         )
+        self._auto_output = ""
+        self.input_entry.connect("changed", self._on_input_changed)
         for entry, is_output in (
             (self.input_entry, False),
             (self.output_entry, True),
@@ -1202,6 +1204,23 @@ class BlastXmlToTableController(GxfPageController):
             target.connect("drop", self._on_drop, entry, is_output)
             entry.add_controller(target)
         self.run_btn.connect("clicked", self._on_run_clicked)
+
+    def _default_output_path(self, in_path):
+        return os.path.join(
+            os.path.dirname(in_path) or ".",
+            os.path.splitext(os.path.basename(in_path))[0]
+            + _MODE_SUFFIX["blast"],
+        )
+
+    def _on_input_changed(self, _entry):
+        in_path = self.input_entry.get_text().strip()
+        if not in_path or not os.path.isfile(in_path):
+            return
+        default_output = self._default_output_path(in_path)
+        current = self.output_entry.get_text().strip()
+        if not current or current == self._auto_output:
+            self.output_entry.set_text(default_output)
+            self._auto_output = default_output
 
     def _on_drop(self, target, value, x, y, entry, is_output):
         try:
@@ -1228,11 +1247,7 @@ class BlastXmlToTableController(GxfPageController):
             return
         out_path = self.output_entry.get_text().strip()
         if not out_path or os.path.isdir(out_path):
-            out_path = os.path.join(
-                os.path.dirname(in_path) or ".",
-                os.path.splitext(os.path.basename(in_path))[0]
-                + _MODE_SUFFIX["blast"],
-            )
+            out_path = self._default_output_path(in_path)
 
         self._append_log(
             f"[BlastXmlTable] Starting: {in_path} (Blast+ tabular) -> {out_path}"

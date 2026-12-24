@@ -281,6 +281,54 @@
                                 </child>
                               </object>
                             </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="orientation">vertical</property>
+                                <property name="spacing">4</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Output formats</property>
+                                    <property name="xalign">0</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">horizontal</property>
+                                    <property name="spacing">12</property>
+                                    <child>
+                                      <object class="GtkCheckButton" id="outfmt_tabular_check">
+                                        <property name="label">Tabular</property>
+                                        <property name="active">true</property>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkCheckButton" id="outfmt_xml_check">
+                                        <property name="label">XML</property>
+                                        <property name="active">true</property>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkCheckButton" id="outfmt_json_check">
+                                        <property name="label">JSON</property>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkCheckButton" id="fasta_extract_check">
+                                        <property name="label">Fasta extract</property>
+                                        <property name="tooltip-text">Also write all subject sequences from the selected database(s) as FASTA.</property>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkCheckButton" id="merge_check">
+                                <property name="label">Merge</property>
+                                <property name="active">true</property>
+                                <property name="tooltip-text">if checked, the output file from different database will merged to one file</property>
+                              </object>
+                            </child>
                           </object>
                         </child>
                       </object>
@@ -299,7 +347,7 @@
                             <property name="margin-end">12</property>
                             <child>
                               <object class="GtkLabel">
-                                <property name="label">Set Output Blast Result File</property>
+                                <property name="label">Output file name (without extension)</property>
                                 <property name="xalign">0</property>
                                 <style><class name="title-4"/></style>
                               </object>
@@ -315,16 +363,41 @@
                                 </child>
                                 <child>
                                   <object class="GtkEntry" id="output_entry">
-                                    <property name="placeholder-text">Try drag the output Directory here</property>
+                                    <property name="placeholder-text">Default: &lt;Query&gt;_blast in the query directory</property>
                                     <property name="hexpand">true</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel" id="output_suffix_label">
+                                    <property name="label">.tsv .xml</property>
+                                    <property name="xalign">0</property>
+                                    <style><class name="dim-label"/></style>
                                   </object>
                                 </child>
                                 <child>
                                   <object class="GtkButton" id="output_browse_btn">
                                     <property name="icon-name">document-save-symbolic</property>
-                                    <property name="tooltip-text">Save the output table</property>
+                                    <property name="tooltip-text">Save the BLAST output</property>
                                   </object>
                                 </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="output_db_suffix_label">
+                                <property name="label">Per-database suffix: _&lt;subjectdb&gt;</property>
+                                <property name="xalign">0</property>
+                                <property name="visible">false</property>
+                                <property name="wrap">true</property>
+                                <style><class name="dim-label"/></style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Enter only the file name — the selected suffixes are added automatically. If you type a suffix, it will be stripped or ignored where recognized.</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <property name="selectable">true</property>
+                                <style><class name="dim-label"/></style>
                               </object>
                             </child>
                           </object>

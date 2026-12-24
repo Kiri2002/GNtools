@@ -1,8 +1,10 @@
+import copy
 import os
 import re
 import subprocess
 import tempfile
 import threading
+import xml.etree.ElementTree as ET
 import shutil
 import gi
 import json
@@ -15,8 +17,201 @@ from gntools.tools.blast_defaults import (
     fastq_to_fasta, head_lines, max_threads, run_process,
     sequence_file_format,
 )
+from gntools.tools.blast_xml_tables import xml_to_json, xml_to_table
+from gntools.tools.orf_utils import (
+    longest_orf_from_frames, six_frame_translations,
+)
 from gntools.tools.widgets import bind_file_chooser
 from gntools.config import config
+
+_ZONE_OUTPUT_SUFFIXES = {
+    "tabular": ".tsv",
+    "xml": ".xml",
+    "json": ".json",
+    "fasta": ".fasta",
+}
+_ZONE_FASTA_SUFFIXES = (".fasta", ".fa", ".faa", ".fna", ".ffn", ".frn")
+
+
+def _merge_blast_xml(xml_paths, out_path):
+    """Merge per-database BLAST XML files into one valid BLAST XML file."""
+    root = ET.parse(xml_paths[0]).getroot()
+    iterations = root.find("BlastOutput_iterations")
+    if iterations is None:
+        iterations = ET.SubElement(root, "BlastOutput_iterations")
+    for path in xml_paths[1:]:
+        other = ET.parse(path).getroot()
+        other_iterations = other.find("BlastOutput_iterations")
+        if other_iterations is None:
+            continue
+        for item in list(other_iterations):
+            iterations.append(copy.deepcopy(item))
+    ET.ElementTree(root).write(out_path, encoding="utf-8",
+                               xml_declaration=True)
+
+
+def _xml_hit_ids(xml_paths, limit):
+    ids = []
+    seen = set()
+    for path in xml_paths:
+        try:
+            root = ET.parse(path).getroot()
+        except (ET.ParseError, OSError):
+            continue
+        for hit in root.iter("Hit"):
+            if len(ids) >= limit:
+                return ids
+            hit_id = (hit.findtext("Hit_id") or "").strip()
+            accession = (hit.findtext("Hit_accession") or "").strip()
+            definition = (hit.findtext("Hit_def") or "").strip()
+            def_first = definition.split()[0] if definition else ""
+            candidates = []
+            if def_first and not def_first.startswith("gnl|"):
+                candidates.append(def_first)
+            if accession and accession not in ("0",):
+                candidates.append(accession)
+            if hit_id and not hit_id.startswith("gnl|BL_ORD_ID|"):
+                candidates.append(hit_id)
+            if not candidates and hit_id:
+                candidates.append(hit_id)
+            chosen = candidates[0] if candidates else ""
+            if chosen and chosen not in seen:
+                seen.add(chosen)
+                ids.append(chosen)
+    return ids
+
+
+def _write_unique_reference_fasta(fasta_paths, out_path, type_by_path=None):
+    """Concatenate database FASTA files, keeping one record per sequence ID.
+
+    Returns ``(written, skipped, id_types)`` where ``id_types`` maps each kept
+    sequence ID to the type of its source database (``DNA``/``Protein``).
+    """
+    seen = set()
+    id_types = {}
+    written = 0
+    skipped = 0
+    type_by_path = type_by_path or {}
+    with open(out_path, "w", encoding="utf-8") as out_handle:
+        for path in fasta_paths:
+            source_type = type_by_path.get(str(path), "")
+            with open(path, "r", encoding="utf-8", errors="replace") as in_handle:
+                record_id = None
+                buffer = []
+                for line in in_handle:
+                    if line.startswith(">"):
+                        if record_id is not None:
+                            if record_id in seen:
+                                skipped += 1
+                            else:
+                                seen.add(record_id)
+                                id_types[record_id] = source_type
+                                out_handle.writelines(buffer)
+                                written += 1
+                        header = line[1:].strip()
+                        record_id = header.split()[0] if header else ">"
+                        buffer = [line]
+                    elif record_id is not None:
+                        buffer.append(line)
+                if record_id is not None:
+                    if record_id in seen:
+                        skipped += 1
+                    else:
+                        seen.add(record_id)
+                        id_types[record_id] = source_type
+                        out_handle.writelines(buffer)
+                        written += 1
+    return written, skipped, id_types
+
+
+_NUCL_LETTERS = set("ATCGUNRYKMSWBDHV")
+_PROTEIN_LETTERS = set("EFILPQZXJO*")
+
+
+def _sequence_kind(sequence):
+    chars = set((sequence or "").upper()) - {"-", ".", " "}
+    if not chars:
+        return "Protein"
+    if chars.intersection(_PROTEIN_LETTERS):
+        return "Protein"
+    if chars.issubset(_NUCL_LETTERS):
+        return "DNA"
+    return "Protein"
+
+
+def _translate_fasta_to_protein(fasta_path, out_path, id_types=None):
+    """Translate DNA records to their longest six-frame ORF; keep proteins.
+
+    Returns ``(translated, unchanged, skipped)``.
+    """
+    id_types = id_types or {}
+    translated = 0
+    unchanged = 0
+    skipped = 0
+    out_handle = open(out_path, "w", encoding="utf-8")
+
+    def emit(header, sequence):
+        nonlocal translated, unchanged, skipped
+        record_id = header[1:].strip().split()[0] if header else ""
+        sequence = (sequence or "").strip()
+        kind = id_types.get(record_id) or _sequence_kind(sequence)
+        if kind == "DNA":
+            _frame, peptide = longest_orf_from_frames(
+                six_frame_translations(sequence)
+            )
+            if not peptide:
+                skipped += 1
+                return
+            sequence = peptide
+            translated += 1
+        else:
+            unchanged += 1
+        out_handle.write(header + "\n")
+        for offset in range(0, len(sequence), 60):
+            out_handle.write(sequence[offset:offset + 60] + "\n")
+
+    try:
+        with open(fasta_path, "r", encoding="utf-8", errors="replace") as in_handle:
+            header = None
+            parts = []
+            for raw in in_handle:
+                line = raw.rstrip("\r\n")
+                if line.startswith(">"):
+                    if header is not None:
+                        emit(header, "".join(parts))
+                    header = line
+                    parts = []
+                elif header is not None:
+                    parts.append(line.strip())
+            if header is not None:
+                emit(header, "".join(parts))
+    finally:
+        out_handle.close()
+    return translated, unchanged, skipped
+
+
+def _fasta_record_count(path):
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            return sum(1 for line in handle if line.startswith(">"))
+    except OSError:
+        return 0
+
+
+def _database_fasta_path(db_name):
+    for suffix in (".fasta", ".fa"):
+        candidate = config.blast_db_dir / (db_name + suffix)
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _compact_tree_name(name, limit):
+    text = str(name)
+    if len(text) <= limit:
+        return text
+    return text[:max(1, limit - 1)] + "…"
+
 
 class BlastZoneController:
     def __init__(self, builder, page_root, window):
@@ -37,7 +232,23 @@ class BlastZoneController:
         self.query_file_entry = builder.get_object("query_file_entry")
         self.query_paste_textview = builder.get_object("query_paste_textview")
         self.query_file_btn = builder.get_object("query_file_btn")
-        
+        self.outfmt_tabular_check = builder.get_object("outfmt_tabular_check")
+        self.outfmt_xml_check = builder.get_object("outfmt_xml_check")
+        self.outfmt_json_check = builder.get_object("outfmt_json_check")
+        self.fasta_extract_check = builder.get_object("fasta_extract_check")
+        self.merge_check = builder.get_object("merge_check")
+        self.output_suffix_label = builder.get_object("output_suffix_label")
+        self.output_db_suffix_label = builder.get_object(
+            "output_db_suffix_label"
+        )
+        self._auto_output_base = ""
+        self._updating_output = False
+        self._last_blast_xmls = []
+        self._last_blast_db_names = []
+        self._last_blast_db_types = {}
+        self._last_blast_primary = ""
+        self._zone_xml_cache = None
+
         self.blast_type_label = builder.get_object("blast_type_label")
         self.hits_entry = builder.get_object("hits_entry")
         self.evalue_entry = builder.get_object("evalue_entry")
@@ -90,6 +301,17 @@ class BlastZoneController:
             self.db_treeview.get_selection().connect(
                 "changed", self._update_mode_label
             )
+            self.query_file_entry.connect("changed", self._on_query_output_changed)
+            self.query_paste_textview.get_buffer().connect(
+                "changed", self._on_query_output_changed
+            )
+            self.output_entry.connect("changed", self._on_output_changed)
+            self.merge_check.connect("toggled", self._update_output_ui)
+            for check in (
+                self.outfmt_tabular_check, self.outfmt_xml_check,
+                self.outfmt_json_check, self.fasta_extract_check,
+            ):
+                check.connect("toggled", self._update_output_ui)
         except Exception as e:
             print(f"[BlastZone] Signal connection error: {e}")
         
@@ -97,6 +319,7 @@ class BlastZoneController:
         self._load_group_config()
         self._refresh_databases()
         self._update_mode_label()
+        self._update_output_ui()
 
     # ================== Database TreeView 设置 ==================
     
@@ -137,8 +360,12 @@ class BlastZoneController:
         # 文本列：绑定 markup 列（第 5 列）而不是 text 列，
         # 这样组名加粗、数据库类型标签才会显示成彩色
         renderer_text = Gtk.CellRendererText()
-        col_text = Gtk.TreeViewColumn("Database Group / Name", renderer_text, markup=5)
+        col_text = Gtk.TreeViewColumn("Database Group / Name", renderer_text)
+        col_text.set_cell_data_func(
+            renderer_text, self._db_cell_data_func, None
+        )
         self.db_treeview.append_column(col_text)
+        self.db_treeview.set_tooltip_column(3)
 
         # --- 右键菜单 (Popover) ---
         self.menu = Gio.Menu()
@@ -193,6 +420,29 @@ class BlastZoneController:
         drop_target = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
         drop_target.connect("drop", self._on_drop)
         self.db_treeview.add_controller(drop_target)
+
+    def _db_cell_data_func(self, _column, cell, model, tree_iter, _data):
+        name = model[tree_iter][3]
+        db_type = model[tree_iter][2]
+        if db_type == "GROUP":
+            display = _compact_tree_name(name, 20)
+            cell.set_property(
+                "markup", f"<b>{GLib.markup_escape_text(display)}</b>"
+            )
+            return
+        if db_type == "Protein":
+            color = "#e01b24"
+        elif db_type == "DNA":
+            color = "#3584e4"
+        else:
+            color = "gray"
+        display = _compact_tree_name(name, 12)
+        cell.set_property(
+            "markup",
+            f'{GLib.markup_escape_text(display)} '
+            f'<span size="small" foreground="{color}">'
+            f'[{GLib.markup_escape_text(db_type)}]</span>',
+        )
 
     def _on_right_click(self, gesture, n_press, x, y):
         # Parent the popover to the page root, not the TreeView: parenting a
@@ -433,6 +683,7 @@ class BlastZoneController:
                 
         self.db_treeview.expand_all()
         self._update_mode_label()
+        self._update_output_ui()
 
     def _on_db_toggled(self, renderer, path):
         tree_iter = self.db_store.get_iter(path)
@@ -457,6 +708,7 @@ class BlastZoneController:
                     child = self.db_store.iter_next(child)
                 self.db_store[parent][0] = all_checked
         self._update_mode_label()
+        self._update_output_ui()
 
     def _get_selected_databases(self):
         selected = []
@@ -619,26 +871,244 @@ class BlastZoneController:
                 programs.add("blastn" if query_type == "nucl" else "tblastn")
         self.blast_type_label.set_text(" / ".join(sorted(programs)))
 
+    def _selected_output_formats(self):
+        formats = []
+        if self.outfmt_tabular_check.get_active():
+            formats.append("tabular")
+        if self.outfmt_xml_check.get_active():
+            formats.append("xml")
+        if self.outfmt_json_check.get_active():
+            formats.append("json")
+        if self.fasta_extract_check.get_active():
+            formats.append("fasta")
+        return formats
+
+    def _query_output_info(self):
+        query_file = self.query_file_entry.get_text().strip()
+        if query_file:
+            return (os.path.dirname(os.path.abspath(query_file))
+                    or os.getcwd(),
+                    os.path.splitext(os.path.basename(query_file))[0]
+                    or "query")
+        buf = self.query_paste_textview.get_buffer()
+        if buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True).strip():
+            return os.getcwd(), "query"
+        return None, "query"
+
+    def _default_output_base(self):
+        directory, query_stem = self._query_output_info()
+        if directory is None:
+            return ""
+        return os.path.join(directory, f"{query_stem}_blast")
+
+    def _split_output_text(self, text):
+        text = (text or "").strip()
+        if not text:
+            return "", "", "empty"
+        if text == self._auto_output_base:
+            return text, "", "none"
+        expanded = os.path.expanduser(text)
+        if os.path.isdir(expanded):
+            return expanded, "", "directory"
+        base, ext = os.path.splitext(text)
+        if ext:
+            low = ext.lower()
+            if low == ".tsv":
+                return base, ext, "tabular"
+            if low == ".xml":
+                return base, ext, "xml"
+            if low == ".json":
+                return base, ext, "json"
+            if low in _ZONE_FASTA_SUFFIXES:
+                return base, ext, "fasta"
+            return text, ext, "unsupported"
+        return text, "", "none"
+
+    def _output_suffixes(self, typed_suffix="", typed_kind=None):
+        suffixes = {}
+        for kind in self._selected_output_formats():
+            if (kind == "fasta" and typed_kind == "fasta"
+                    and typed_suffix.lower() in _ZONE_FASTA_SUFFIXES):
+                suffixes[kind] = typed_suffix
+            else:
+                suffixes[kind] = _ZONE_OUTPUT_SUFFIXES[kind]
+        return suffixes
+
+    def _update_output_default(self):
+        if self._updating_output:
+            return
+        default_base = self._default_output_base()
+        if not default_base:
+            return
+        current = self.output_entry.get_text().strip()
+        if not current or current == self._auto_output_base:
+            self._updating_output = True
+            try:
+                self.output_entry.set_text(default_base)
+            finally:
+                self._updating_output = False
+            self._auto_output_base = default_base
+
+    def _update_suffix_preview(self):
+        if self.output_suffix_label is None:
+            return
+        _base, typed_suffix, typed_state = self._split_output_text(
+            self.output_entry.get_text()
+        )
+        suffixes = self._output_suffixes(
+            typed_suffix,
+            typed_state if typed_state in
+            ("tabular", "xml", "json", "fasta") else None,
+        )
+        text = " ".join(suffixes[k] for k in
+                        ("tabular", "xml", "json", "fasta")
+                        if k in suffixes) or "(no output selected)"
+        if typed_suffix and typed_state in ("tabular", "xml", "json", "fasta"):
+            color = "#26a269"
+        elif typed_suffix and typed_state == "unsupported":
+            color = "#c01c28"
+        else:
+            color = "#3584e4"
+        self.output_suffix_label.set_markup(
+            f'<span foreground="{color}">'
+            f'{GLib.markup_escape_text(text)}</span>'
+        )
+
+    def _update_db_suffix_preview(self):
+        if self.output_db_suffix_label is None:
+            return
+        if self.merge_check.get_active():
+            self.output_db_suffix_label.set_visible(False)
+            return
+        names = [name for name, _db_type in self._get_selected_databases()]
+        if names:
+            if len(names) == 1:
+                text = "_" + names[0]
+                if len(text) > 20:
+                    text = text[:19] + "…"
+            else:
+                extra = f" +{len(names) - 1}"
+                first = names[0]
+                available = max(1, 20 - len(extra))
+                if len(first) > available:
+                    first = first[:max(1, available - 1)] + "…"
+                text = "_" + first + extra
+            tooltip = "One file per selected database: " + ", ".join(names)
+        else:
+            text = "_<subjectdb>"
+            tooltip = "Select database(s) to show the per-file database suffix."
+        self.output_db_suffix_label.set_visible(True)
+        self.output_db_suffix_label.set_tooltip_text(tooltip)
+        self.output_db_suffix_label.set_markup(
+            f'<span foreground="#e66100">'
+            f'Per-database suffix: {GLib.markup_escape_text(text)}</span>'
+        )
+
+    def _mixed_db_types(self):
+        selected_types = {
+            db_type for _name, db_type in self._get_selected_databases()
+        }
+        last_types = set(self._last_blast_db_types.values())
+        return (
+            {"DNA", "Protein"}.issubset(selected_types)
+            or {"DNA", "Protein"}.issubset(last_types)
+        )
+
+    def _update_tree_tooltip(self):
+        if self.build_tree_btn is None:
+            return
+        if self._mixed_db_types():
+            self.build_tree_btn.set_tooltip_text(
+                "Mixed DNA/Protein databases detected. For tree building, DNA "
+                "subject sequences will be translated to protein (six-frame "
+                "translation, longest ORF). Fasta extract keeps the original "
+                "sequences. For reliable trees, use databases of the same type."
+            )
+        else:
+            self.build_tree_btn.set_tooltip_text(None)
+
+    def _update_output_ui(self, *_args):
+        self._update_output_default()
+        self._update_suffix_preview()
+        self._update_db_suffix_preview()
+        self._update_tree_tooltip()
+
+    def _on_query_output_changed(self, *_args):
+        self._update_output_ui()
+
+    def _on_output_changed(self, _entry):
+        if self._updating_output:
+            return
+        self._auto_output_base = ""
+        self._update_suffix_preview()
+
     def _on_run_clicked(self, btn):
         selected_dbs = self._get_selected_databases()
         if not selected_dbs:
             self._append_log("Error: Please check at least one database to run BLAST.")
             return
-        
-        output_file = self.output_entry.get_text().strip()
-        if not output_file:
+        formats = self._selected_output_formats()
+        if not formats:
+            self._append_log(
+                "Error: Select at least one output format "
+                "(Tabular, XML, JSON or Fasta extract)."
+            )
+            return
+
+        default_base = self._default_output_base()
+        typed_base, typed_suffix, typed_state = self._split_output_text(
+            self.output_entry.get_text()
+        )
+        if not typed_base:
+            base_path = default_base
+        elif typed_state == "directory":
+            base_path = os.path.join(
+                typed_base, os.path.basename(default_base or "query_blast")
+            )
+        else:
+            base_path = typed_base
+        if not base_path:
             self._append_log("Error: Please specify an output file.")
             return
-            
+        base_path = os.path.abspath(os.path.expanduser(base_path))
+        os.makedirs(os.path.dirname(base_path) or ".", exist_ok=True)
+
+        merge = self.merge_check.get_active()
+        db_names = [name for name, _db_type in selected_dbs]
+        db_type_by_name = {name: db_type for name, db_type in selected_dbs}
+        suffix_map = self._output_suffixes(
+            typed_suffix,
+            typed_state if typed_state in ("tabular", "xml", "json", "fasta")
+            else None,
+        )
+        if merge:
+            final_paths = {
+                kind: base_path + suffix_map[kind]
+                for kind in formats if kind in suffix_map
+            }
+        else:
+            final_paths = {}
+            for db_name in db_names:
+                for kind in formats:
+                    if kind in suffix_map:
+                        final_paths[(db_name, kind)] = (
+                            base_path + "_" + db_name + suffix_map[kind]
+                        )
+
         query_file = self.query_file_entry.get_text().strip()
         if not query_file:
             buf = self.query_paste_textview.get_buffer()
-            query_text = buf.get_text(buf.get_start_iter(), buf.get_end_iter(), True)
+            query_text = buf.get_text(
+                buf.get_start_iter(), buf.get_end_iter(), True
+            )
             if not query_text.strip():
                 self._append_log("Error: No query input found.")
                 return
-            tmp = tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".fa")
-            tmp.write(query_text); tmp.close()
+            tmp = tempfile.NamedTemporaryFile(
+                mode="w", delete=False, suffix=".fa"
+            )
+            tmp.write(query_text)
+            tmp.close()
             query_file = tmp.name
 
         self.run_btn.set_sensitive(False)
@@ -646,79 +1116,266 @@ class BlastZoneController:
         self.stop_blast_btn.set_sensitive(True)
         self.blast_progress.pulse()
 
+        if self._zone_xml_cache and os.path.isdir(self._zone_xml_cache):
+            shutil.rmtree(self._zone_xml_cache, ignore_errors=True)
+        self._zone_xml_cache = None
+        xml_selected = "xml" in formats
+        cache_dir = None
+        if not xml_selected:
+            cache_dir = tempfile.mkdtemp(prefix="gntools_zone_xml_")
+            self._zone_xml_cache = cache_dir
+        run_dir = tempfile.mkdtemp(prefix="gntools_zone_run_")
+
         def run_task():
-            all_outputs = []
+            xml_by_db = {}
             query_seq_type = self._detect_sequence_type(query_file)
-
-            for i, (db_name, db_type) in enumerate(selected_dbs):
-                db_path = str(config.blast_db_dir / db_name)
-                self._append_log(f"[BLAST] ({i+1}/{len(selected_dbs)}) Running against database: {db_name} ({db_type})")
-                
-                if db_type == "Protein":
-                    blast_type = "blastx" if query_seq_type == "nucl" else "blastp"
-                else:
-                    blast_type = "blastn" if query_seq_type == "nucl" else "tblastn"
-                
-                tmp_out = tempfile.NamedTemporaryFile(delete=False, suffix=".tsv")
-                tmp_out.close()
-                
-                cmd = [
-                    blast_type, "-query", query_file, "-db", db_path, 
-                    "-out", tmp_out.name, "-outfmt", "6",
-                    "-max_target_seqs", self.hits_entry.get_text() or "20", 
-                    "-evalue", evalue_text(self.evalue_entry),
-                    "-num_threads", str(max_threads())
-                ]
-                
-                try:
-                    self.current_blast_process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-                    stdout, stderr = self.current_blast_process.communicate()
-                    
-                    if self.current_blast_process.returncode == 0:
-                        with open(tmp_out.name, "r", encoding="utf-8") as f:
-                            content = f.read()
-                            if content.strip():
-                                all_outputs.append(content)
-                        os.unlink(tmp_out.name)
+            try:
+                for i, (db_name, db_type) in enumerate(selected_dbs):
+                    db_path = str(config.blast_db_dir / db_name)
+                    self._append_log(
+                        f"[BLAST] ({i+1}/{len(selected_dbs)}) Running against "
+                        f"database: {db_name} ({db_type})"
+                    )
+                    if db_type == "Protein":
+                        blast_type = "blastx" if query_seq_type == "nucl" else "blastp"
                     else:
-                        self._append_log(f"[BLAST] Failed on {db_name}:\n{stderr}")
-                        if os.path.exists(tmp_out.name): os.unlink(tmp_out.name)
-                except Exception as e:
-                    self._append_log(f"[BLAST] Exception on {db_name}: {str(e)}")
-                    if os.path.exists(tmp_out.name): os.unlink(tmp_out.name)
-                finally:
-                    self.current_blast_process = None
+                        blast_type = "blastn" if query_seq_type == "nucl" else "tblastn"
+                    tmp_xml = os.path.join(run_dir, f"database_{i}.xml")
+                    cmd = [
+                        blast_type, "-query", query_file, "-db", db_path,
+                        "-out", tmp_xml, "-outfmt", "5",
+                        "-max_target_seqs", self.hits_entry.get_text() or "20",
+                        "-evalue", evalue_text(self.evalue_entry),
+                        "-num_threads", str(max_threads()),
+                    ]
+                    try:
+                        self.current_blast_process = subprocess.Popen(
+                            cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                            text=True,
+                        )
+                        _stdout, stderr = self.current_blast_process.communicate()
+                        if self.current_blast_process.returncode == 0:
+                            if os.path.exists(tmp_xml) and os.path.getsize(tmp_xml) > 0:
+                                xml_by_db[db_name] = tmp_xml
+                            else:
+                                self._append_log(
+                                    f"[BLAST] No result generated for {db_name}."
+                                )
+                        else:
+                            self._append_log(
+                                f"[BLAST] Failed on {db_name}:\n{stderr}"
+                            )
+                    except Exception as e:
+                        self._append_log(
+                            f"[BLAST] Exception on {db_name}: {str(e)}"
+                        )
+                    finally:
+                        self.current_blast_process = None
 
-            if all_outputs:
-                with open(output_file, "w", encoding="utf-8") as f:
-                    f.write("".join(all_outputs))
-                return True, f"Successfully merged BLAST results from {len(selected_dbs)} databases into {output_file}."
-            else:
-                return False, "BLAST finished but no results were generated."
+                if not xml_by_db:
+                    return False, "BLAST finished but no results were generated.", {}
 
-        def on_done(success, output_msg):
+                hit_count = 0
+                query_count = 0
+                for index, path in enumerate(xml_by_db.values()):
+                    root = ET.parse(path).getroot()
+                    iterations = root.findall(
+                        "./BlastOutput_iterations/Iteration"
+                    )
+                    if index == 0:
+                        query_count = len(iterations)
+                    hit_count += sum(
+                        len(iteration.findall("./Iteration_hits/Hit"))
+                        for iteration in iterations
+                    )
+
+                tree_xmls = []
+                outputs = {}
+                if merge:
+                    sources = list(xml_by_db.values())
+                    if len(sources) == 1:
+                        merged_source = sources[0]
+                    else:
+                        merged_source = os.path.join(run_dir, "merged.xml")
+                        _merge_blast_xml(sources, merged_source)
+                    if xml_selected:
+                        final_xml = final_paths["xml"]
+                    else:
+                        final_xml = os.path.join(cache_dir, "merged.xml")
+                    shutil.copyfile(merged_source, final_xml)
+                    tree_xmls = [final_xml]
+                    if "tabular" in formats:
+                        xml_to_table(
+                            final_xml, final_paths["tabular"], mode="blast",
+                            log=self._append_log,
+                        )
+                    if "json" in formats:
+                        xml_to_json(
+                            final_xml, final_paths["json"],
+                            log=self._append_log,
+                        )
+                    fasta_written = False
+                    if "fasta" in formats:
+                        sources = [path for path in (
+                            _database_fasta_path(name) for name in db_names
+                        ) if path is not None]
+                        if sources:
+                            temporary_fasta = os.path.join(
+                                run_dir, "subject.fasta"
+                            )
+                            with open(temporary_fasta, "w",
+                                      encoding="utf-8") as out_handle:
+                                for source in sources:
+                                    with open(source, "r",
+                                              encoding="utf-8") as in_handle:
+                                        shutil.copyfileobj(in_handle, out_handle)
+                                    out_handle.write("\n")
+                            shutil.copyfile(
+                                temporary_fasta, final_paths["fasta"]
+                            )
+                            fasta_written = True
+                            self._append_log(
+                                "[BLAST] Subject FASTA written: "
+                                + final_paths["fasta"]
+                            )
+                        else:
+                            self._append_log(
+                                "[BLAST] Warning: no subject FASTA backup "
+                                "found for the selected database(s)."
+                            )
+                    for kind in formats:
+                        if kind == "fasta" and not fasta_written:
+                            continue
+                        outputs[kind] = final_paths[kind]
+                    primary = (
+                        outputs.get("tabular") or outputs.get("xml")
+                        or outputs.get("json") or outputs.get("fasta")
+                    )
+                    message = (
+                        f"Successfully merged BLAST results from "
+                        f"{len(xml_by_db)} databases."
+                    )
+                else:
+                    for db_name, source_xml in xml_by_db.items():
+                        if xml_selected:
+                            final_xml = final_paths[(db_name, "xml")]
+                        else:
+                            safe_name = re.sub(
+                                r"[^0-9A-Za-z._-]", "_", db_name
+                            )
+                            final_xml = os.path.join(
+                                cache_dir, safe_name + ".xml"
+                            )
+                        shutil.copyfile(source_xml, final_xml)
+                        tree_xmls.append(final_xml)
+                        if "tabular" in formats:
+                            xml_to_table(
+                                final_xml, final_paths[(db_name, "tabular")],
+                                mode="blast", log=self._append_log,
+                            )
+                        if "json" in formats:
+                            xml_to_json(
+                                final_xml, final_paths[(db_name, "json")],
+                                log=self._append_log,
+                            )
+                        fasta_written = False
+                        if "fasta" in formats:
+                            source = _database_fasta_path(db_name)
+                            if source is not None:
+                                shutil.copyfile(
+                                    source, final_paths[(db_name, "fasta")]
+                                )
+                                fasta_written = True
+                                self._append_log(
+                                    f"[BLAST] Subject FASTA written for "
+                                    f"{db_name}: "
+                                    f"{final_paths[(db_name, 'fasta')]}"
+                                )
+                            else:
+                                self._append_log(
+                                    f"[BLAST] Warning: no subject FASTA backup "
+                                    f"found for database {db_name}."
+                                )
+                        for kind in formats:
+                            if kind == "fasta" and not fasta_written:
+                                continue
+                            outputs[f"{kind}:{db_name}"] = final_paths[
+                                (db_name, kind)
+                            ]
+                    first_db = next(iter(xml_by_db))
+                    primary = (
+                        final_paths.get((first_db, "tabular"))
+                        or final_paths.get((first_db, "xml"))
+                        or final_paths.get((first_db, "json"))
+                        or final_paths.get((first_db, "fasta"))
+                    )
+                    message = (
+                        f"Successfully wrote BLAST results for "
+                        f"{len(xml_by_db)} databases."
+                    )
+
+                return True, message, {
+                    "xmls": tree_xmls,
+                    "db_names": list(xml_by_db),
+                    "db_types": {
+                        name: db_type_by_name.get(name, "")
+                        for name in xml_by_db
+                    },
+                    "primary": primary,
+                    "outputs": outputs,
+                    "queries": query_count,
+                    "hits": hit_count,
+                }
+            except Exception as error:  # noqa: BLE001 - reported in the log
+                self._append_log(f"[BLAST] Output error: {error}")
+                return False, f"BLAST output failed: {error}", {}
+            finally:
+                shutil.rmtree(run_dir, ignore_errors=True)
+
+        def on_done(success, output_msg, info=None):
             self.run_btn.set_sensitive(True)
             self.build_tree_btn.set_sensitive(True)
             self.stop_blast_btn.set_sensitive(False)
             self.blast_progress.set_fraction(0.0)
             self._append_log(output_msg)
-            
-            if success:
+            if success and info:
+                self._last_blast_xmls = list(info.get("xmls", []))
+                self._last_blast_db_names = list(info.get("db_names", []))
+                self._last_blast_db_types = dict(info.get("db_types", {}))
+                self._last_blast_primary = info.get("primary", "")
+                self._update_tree_tooltip()
+                self._append_log(
+                    f"[BLAST] Query sequences: {info.get('queries', 0)}, "
+                    f"Hits: {info.get('hits', 0)}"
+                )
+                for label, path in info.get("outputs", {}).items():
+                    self._append_log(f"[BLAST] {label}: {path}")
                 try:
                     self.result_textview.get_buffer().set_text(
-                        head_lines(output_file)
+                        head_lines(info.get("primary", ""))
                     )
-                except Exception: pass
+                except Exception:
+                    pass
 
-        threading.Thread(target=lambda: GLib.idle_add(on_done, *run_task()), daemon=True).start()
+        threading.Thread(
+            target=lambda: GLib.idle_add(on_done, *run_task()), daemon=True
+        ).start()
 
     # ================== 建树 Pipeline 执行 ==================
     def _on_build_tree_clicked(self, btn):
-        output_file = self.output_entry.get_text().strip()
-        
-        if not output_file or not os.path.exists(output_file):
-            self._append_log("[Tree] Error: Please run BLAST first.")
+        xml_paths = [path for path in self._last_blast_xmls
+                     if path and os.path.exists(path)]
+        if not xml_paths:
+            candidate = self.output_entry.get_text().strip()
+            if candidate and candidate.lower().endswith(".xml") and \
+                    os.path.exists(candidate):
+                xml_paths = [candidate]
+        if not xml_paths:
+            self._append_log(
+                "[Tree] Error: No BLAST XML result found. Run BLAST first."
+            )
             return
+        output_file = self._last_blast_primary or xml_paths[0]
 
         self.build_tree_btn.set_sensitive(False)
         self.run_btn.set_sensitive(False)
@@ -736,28 +1393,51 @@ class BlastZoneController:
                 work_dir.mkdir(parents=True, exist_ok=True)
                 self._append_log(f"[Tree] Workspace created at: {work_dir}")
 
-                self._update_tree_ui(0.1, "Extracting IDs...")
-                ids = []
-                with open(output_file, "r") as f:
-                    for i, line in enumerate(f):
-                        if i >= int(top_n): break
-                        parts = line.strip().split("\t")
-                        if len(parts) > 1: 
-                            ids.append(parts[1])
+                self._update_tree_ui(0.1, "Extracting IDs from XML...")
+                try:
+                    ids = _xml_hit_ids(xml_paths, int(top_n))
+                except (TypeError, ValueError):
+                    ids = _xml_hit_ids(xml_paths, 5)
                 if not ids:
-                    return "[Tree] Error: No IDs found in Tabular output."
+                    return "[Tree] Error: No subject IDs found in XML output."
                 
                 self._update_tree_ui(0.15, "Gathering reference sequences...")
-                all_fastas = list(config.blast_db_dir.glob("*.fasta")) + list(config.blast_db_dir.glob("*.fa"))
+                all_fastas = []
+                fasta_type_by_path = {}
+                for db_name in self._last_blast_db_names:
+                    db_type = self._last_blast_db_types.get(db_name, "")
+                    for suffix in (".fasta", ".fa"):
+                        candidate = config.blast_db_dir / (db_name + suffix)
+                        if candidate.is_file() and candidate not in all_fastas:
+                            all_fastas.append(candidate)
+                        if candidate.is_file() and not db_type:
+                            detected = self._detect_sequence_type(str(candidate))
+                            db_type = "Protein" if detected == "prot" else "DNA"
+                        if candidate.is_file():
+                            fasta_type_by_path[str(candidate)] = (
+                                db_type or "DNA"
+                            )
+                if not all_fastas:
+                    all_fastas = (list(config.blast_db_dir.glob("*.fasta"))
+                                  + list(config.blast_db_dir.glob("*.fa")))
+                    for path in all_fastas:
+                        detected = self._detect_sequence_type(str(path))
+                        fasta_type_by_path[str(path)] = (
+                            "Protein" if detected == "prot" else "DNA"
+                        )
                 if not all_fastas:
                      return f"[Tree] Error: No reference FASTA files found in BLAST DB directory."
                 
                 combined_fasta = work_dir / "all_reference.fa"
-                with open(combined_fasta, "w") as out_f:
-                    for f_path in all_fastas:
-                        with open(f_path, "r") as in_f:
-                            out_f.write(in_f.read())
-                            out_f.write("\n")
+                _written, skipped_duplicates, id_types = \
+                    _write_unique_reference_fasta(
+                        all_fastas, combined_fasta, fasta_type_by_path
+                    )
+                if skipped_duplicates:
+                    self._append_log(
+                        f"[Tree] Skipped {skipped_duplicates} duplicate "
+                        "reference sequence(s) with the same ID."
+                    )
                 
                 original_fasta = combined_fasta
 
@@ -772,16 +1452,50 @@ class BlastZoneController:
                 _, err = self.current_tree_process.communicate()
                 if self.current_tree_process.returncode != 0:
                     return f"[Tree] Seqkit extract failed:\n{err}"
+                if _fasta_record_count(fasta_out) == 0:
+                    sample_ids = ", ".join(ids[:5])
+                    return (
+                        "[Tree] Error: None of the XML subject IDs matched the "
+                        "selected database FASTA. Extracted IDs: "
+                        f"{sample_ids}"
+                    )
 
-                seq_type = self._detect_sequence_type(str(original_fasta))
-                is_protein = (seq_type == "prot")
+                alignment_input = fasta_out
+                last_types = set(self._last_blast_db_types.values())
+                mixed_types = {"DNA", "Protein"}.issubset(last_types)
+                if mixed_types:
+                    translated_out = work_dir / "top_sequences_protein.fa"
+                    translated, unchanged, skipped = _translate_fasta_to_protein(
+                        fasta_out, translated_out, id_types
+                    )
+                    self._append_log(
+                        "[Tree] Mixed DNA/Protein databases: translated "
+                        f"{translated} DNA subject sequence(s) to protein "
+                        "(six-frame translation, longest ORF); kept "
+                        f"{unchanged} protein sequence(s)."
+                    )
+                    if skipped:
+                        self._append_log(
+                            f"[Tree] Skipped {skipped} DNA sequence(s) without "
+                            "a valid ORF."
+                        )
+                    if _fasta_record_count(translated_out) == 0:
+                        return (
+                            "[Tree] Error: No subject sequences could be "
+                            "translated to protein for tree building."
+                        )
+                    alignment_input = translated_out
+                    is_protein = True
+                else:
+                    seq_type = self._detect_sequence_type(str(original_fasta))
+                    is_protein = (seq_type == "prot")
 
                 self._update_tree_ui(0.4, "Running MAFFT alignment...")
                 msa_out = work_dir / "aligned.fa"
                 mafft_mode = "--amino" if is_protein else "--nuc"
                 with open(msa_out, "w") as out_f:
                     self.current_tree_process = subprocess.Popen(
-                        ["mafft", mafft_mode, "--auto", str(fasta_out)], 
+                        ["mafft", mafft_mode, "--auto", str(alignment_input)],
                         stdout=out_f, stderr=subprocess.PIPE, text=True
                     )
                     _, err = self.current_tree_process.communicate()
