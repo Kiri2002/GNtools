@@ -55,15 +55,14 @@ explains, and pauses.
   files and launchers into a prefix; `packaging/launchers/` contains the Unix
   `gntools`, Windows `gntools.bat` and shared `gntools-launcher.py`;
   `packaging/make_source_archive.py` makes the fresh source tarball; and
-  `.github/workflows/build-packaging.yml` builds portable Linux and Windows
-  archives through micromamba/conda-pack and publishes them, plus the source
-  archive, as GitHub Release assets for tag `v<version>` via
-  `softprops/action-gh-release`. macOS arm64 is temporarily disabled
-  in the workflow, but `packaging/environments/macos.yml` is retained and lacks
-  ModelTest-NG and adwaita-icon-theme (no osx-arm64 packages). Full builds
-  include external CLI tools where packages exist (Windows currently mostly
-  lacks them) and never include BLAST/eggNOG databases. Portable output is
-  under `dist/`.
+  `.github/workflows/build-packaging.yml` builds portable Linux x86_64,
+  Windows x86_64 and macOS arm64 archives through micromamba/conda-pack and
+  publishes them, plus the source archive, as GitHub Release assets for tag
+  `v<version>` via `softprops/action-gh-release`. The macOS arm64 environment
+  lacks ModelTest-NG and adwaita-icon-theme (no osx-arm64 packages). Full
+  builds include external CLI tools where packages exist (Windows currently
+  mostly lacks them) and never include BLAST/eggNOG databases. Portable output
+  is under `dist/`.
 - Docs (Sphinx, two sites): `make -C docs user` -> `docs/_build/user`,
   `make -C docs developer` -> `docs/_build/developer`; regenerate the API index
   with `cd docs && python3 update_api_index.py`. Keep both builds warning-free

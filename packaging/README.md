@@ -20,7 +20,7 @@ The portable builds are:
 |---|---|---|
 | Linux x86_64 | `gntools-<version>-linux-x86_64-full.tar.gz` | `bin/gntools` |
 | Windows x86_64 | `gntools-<version>-windows-x86_64-full.zip` | `gntools.bat` |
-| macOS arm64 (Apple Silicon) | temporarily disabled | `bin/gntools` |
+| macOS arm64 (Apple Silicon) | `gntools-<version>-macos-arm64-full.tar.gz` | `bin/gntools` |
 
 Extract an archive to a writable folder and run the launcher. The first launch
 runs `conda-unpack` automatically; this is why the archive should be extracted
@@ -30,12 +30,10 @@ The Linux build includes the full external tool set used by GNtools: BLAST+,
 DIAMOND, MMseqs2, SAMtools, seqKit, MAFFT, ModelTest-NG, RAxML-NG, MUSCLE,
 trimAl, IQ-TREE, HMMER, Prodigal and eggNOG-mapper v3.0.1.
 
-The macOS arm64 build is temporarily disabled in the workflow. Its environment
-file is kept at `packaging/environments/macos.yml`; it contains BLAST+,
-DIAMOND, MMseqs2, SAMtools, seqKit, MAFFT, RAxML-NG, MUSCLE, trimAl, IQ-TREE,
-HMMER, Prodigal and eggNOG-mapper v3.0.1. `modeltest-ng` and
-`adwaita-icon-theme` do not currently have osx-arm64 conda builds, so they are
-not included.
+The macOS arm64 build contains BLAST+, DIAMOND, MMseqs2, SAMtools, seqKit,
+MAFFT, RAxML-NG, MUSCLE, trimAl, IQ-TREE, HMMER, Prodigal and eggNOG-mapper
+v3.0.1. `modeltest-ng` and `adwaita-icon-theme` do not currently have
+osx-arm64 conda builds, so they are not included.
 
 Windows does not have conda-forge/bioconda builds for most of those
 bioinformatics command-line tools, so the Windows archive includes GNtools and
@@ -72,6 +70,6 @@ python packaging/make_source_archive.py
 ```
 
 The GitHub Actions workflow `.github/workflows/build-packaging.yml` runs the
-same steps on Linux and Windows runners for now. It uploads the source archive
-and both full archives to the GitHub Release for tag `v<version>` (the version
-is read from `meson.build`).
+same steps on Linux x86_64, Windows x86_64 and macOS arm64 runners. It uploads
+the source archive and all full archives to the GitHub Release for tag
+`v<version>` (the version is read from `meson.build`).
