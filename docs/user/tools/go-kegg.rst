@@ -15,9 +15,12 @@ All GO tools need a ``go-basic.obo`` file and a *query2GO* annotation table
      - Inputs
      - What it does
    * - **GO Annotation**
-     - BLAST XML (or query→GI table), idmapping file
-     - Filters hits by coverage and E-value, maps IDs to GO terms through a PIR
-       idmapping database and writes ``query<TAB>GO:…`` rows.
+     - Protein FASTA (DNA/CDS is translated automatically), local
+       eggNOG-mapper v3 and the eggNOG 7 database
+     - Runs eggNOG-mapper v3 and writes the standard
+       ``.emapper.annotations`` table; optionally converts that table to
+       ``.emapper.gff`` locally. A database manager shows local/expected/latest
+       versions and can install the ~45 GB core database.
    * - **GO Enrichment**
      - OBO, query2GO background, selection genes, output directory
      - Hypergeometric enrichment split into MF/CC/BP with rank-based BH
@@ -52,9 +55,31 @@ All GO tools need a ``go-basic.obo`` file and a *query2GO* annotation table
 
 .. note::
 
-   The local eggNOG-mapper pipeline is not included in GNtools; it needs the
-   eggNOG database. Use the online eggNOG-mapper and feed its annotations to
-   **eggNOG-mapper Helper**.
+   **GO Annotation** now uses a local eggNOG-mapper v3 installation
+   (eggNOG 7). The page looks for ``emapper.py`` in
+   ``~/Env/python/bio/bin`` and on ``PATH``. The database folder defaults to
+   ``~/.local/share/gntools/eggnog-mapper`` and can be changed on the page.
+
+   Use protein FASTA as input. If DNA/CDS is detected, the page translates it
+   with the standard genetic code table and warns that the translation may be
+   wrong; protein input is strongly preferred.
+
+   The eggNOG 7 core database is about **45 GB** (~22 GB annotation database,
+   ~23 GB DIAMOND search database, and <0.4 GB taxonomy/GO OBO/cache). RAM is
+   the real constraint: ``--dbmem`` loads the ~22 GB ``eggnog.db`` into memory
+   and needs 44–48 GB RAM. Even without ``--dbmem``, the annotation phase is
+   memory-heavy; real tests with 5,000 proteins, 8 cores and 32 GB RAM still
+   ran out of memory. A 16 GB system is not sufficient for that workload. If
+   the machine does not have enough disk space and RAM, do not use this tool.
+
+   The output box takes a base file name. **TSV** (``.emapper.annotations``) is
+   selected by default; **GFF** (``.emapper.gff``) can also be selected. When
+   both are selected, eggNOG-mapper runs once and the GFF is converted from the
+   generated annotations table. The GFF represents each query as a protein
+   ``CDS`` feature from 1 to its length, with the eggNOG annotations in
+   ``em_*`` attributes. Versions are checked automatically once the page is
+   opened; **Check Status** re-checks local compatibility and the latest
+   upstream release.
 
 KEGG
 ----

@@ -46,7 +46,7 @@ explains, and pauses.
 - `src/app_info.py` — app ID, version `0.1.0`, development date, developer,
   website `https://github.com/Kiri2002/GNtools`, license GPL-3.0-or-later.
 - `src/config.py` — `ncbi_email`, `ncbi_api_key`, `smart_max_records`,
-  `raxml_threads`; config dir `~/.config/tbtools`.
+  `raxml_threads`, `eggnog_db_dir`; config dir `~/.config/tbtools`.
 - Build: `meson setup build --prefix=/usr/local`, `meson compile -C build`,
   `meson install -C build`. `meson test -C build` validates desktop entry,
   AppStream and the GSettings schema only (there is no app test suite).
@@ -293,8 +293,10 @@ explains, and pauses.
   coordinate offsets, Java double formatting.
 - BLASTXML to Table: the page always writes the 14-column Blast+ tabular
   (outfmt 6) table; the mode/summary parameters were removed from the UI.
-  Backend also retains the 22-col self-defined and summary writers; streaming
-  expat parser; 54/54 converter runs byte-identical.
+  Selecting an XML file auto-fills `<input_stem>_blast.tsv` next to it and
+  preserves a manually edited output path. Backend also retains the 22-col
+  self-defined and summary writers; streaming expat parser; 54/54 converter
+  runs byte-identical.
 - Remote BLAST (via Web): NCBI URL API (`CMD=Put`, poll `SearchInfo`, fetch
   Alignment in Tabular/XML/JSON), retries, `<out>.log`; live
   verified. Submissions become queued task-list entries with per-task status,
@@ -306,19 +308,47 @@ explains, and pauses.
 - e-Genome Walking / e-RACE: reads DB via `blast_extra`, hook BLAST each step,
   deterministic best-extension choice (TBtools is interactive), 3' extension,
   step log; synthetic reads verified.
-- BLASTXML Visualization: XML→matplotlib PNG (NCBI-style summary, dot-plot,
-  pileup) and text alignment view. Alignment View, Dot-plot and Pileup Graph
-  keep query/hit filter fields; the NCBI-web plot always uses the first query
-  and first hit, puts the query x-axis on top, reverses the y-axis, and opens
-  the finished PNG in the system viewer via `xdg-open`.
+- BLASTXML Visualization: XML→matplotlib figures (NCBI-style summary, dot-plot,
+  pileup, and an alignment shower). All four pages have PNG/SVG/PDF checkboxes
+  (PNG default), a base-name output box with live suffix preview/notice, and
+  Separate files. Alignment View, Dot-plot and Pileup Graph have no Query/Hit
+  ID filters. Alignment View has "Hits per query" and "Max HSPs per hit"
+  limits (default 0 = unlimited), draws one query/subject panel per hit with
+  HSP rectangles and links shaded by bit score plus a bit-score colorbar
+  legend; the module retains the old `alignment_view` text helper. Dot-plot
+  has "Hits per query" (default 0 = unlimited) and draws one panel per hit
+  using a scatter point for every aligned non-gap midline position
+  (query/subject coordinates, respecting strand frames). Pileup Graph also has
+  "Hits per query" and draws the query as a distinct bar at the top, with the
+  x-axis on top and one HSP bar row per target below (target 1 at the top).
+  The NCBI-web plot uses the first query and first hit, puts the query x-axis
+  on top, and reverses the y-axis. Alignment/Dot/Pileup/Imitate auto-fill
+  `<input_stem>_alignment` or `<input_stem>_plot` as the base and preserve a
+  manually edited name. With Separate files, merged files are still written
+  and extra files go to `<base>_separated/`: per query for Imitate/Pileup, per
+  query-target pair for Alignment, and per first-query hit subplot for
+  Dot-plot. Only the merged figure is opened in the system viewer.
 - Quick Protein Anno: DIAMOND `makedb`+`blastp` XML + summary converter;
   byte-identical. The page links to the UniProt reviewed Swiss-Prot FASTA
   download. Quick Gene Family Identification: cache (`<db>.s2s`), family
   seeding, auto-fill, Needleman-Wunsch BLOSUM62; byte-identical across many runs.
 
 **GO & KEGG**
-- GO Annotation: GoAnnoPipe port (idmapping formatting, coverage/E-value filters,
-  `GO:%07d` rows); verified for XML and query-to-GI inputs.
+- GO Annotation: now uses a local eggNOG-mapper v3 (eggNOG 7) installation
+  (looks for `~/Env/python/bio/bin/emapper.py` and `emapper.py` on PATH). The
+  page validates/implements database status and installation
+  (`download_eggnog_data.py -y --data_dir ...`, default
+  `~/.local/share/gntools/eggnog-mapper`), reports local DB version vs mapper
+  expected version and latest upstream (`version.py` on GitHub), and warns
+  about the ~45 GB database and 16 GB RAM insufficiency. Input should be
+  protein FASTA; DNA/CDS is translated in frame 1 with the standard genetic
+  code table (trailing stops removed, internal stops replaced with X) and the
+  translation warning is shown. Output is the eggNOG-mapper
+  `.emapper.annotations` TSV by default, with optional `.emapper.gff` converted
+  locally from that table (one mapper run even when both are selected). The
+  GFF uses query CDS rows 1..protein length and `em_*` attributes. `--selftest`
+  of the installed v3 passes all four tiny-DB input types; the real integration
+  was separately verified with the downloaded selftest database.
 - GO Enrichment: OBO parsing, GO levels, ancestor closure, MF/CC/BP split,
   hypergeometric + rank BH, merged final table; GO slim supported; p-values
   match TBtools except last digits (Commons Math `1-cdf` vs stable sf).
@@ -332,8 +362,7 @@ explains, and pauses.
 - Enrichment Bar Plot: `-log10(p)` horizontal bars, class colours, max-term
   filter, zero-p handling (matplotlib replacement for the jigplot window).
 - eggNOG Helper: six tables from `*.emapper.annotations`; byte-identical.
-  eggNOG-mapper (local) is **not ported** (needs the eggNOG DB and a 3.3k-line
-  bundled pipeline).
+  The local eggNOG-mapper run itself is covered by **GO Annotation** above.
 - KEGG Enrichment: REST (`link/pathway`, `list/pathway`), hypergeometric + BH;
   new implementation (TBtools uses feijipan backend files), live-verified.
 - KEGG Pathway Map: paints KEGG html/png maps with Pillow (log2FC or RGB mode),
@@ -607,8 +636,20 @@ plain/gz fixtures, 12/12 combinations).
 groups, create/rename/delete, multi-DB BLAST, Stop) plus seqkit/mafft/
 modeltest-ng/raxml-ng tree pipeline and PNG tree viewer. Database creation
 accepts FASTA or FastQ; FastQ is converted to the `.fasta` backup first.
-BLAST output is always tabular and the BLAST program is a read-only
-`Auto`/detected-mode label rather than a dropdown.
+Output formats are checkboxes (Tabular/XML/JSON/Fasta extract; Tabular and XML
+default) and the BLAST program is a read-only `Auto`/detected-mode label. BLAST
+runs to XML first and converts locally. Fasta extract writes all subject
+sequences from the selected database(s), preserving a typed FASTA suffix.
+**Merge** (default on) writes one file per format for all databases; when off,
+files use `<base>_<database>.<ext>`. The output box shows suffix and compact
+database-suffix previews on a separate line (full names in the tooltip) and
+defaults to `<Query>_blast`. Long database-list names are shortened while the
+type tag stays visible. The tree pipeline reads subject IDs from the XML result (not tabular),
+extracts their sequences from `<database>.fasta`, and de-duplicates duplicate
+sequence IDs across selected databases before alignment. If DNA and protein
+databases are mixed, DNA subject sequences are translated to protein
+(six-frame, longest ORF) for the tree while Fasta extract stays raw; a tooltip
+on the tree button appears only in that mixed case.
 
 ## Shared helpers
 
@@ -666,7 +707,7 @@ BLAST output is always tabular and the BLAST program is a read-only
   BLASTXML Visualization / GO Level Count/Compare / Enrichment Bar Plot use
   matplotlib PNGs instead of jigplot SVG/TIFF; GO Enrichment p-values differ in
   the last digits; KEGG Enrichment is REST-based; KEGG maps are new drawings;
-  eggNOG-mapper (local) is not ported; a few TBtools crashers (e.g. GO Level Count level 1, short emapper rows) now produce
+  eggNOG-mapper is an external v3 dependency (eggNOG 7 database managed by GO Annotation); a few TBtools crashers (e.g. GO Level Count level 1, short emapper rows) now produce
   empty tables or log-and-skip.
 
 ## Local TBtools reference (v2.570)

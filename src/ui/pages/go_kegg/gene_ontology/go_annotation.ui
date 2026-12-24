@@ -22,7 +22,7 @@
         </child>
         <child>
           <object class="GtkLabel" id="page_description">
-            <property name="label">Maps BLAST XML hits (or a query-to-GI table) to GO terms through a PIR idmapping database, writing query to GO:ID rows.</property>
+            <property name="label">Annotates a protein FASTA with a local eggNOG-mapper v3 installation (eggNOG 7). Writes the standard .emapper.annotations table and optionally a GFF from the same run.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <style><class name="dim-label"/></style>
@@ -42,84 +42,18 @@
             <property name="margin-end">12</property>
             <child>
               <object class="GtkLabel">
-                <property name="label">Set Input BLAST XML File (preferred)</property>
+                <property name="label">Important — read before installing the database</property>
                 <property name="xalign">0</property>
                 <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="xml_entry">
-                    <property name="placeholder-text">BLAST XML (used when this file exists)</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="xml_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
+                <style><class name="heading"/></style>
               </object>
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Or Set Query to GI Table</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="query2gi_entry">
-                    <property name="placeholder-text">query&lt;TAB&gt;id1,id2 table</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="query2gi_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Set idmapping Database (required)</property>
-                <property name="xalign">0</property>
-                <property name="selectable">true</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">8</property>
-                <child>
-                  <object class="GtkEntry" id="idmapping_entry">
-                    <property name="placeholder-text">idmapping.tb or idmapping.tb.gz</property>
-                    <property name="hexpand">true</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkButton" id="idmapping_btn">
-                    <property name="icon-name">document-open-symbolic</property>
-                    <property name="tooltip-text">Open file</property>
-                  </object>
-                </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel">
-                <property name="label">Raw idmapping files are formatted automatically into &lt;file&gt;.DB</property>
+                <property name="label">The eggNOG 7 database is ~45 GB: about 22 GB annotation database (functional annotation for ~59 million proteins, including GO, KEGG and EC), ~23 GB DIAMOND search database, and &lt;0.4 GB taxonomy + GO OBO + prebuilt cache. The real constraint is RAM, not compute power. The --dbmem option loads the whole ~22 GB eggnog.db into memory and needs 44–48 GB RAM; a 16 GB machine is far from sufficient and will run out of memory. Even without --dbmem, the annotation phase reads the SQLite database from disk; real tests with 5,000 proteins, 8 cores and 32 GB RAM still ran out of memory during annotation, so 16 GB is even more constrained. The search phase (DIAMOND) uses less memory, but annotation is the bottleneck. If you do not have enough disk space and RAM, give up on this tool.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
+                <property name="selectable">true</property>
                 <style><class name="dim-label"/></style>
               </object>
             </child>
@@ -138,48 +72,36 @@
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child>
-              <object class="GtkBox">
-                <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
-                <child>
-                  <object class="GtkLabel">
-                    <property name="label">Min query coverage</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">22</property>
-                  </object>
-                </child>
-                <child>
-                  <object class="GtkEntry" id="min_cov_entry">
-                    <property name="text">0.33</property>
-                    <property name="width-chars">12</property>
-                  </object>
-                </child>
+              <object class="GtkLabel">
+                <property name="label">Set Input Protein FASTA</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
               </object>
             </child>
             <child>
               <object class="GtkBox">
                 <property name="orientation">horizontal</property>
-                <property name="spacing">12</property>
+                <property name="spacing">8</property>
                 <child>
-                  <object class="GtkLabel">
-                    <property name="label">Max E-value</property>
-                    <property name="xalign">0</property>
-                    <property name="width-chars">22</property>
+                  <object class="GtkEntry" id="input_entry">
+                    <property name="placeholder-text">Protein FASTA (recommended)</property>
+                    <property name="hexpand">true</property>
                   </object>
                 </child>
                 <child>
-                  <object class="GtkEntry" id="evalue_entry">
-                    <property name="text">1e-5</property>
-                    <property name="width-chars">12</property>
+                  <object class="GtkButton" id="input_btn">
+                    <property name="icon-name">document-open-symbolic</property>
+                    <property name="tooltip-text">Open file</property>
                   </object>
                 </child>
               </object>
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Coverage and E-value filters apply to BLAST XML input only.</property>
+                <property name="label">Use protein FASTA. If DNA/CDS input is detected, it is translated automatically with the standard genetic code table; that translation may be incorrect, so only use protein sequences for reliable results.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
+                <property name="selectable">true</property>
                 <style><class name="dim-label"/></style>
               </object>
             </child>
@@ -191,22 +113,171 @@
       <object class="GtkFrame">
         <child>
           <object class="GtkBox">
-            <property name="orientation">horizontal</property>
+            <property name="orientation">vertical</property>
             <property name="spacing">8</property>
             <property name="margin-top">12</property>
             <property name="margin-bottom">12</property>
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child>
-              <object class="GtkEntry" id="output_entry">
-                <property name="placeholder-text">Blank writes &lt;input_name&gt;.TBtools.GOAnno.xls next to the input</property>
-                <property name="hexpand">true</property>
+              <object class="GtkLabel">
+                <property name="label">eggNOG-mapper and Database</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
               </object>
             </child>
             <child>
-              <object class="GtkButton" id="output_btn">
-                <property name="icon-name">document-save-symbolic</property>
-                <property name="tooltip-text">Save the GO annotation table</property>
+              <object class="GtkLabel">
+                <property name="label">Database folder</property>
+                <property name="xalign">0</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="db_dir_entry">
+                    <property name="placeholder-text">Folder for the eggNOG 7 database</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="db_dir_btn">
+                    <property name="icon-name">folder-open-symbolic</property>
+                    <property name="tooltip-text">Choose database folder</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkButton" id="install_db_button">
+                    <property name="label">Install Database (~45 GB)</property>
+                    <property name="tooltip-text">Download the eggNOG 7 annotation database, DIAMOND database, taxonomy, GO OBO and prebuilt cache into the database folder.</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="check_status_button">
+                    <property name="label">Check Status</property>
+                    <property name="tooltip-text">Check the installed database version and the latest upstream eggNOG-mapper release.</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="mapper_status_label">
+                <property name="label">Checking eggNOG-mapper…</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="db_status_label">
+                <property name="label">Database: checking…</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="db_version_label">
+                <property name="label">Database version: —</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="latest_label">
+                <property name="label">Latest upstream: checking…</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Set Output Base Name</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Output formats</property>
+                <property name="xalign">0</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child>
+                  <object class="GtkCheckButton" id="outfmt_tsv_check">
+                    <property name="label">TSV (.emapper.annotations)</property>
+                    <property name="active">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkCheckButton" id="outfmt_gff_check">
+                    <property name="label">GFF (.emapper.gff)</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="output_entry">
+                    <property name="placeholder-text">Blank uses &lt;input_stem&gt;</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="output_suffix_label">
+                    <property name="label">.emapper.annotations</property>
+                    <property name="xalign">0</property>
+                    <style><class name="dim-label"/></style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="output_btn">
+                    <property name="icon-name">document-save-symbolic</property>
+                    <property name="tooltip-text">Save the GO annotation output</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Enter only the base file name — the selected suffixes are added automatically. If you type a recognized suffix, it will be stripped. Checking both TSV and GFF still runs eggNOG-mapper once; the GFF is converted from the generated .emapper.annotations table.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
+                <style><class name="dim-label"/></style>
               </object>
             </child>
           </object>
@@ -221,6 +292,12 @@
           <object class="GtkButton" id="run_button">
             <property name="label">Run</property>
             <style><class name="suggested-action"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkButton" id="stop_button">
+            <property name="label">Stop</property>
+            <property name="sensitive">false</property>
           </object>
         </child>
         <child>

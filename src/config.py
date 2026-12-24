@@ -22,6 +22,9 @@ class AppConfig:
             "ncbi_email": "",
             "ncbi_api_key": "",
             "smart_max_records": 10,
+            "eggnog_db_dir": str(
+                Path.home() / ".local" / "share" / "gntools" / "eggnog-mapper"
+            ),
         }
 
         if self.config_file.exists():
@@ -33,6 +36,13 @@ class AppConfig:
 
         self.blast_db_dir = Path(self.settings["blast_db_dir"])
         self.blast_db_dir.mkdir(parents=True, exist_ok=True)
+        self.eggnog_db_dir = Path(
+            self.settings.get(
+                "eggnog_db_dir",
+                str(Path.home() / ".local" / "share" / "gntools"
+                    / "eggnog-mapper"),
+            )
+        )
 
     def set_last_dir(self, path: str):
         self.settings["last_dir"] = path
@@ -47,6 +57,12 @@ class AppConfig:
         self.settings["blast_db_dir"] = path
         self.blast_db_dir = Path(path)
         self.blast_db_dir.mkdir(parents=True, exist_ok=True)
+        self.save()
+
+    def set_eggnog_db_dir(self, path: str):
+        self.settings["eggnog_db_dir"] = str(path)
+        self.eggnog_db_dir = Path(path)
+        self.eggnog_db_dir.mkdir(parents=True, exist_ok=True)
         self.save()
 
 
