@@ -20,15 +20,21 @@ The portable builds are:
 |---|---|---|
 | Linux x86_64 | `gntools-<version>-linux-x86_64-full.tar.gz` | `bin/gntools` |
 | Windows x86_64 | `gntools-<version>-windows-x86_64-full.zip` | `gntools.bat` |
-| macOS x86_64 | `gntools-<version>-macos-x86_64-full.tar.gz` | `bin/gntools` |
+| macOS arm64 (Apple Silicon) | `gntools-<version>-macos-arm64-full.tar.gz` | `bin/gntools` |
 
 Extract an archive to a writable folder and run the launcher. The first launch
 runs `conda-unpack` automatically; this is why the archive should be extracted
 before the first launch rather than run directly from the archive.
 
-The Linux and macOS builds include the full external tool set used by GNtools:
-BLAST+, DIAMOND, MMseqs2, SAMtools, seqKit, MAFFT, ModelTest-NG, RAxML-NG,
-MUSCLE, trimAl, IQ-TREE, HMMER, Prodigal and eggNOG-mapper v3.0.1.
+The Linux build includes the full external tool set used by GNtools: BLAST+,
+DIAMOND, MMseqs2, SAMtools, seqKit, MAFFT, ModelTest-NG, RAxML-NG, MUSCLE,
+trimAl, IQ-TREE, HMMER, Prodigal and eggNOG-mapper v3.0.1.
+
+The macOS build is ARM64 (Apple Silicon) only and contains BLAST+, DIAMOND,
+MMseqs2, SAMtools, seqKit, MAFFT, RAxML-NG, MUSCLE, trimAl, IQ-TREE, HMMER,
+Prodigal and eggNOG-mapper v3.0.1. `modeltest-ng` and `adwaita-icon-theme` do
+not currently have osx-arm64 conda builds, so they are not bundled; install
+ModelTest-NG manually if you need that step.
 
 Windows does not have conda-forge/bioconda builds for most of those
 bioinformatics command-line tools, so the Windows archive includes GNtools and

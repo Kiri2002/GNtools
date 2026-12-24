@@ -1,3 +1,5 @@
+# Apple Silicon (osx-arm64) build environment.
+# adwaita-icon-theme and modeltest-ng are not available for osx-arm64.
 channels:
   - conda-forge
   - bioconda
@@ -8,7 +10,6 @@ dependencies:
   - libadwaita
   - pygobject
   - glib
-  - adwaita-icon-theme
   - librsvg
   - matplotlib-base
   - numpy
@@ -22,8 +23,7 @@ dependencies:
   - diamond
   - samtools
   - seqkit
-  - mafft
-  - modeltest-ng
+  - mafft=7.526
   - raxml-ng
   - muscle
   - trimal

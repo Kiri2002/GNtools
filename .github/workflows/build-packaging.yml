@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PYTHONUTF8: "1"
+
 jobs:
   source:
     name: Fresh source archive
@@ -41,8 +44,8 @@ jobs:
             slug: windows-x86_64
             env_file: packaging/environments/windows.yml
             format: zip
-          - os: macos-15-intel
-            slug: macos-x86_64
+          - os: macos-15
+            slug: macos-arm64
             env_file: packaging/environments/macos.yml
             format: tar.gz
     defaults:
@@ -142,7 +145,7 @@ jobs:
           gi.require_version("Gtk", "4.0")
           gi.require_version("Adw", "1")
           from gi.repository import Gio
-          Gio.Resource.load(str(root / "share" / "gntools" / "gntools.gresource"))
+          Gio.Resource.load(str(root / "share" / "gntools" / "gntools.gresource"))._register()
           from gntools import main, page_loader
           print("Extracted package imports OK")
           PY
