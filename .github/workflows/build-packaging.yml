@@ -116,6 +116,7 @@ jobs:
           set -euo pipefail
           ARCNAME="gntools-${VERSION}-${{ matrix.slug }}-full"
           rm -rf .smoke && mkdir .smoke
+          TESTROOT_REL=".smoke/${ARCNAME}"
           if [ "${{ matrix.format }}" = "zip" ]; then
             python - <<'PY'
           import pathlib
@@ -143,7 +144,7 @@ jobs:
           fi
           "$TEST_PY" - <<PY
           import pathlib, sys
-          root = pathlib.Path("$TESTROOT").resolve()
+          root = pathlib.Path("$TESTROOT_REL").resolve()
           sys.path.insert(1, str(root / "share" / "gntools"))
           import gi
           gi.require_version("Gtk", "4.0")
