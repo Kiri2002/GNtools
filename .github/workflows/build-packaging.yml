@@ -44,10 +44,8 @@ jobs:
             slug: windows-x86_64
             env_file: packaging/environments/windows.yml
             format: zip
-          - os: macos-15
-            slug: macos-arm64
-            env_file: packaging/environments/macos.yml
-            format: tar.gz
+          # macOS arm64 is temporarily disabled. The environment file is kept
+          # at packaging/environments/macos.yml for when it is re-enabled.
     defaults:
       run:
         shell: bash -el {0}

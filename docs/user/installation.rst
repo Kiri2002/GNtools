@@ -81,10 +81,10 @@ Two ready-made packages are produced by the packaging workflow:
   use, as listed above. Follow **Build from source** after extracting it.
 * **Full portable archive** — one archive per operating system:
   ``gntools-<version>-linux-x86_64-full.tar.gz``,
-  ``gntools-<version>-windows-x86_64-full.zip`` and
-  ``gntools-<version>-macos-arm64-full.tar.gz``. These contain a relocatable
-  Python/GTK environment, GNtools and the external tools. No dependency
-  installation is needed.
+  ``gntools-<version>-windows-x86_64-full.zip``. The macOS arm64 build is
+  temporarily disabled; its environment recipe remains in the repository.
+  These contain a relocatable Python/GTK environment, GNtools and the external
+  tools. No dependency installation is needed.
 
 Extract the full archive to a writable folder. On Linux and macOS run
 ``bin/gntools``; on Windows run ``gntools.bat``. The first launch runs the
@@ -95,10 +95,8 @@ the page at an existing copy.
 
 The Linux archive includes BLAST+, DIAMOND, MMseqs2, SAMtools, seqKit, MAFFT,
 ModelTest-NG, RAxML-NG, MUSCLE, trimAl, IQ-TREE, HMMER, Prodigal and
-eggNOG-mapper v3.0.1. The macOS archive is for Apple Silicon (arm64) and
-includes the same tools except ModelTest-NG, which has no osx-arm64 conda
-package; install ModelTest-NG manually if you need that step. The Windows
-archive contains GNtools and its Python/GTK runtime; most of those
+eggNOG-mapper v3.0.1. The Windows archive contains GNtools and its Python/GTK
+runtime; most of those
 bioinformatics programs do not currently have Windows conda packages, so
 install any extra Windows tools and add them to ``PATH`` if you need those
 pages.
