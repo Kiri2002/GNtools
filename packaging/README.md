@@ -72,4 +72,6 @@ python packaging/make_source_archive.py
 ```
 
 The GitHub Actions workflow `.github/workflows/build-packaging.yml` runs the
-same steps on Linux and Windows runners for now and uploads the source archive and two full artifacts.
+same steps on Linux and Windows runners for now. It uploads the source archive
+and both full archives to the GitHub Release for tag `v<version>` (the version
+is read from `meson.build`).

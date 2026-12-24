@@ -56,7 +56,9 @@ explains, and pauses.
   `gntools`, Windows `gntools.bat` and shared `gntools-launcher.py`;
   `packaging/make_source_archive.py` makes the fresh source tarball; and
   `.github/workflows/build-packaging.yml` builds portable Linux and Windows
-  archives through micromamba/conda-pack. macOS arm64 is temporarily disabled
+  archives through micromamba/conda-pack and publishes them, plus the source
+  archive, as GitHub Release assets for tag `v<version>` via
+  `softprops/action-gh-release`. macOS arm64 is temporarily disabled
   in the workflow, but `packaging/environments/macos.yml` is retained and lacks
   ModelTest-NG and adwaita-icon-theme (no osx-arm64 packages). Full builds
   include external CLI tools where packages exist (Windows currently mostly

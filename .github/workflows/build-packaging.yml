@@ -160,3 +160,33 @@ jobs:
           name: gntools-full-${{ matrix.slug }}
           path: dist/gntools-*-${{ matrix.slug }}-full.*
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [source, full]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: List release assets
+        run: ls -lR release-assets
+      - name: Read version
+        id: version
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n "s/.*version: '\([^']*\)'.*/\1/p" meson.build | head -n 1)
+          test -n "$VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: GNtools ${{ steps.version.outputs.version }}
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+          target_commitish: ${{ github.sha }}
