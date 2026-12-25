@@ -51,11 +51,14 @@ _DB_OPTIONAL_FILES = (
 _OUTPUT_SUFFIXES = {
     "tsv": ".emapper.annotations",
     "gff": ".emapper.gff",
+    "bg": ".query2GO.tsv",
 }
 _RECOGNIZED_SUFFIXES = (
     ".emapper.annotations",
     ".emapper.decorated.gff",
     ".emapper.gff",
+    ".query2go.tsv",
+    ".query2go.xls",
     ".annotations",
     ".gff",
     ".tsv",
@@ -612,8 +615,40 @@ def annotations_to_gff(annotations_path, gff_path, sequence_lengths,
     return len(rows)
 
 
+def annotations_to_query2go(annotations_path, query2go_path, log=None):
+    """Write a two-column gene->GO table for GO Enrichment."""
+    if log is None:
+        log = lambda message: None  # noqa: E731
+    rows = _annotation_rows(annotations_path)
+    genes = {}
+    for row in rows:
+        query = row.get("query", "").strip()
+        if not query:
+            continue
+        go_ids = re.findall(r"GO:\d+", row.get("GOs", ""))
+        if not go_ids:
+            continue
+        target = genes.setdefault(query, [])
+        for go_id in go_ids:
+            if go_id not in target:
+                target.append(go_id)
+    with open(query2go_path, "w", encoding="utf-8", newline="\n") as out:
+        for query, go_ids in genes.items():
+            out.write(query + "\t" + ",".join(go_ids) + "\n")
+    if not genes:
+        log(
+            "[GOAnno] Warning: no GO annotations were found; "
+            f"background file is empty: {query2go_path}"
+        )
+    log(
+        f"[GOAnno] Wrote GO Enrichment background: {len(genes)} gene(s) -> "
+        f"{query2go_path}"
+    )
+    return len(genes)
+
+
 def run_eggnog_annotation(input_path, output_base, formats, db_dir,
-                          emapper_bin, log=None):
+                          emapper_bin, log=None, cpu=None, evalue=None):
     if log is None:
         log = lambda message: None  # noqa: E731
     if not os.path.isfile(input_path):
@@ -625,7 +660,9 @@ def run_eggnog_annotation(input_path, output_base, formats, db_dir,
         )
     formats = [name for name in formats if name in _OUTPUT_SUFFIXES]
     if not formats:
-        raise ValueError("Select TSV, GFF, or both output formats.")
+        raise ValueError(
+            "Select at least one output format: TSV, GFF, or background."
+        )
     mapper_info = read_mapper_versions(emapper_bin)
     expected = mapper_info.get("db_version")
     db_info = inspect_database(db_dir, expected)
@@ -658,10 +695,14 @@ def run_eggnog_annotation(input_path, output_base, formats, db_dir,
             "-o", prefix,
             "--output_dir", out_dir,
             "--data_dir", os.path.abspath(db_dir),
-            "--cpu", str(max_threads()),
+            "--cpu", str(cpu if cpu and cpu > 0 else max_threads()),
+        ]
+        if evalue is not None:
+            command.extend(["--evalue", str(evalue)])
+        command.extend([
             "--temp_dir", tmp_dir,
             "--override",
-        ]
+        ])
         log("[GOAnno] " + shlex.join(command))
         completed = run_process(
             command, capture_output=True, text=True, cwd=work_dir,
@@ -687,13 +728,19 @@ def run_eggnog_annotation(input_path, output_base, formats, db_dir,
                 annotations_src, gff_src,
                 _sequence_lengths(emapper_input), log=log,
             )
+        bg_src = None
+        if "bg" in formats:
+            bg_src = os.path.join(out_dir, f"{prefix}.query2GO.tsv")
+            annotations_to_query2go(annotations_src, bg_src, log=log)
         rows = _count_data_lines(annotations_src)
         gff_rows = _count_data_lines(gff_src) if gff_src else 0
+        bg_rows = _count_data_lines(bg_src) if bg_src else 0
         output_base = os.path.abspath(os.path.expanduser(output_base))
         os.makedirs(os.path.dirname(output_base) or ".", exist_ok=True)
         outputs = []
         annotations_dest = output_base + _OUTPUT_SUFFIXES["tsv"]
         gff_dest = output_base + _OUTPUT_SUFFIXES["gff"]
+        bg_dest = output_base + _OUTPUT_SUFFIXES["bg"]
         if "tsv" in formats:
             shutil.move(annotations_src, annotations_dest)
             outputs.append(annotations_dest)
@@ -706,12 +753,19 @@ def run_eggnog_annotation(input_path, output_base, formats, db_dir,
             gff_path = gff_dest
         else:
             gff_path = None
-        preview_path = annotations_path or gff_path
+        if "bg" in formats:
+            shutil.move(bg_src, bg_dest)
+            outputs.append(bg_dest)
+            bg_path = bg_dest
+        else:
+            bg_path = None
+        preview_path = annotations_path or gff_path or bg_path
         for path in outputs:
             log(f"[GOAnno] Output: {path}")
         log(
             f"[GOAnno] Annotated {rows} query row(s)"
             + (f", {gff_rows} GFF row(s)" if gff_path else "")
+            + (f", {bg_rows} background gene(s)" if bg_path else "")
             + "."
         )
         return {
@@ -719,9 +773,11 @@ def run_eggnog_annotation(input_path, output_base, formats, db_dir,
             "out_path": outputs[0],
             "annotations_path": annotations_path,
             "gff_path": gff_path,
+            "bg_path": bg_path,
             "preview_path": preview_path,
             "rows": rows,
             "gff_rows": gff_rows,
+            "bg_rows": bg_rows,
             "db_path": os.path.abspath(db_dir),
             "db_version": db_info["version"],
             "expected_db_version": expected,
@@ -775,6 +831,7 @@ class GoAnnotationController(GxfPageController):
         self.stop_btn = self.builder.get_object("stop_button")
         self.outfmt_tsv_check = self.builder.get_object("outfmt_tsv_check")
         self.outfmt_gff_check = self.builder.get_object("outfmt_gff_check")
+        self.outfmt_bg_check = self.builder.get_object("outfmt_bg_check")
         self.output_entry = self.builder.get_object("output_entry")
         self.output_btn = self.builder.get_object("output_btn")
         self.output_suffix_label = self.builder.get_object(
@@ -800,7 +857,11 @@ class GoAnnotationController(GxfPageController):
         self.input_entry.connect("changed", self._on_input_changed)
         self.output_entry.connect("changed", self._on_output_changed)
         self.db_dir_entry.connect("changed", self._on_db_dir_changed)
-        for check in (self.outfmt_tsv_check, self.outfmt_gff_check):
+        for check in (
+            self.outfmt_tsv_check,
+            self.outfmt_gff_check,
+            self.outfmt_bg_check,
+        ):
             if check is not None:
                 check.connect("toggled", self._update_suffix_preview)
         for entry, is_output in (
@@ -829,6 +890,8 @@ class GoAnnotationController(GxfPageController):
             formats.append("tsv")
         if self.outfmt_gff_check is not None and self.outfmt_gff_check.get_active():
             formats.append("gff")
+        if self.outfmt_bg_check is not None and self.outfmt_bg_check.get_active():
+            formats.append("bg")
         return formats
 
     def _split_output_text(self, text):
@@ -1204,7 +1267,8 @@ class GoAnnotationController(GxfPageController):
         formats = self._selected_formats()
         if not formats:
             self._append_log(
-                "[GOAnno] Error: select TSV, GFF, or both output formats."
+                "[GOAnno] Error: select at least one output format: "
+                "TSV, GFF, or background."
             )
             return
         db_dir = os.path.abspath(
@@ -1277,15 +1341,25 @@ class GoAnnotationController(GxfPageController):
                 lines.append(
                     f"eggNOG-mapper: {stats['mapper_version']}"
                 )
+            format_labels = {
+                "tsv": "TSV", "gff": "GFF", "bg": "Background"
+            }
             lines.append(
                 "Output formats: "
-                + ", ".join(name.upper() for name in stats.get("formats", []))
+                + ", ".join(
+                    format_labels.get(name, name.upper())
+                    for name in stats.get("formats", [])
+                )
             )
             for path in stats.get("outputs", []):
                 lines.append(f"Output: {path}")
             lines.append(f"Annotation rows: {stats.get('rows', 0)}")
             if stats.get("gff_path"):
                 lines.append(f"GFF rows: {stats.get('gff_rows', 0)}")
+            if stats.get("bg_path"):
+                lines.append(
+                    f"Background genes: {stats.get('bg_rows', 0)}"
+                )
             lines.append("")
             if stats.get("preview_path"):
                 try:

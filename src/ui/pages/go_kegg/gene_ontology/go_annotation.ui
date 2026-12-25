@@ -244,6 +244,13 @@
                     <property name="label">GFF (.emapper.gff)</property>
                   </object>
                 </child>
+                <child>
+                  <object class="GtkCheckButton" id="outfmt_bg_check">
+                    <property name="label">Background (.query2GO.tsv)</property>
+                    <property name="active">true</property>
+                    <property name="tooltip-text">Write a gene-to-GO TSV background table that can be selected directly in GO Enrichment.</property>
+                  </object>
+                </child>
               </object>
             </child>
             <child>
@@ -273,7 +280,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Enter only the base file name — the selected suffixes are added automatically. If you type a recognized suffix, it will be stripped. Checking both TSV and GFF still runs eggNOG-mapper once; the GFF is converted from the generated .emapper.annotations table.</property>
+                <property name="label">Enter only the base file name — the selected suffixes are added automatically. If you type a recognized suffix, it will be stripped. Checking TSV, GFF and/or Background still runs eggNOG-mapper once; the GFF and background table are converted from the generated .emapper.annotations table.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>

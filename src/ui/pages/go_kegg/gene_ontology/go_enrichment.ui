@@ -64,7 +64,7 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="obo_entry">
-                    <property name="placeholder-text">Drag and drop go-basic.obo here, or click the browse button</property>
+                    <property name="placeholder-text">Drag and drop go-basic.obo here, or click the browse button (blank uses ~/.local/share/gntools/go-basic.obo)</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
@@ -74,6 +74,32 @@
                     <property name="tooltip-text">Select the go-basic.obo file</property>
                   </object>
                 </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkButton" id="obo_check_btn">
+                    <property name="label">Check Status</property>
+                    <property name="tooltip-text">Check whether go-basic.obo is downloaded and whether a newer upstream version exists</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="obo_download_btn">
+                    <property name="label">Download Latest</property>
+                    <property name="tooltip-text">Download the latest go-basic.obo from https://purl.obolibrary.org/obo/go/go-basic.obo</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="obo_status_label">
+                <property name="label">GO basic: checking…</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <property name="selectable">true</property>
               </object>
             </child>
             <child>
@@ -237,22 +263,35 @@
       <object class="GtkFrame">
         <child>
           <object class="GtkBox">
-            <property name="orientation">horizontal</property>
+            <property name="orientation">vertical</property>
             <property name="spacing">8</property>
             <property name="margin-top">12</property>
             <property name="margin-bottom">12</property>
             <property name="margin-start">12</property>
             <property name="margin-end">12</property>
             <child>
-              <object class="GtkEntry" id="output_dir_entry">
-                <property name="placeholder-text">Output directory (created if missing)</property>
-                <property name="hexpand">true</property>
+              <object class="GtkLabel">
+                <property name="label">Set Output Directory</property>
+                <property name="xalign">0</property>
+                <property name="selectable">true</property>
               </object>
             </child>
             <child>
-              <object class="GtkButton" id="output_dir_btn">
-                <property name="icon-name">folder-open-symbolic</property>
-                <property name="tooltip-text">Select the output directory</property>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child>
+                  <object class="GtkEntry" id="output_dir_entry">
+                    <property name="placeholder-text">Output directory (created if missing)</property>
+                    <property name="hexpand">true</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton" id="output_dir_btn">
+                    <property name="icon-name">document-save-symbolic</property>
+                    <property name="tooltip-text">Select the output directory</property>
+                  </object>
+                </child>
               </object>
             </child>
           </object>

@@ -29,6 +29,11 @@
 import math
 import os
 import re
+import tempfile
+import threading
+import urllib.request
+from datetime import datetime
+from email.utils import parsedate_to_datetime
 
 try:  # scipy is an optional (but installed) dependency
     from scipy.stats import hypergeom as _scipy_hypergeom
@@ -108,6 +113,164 @@ def _java_split(text, separator):
     while parts and parts[-1] == "":
         parts.pop()
     return parts
+
+
+# ---------------------------------------------------------------------------
+# go-basic.obo status / download
+# ---------------------------------------------------------------------------
+
+_GO_BASIC_URL = "https://purl.obolibrary.org/obo/go/go-basic.obo"
+_GO_BASIC_USER_AGENT = "GNtools/0.1.0"
+
+
+def default_go_basic_path():
+    """Default local path used when the OBO entry is empty."""
+    return os.path.join(
+        os.path.expanduser("~"), ".local", "share", "gntools", "go-basic.obo"
+    )
+
+
+def _go_data_version(text):
+    match = re.search(r"^data-version:\s*(\S+)", text, re.MULTILINE)
+    return match.group(1) if match else None
+
+
+def _local_go_basic_info(path):
+    if not os.path.isfile(path):
+        return None
+    version = None
+    try:
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            for index, line in enumerate(handle):
+                if line.startswith("data-version:"):
+                    version = line.split(":", 1)[1].strip()
+                    break
+                if index >= 200:
+                    break
+    except OSError:
+        pass
+    try:
+        modified = os.path.getmtime(path)
+        size = os.path.getsize(path)
+    except OSError:
+        modified = None
+        size = None
+    return {
+        "path": path,
+        "version": version,
+        "mtime": modified,
+        "size": size,
+    }
+
+
+def _http_timestamp(value):
+    if not value:
+        return None
+    try:
+        return parsedate_to_datetime(value).timestamp()
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def fetch_remote_go_basic_info(url=_GO_BASIC_URL, timeout=20):
+    """Read enough of the remote OBO to get its version and date.
+
+    The range request keeps status checks cheap; servers that ignore it are
+    still handled because only the first 64 KiB are read before closing.
+    """
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": _GO_BASIC_USER_AGENT,
+            "Range": "bytes=0-65535",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        prefix = response.read(65536)
+        headers = response.headers
+    text = prefix.decode("utf-8", errors="replace")
+    total = None
+    content_range = headers.get("Content-Range") or ""
+    match = re.search(r"/(\d+)\s*$", content_range)
+    if match:
+        total = int(match.group(1))
+    elif headers.get("Content-Length"):
+        try:
+            total = int(headers.get("Content-Length"))
+        except ValueError:
+            total = None
+    last_modified = headers.get("Last-Modified")
+    return {
+        "url": url,
+        "version": _go_data_version(text),
+        "last_modified": last_modified,
+        "last_modified_ts": _http_timestamp(last_modified),
+        "size": total,
+        "etag": headers.get("ETag"),
+    }
+
+
+def inspect_go_basic(path, include_remote=False):
+    """Return local download status and, optionally, the upstream state."""
+    path = os.path.abspath(os.path.expanduser(path))
+    local = _local_go_basic_info(path)
+    remote = None
+    remote_error = None
+    if include_remote:
+        try:
+            remote = fetch_remote_go_basic_info()
+        except Exception as exc:  # noqa: BLE001 - displayed in the UI
+            remote_error = str(exc)
+    update_available = None
+    if local and remote:
+        if local.get("version") and remote.get("version"):
+            update_available = local["version"] != remote["version"]
+        elif local.get("mtime") and remote.get("last_modified_ts"):
+            update_available = (
+                local["mtime"] + 60 < remote["last_modified_ts"]
+            )
+    return {
+        "path": path,
+        "local": local,
+        "remote": remote,
+        "remote_error": remote_error,
+        "update_available": update_available,
+    }
+
+
+def download_go_basic(destination, url=_GO_BASIC_URL, log=None):
+    """Download the latest go-basic.obo atomically to ``destination``."""
+    destination = os.path.abspath(os.path.expanduser(destination))
+    parent = os.path.dirname(destination) or "."
+    os.makedirs(parent, exist_ok=True)
+    if log:
+        log(f"[GOEnrich] Downloading latest go-basic.obo -> {destination}")
+    request = urllib.request.Request(
+        url, headers={"User-Agent": _GO_BASIC_USER_AGENT}
+    )
+    fd, temp_path = tempfile.mkstemp(
+        prefix=".go-basic-", suffix=".part", dir=parent
+    )
+    try:
+        with os.fdopen(fd, "wb") as output:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                while True:
+                    chunk = response.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    output.write(chunk)
+        os.replace(temp_path, destination)
+    except Exception:
+        try:
+            os.unlink(temp_path)
+        except OSError:
+            pass
+        raise
+    info = _local_go_basic_info(destination)
+    if log:
+        version = (info or {}).get("version") or "version unknown"
+        log(f"[GOEnrich] Saved go-basic.obo ({version}) -> {destination}")
+    return info
 
 
 # ---------------------------------------------------------------------------
@@ -992,6 +1155,9 @@ class GoEnrichmentController(GxfPageController):
     def setup(self):
         self.obo_entry = self.builder.get_object("obo_entry")
         self.obo_btn = self.builder.get_object("obo_btn")
+        self.obo_check_btn = self.builder.get_object("obo_check_btn")
+        self.obo_download_btn = self.builder.get_object("obo_download_btn")
+        self.obo_status_label = self.builder.get_object("obo_status_label")
         self.query2go_entry = self.builder.get_object("query2go_entry")
         self.query2go_btn = self.builder.get_object("query2go_btn")
         self.selection_textview = self.builder.get_object("selection_textview")
@@ -1015,9 +1181,29 @@ class GoEnrichmentController(GxfPageController):
             self.output_dir_btn, self.output_dir_entry, self.window,
             mode="folder", title="Select Output Directory",
         )
+        self._auto_output_dir = ""
+        self._updating_output = False
+        self._status_generation = 0
+        self._status_timeout_id = None
+        default_obo = default_go_basic_path()
+        if (
+            not self.obo_entry.get_text().strip()
+            and os.path.isfile(default_obo)
+        ):
+            self.obo_entry.set_text(default_obo)
+        self.obo_entry.connect("changed", self._on_obo_changed)
+        self.obo_check_btn.connect("clicked", self._on_obo_check_clicked)
+        self.obo_download_btn.connect(
+            "clicked", self._on_obo_download_clicked
+        )
+        self.query2go_entry.connect("changed", self._on_query2go_changed)
+        self.output_dir_entry.connect(
+            "changed", self._on_output_dir_changed
+        )
         self.selection_btn.connect("clicked", self._on_load_selection_clicked)
         self.run_btn.connect("clicked", self._on_run_clicked)
         self._setup_dnd()
+        self._refresh_obo_status_async(include_remote=True)
 
     # ---------- drag and drop ----------
     def _setup_dnd(self):
@@ -1086,6 +1272,195 @@ class GoEnrichmentController(GxfPageController):
         buffer = self.selection_textview.get_buffer()
         buffer.set_text(text)
         return True
+
+    # ---------- go-basic.obo status / download ----------
+    @staticmethod
+    def _set_label(label, text, color=None):
+        if label is None:
+            return
+        if color:
+            escaped = GLib.markup_escape_text(text)
+            label.set_markup(
+                f'<span foreground="{color}">{escaped}</span>'
+            )
+        else:
+            label.set_text(text)
+
+    @staticmethod
+    def _format_timestamp(timestamp):
+        if not timestamp:
+            return None
+        try:
+            return datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d")
+        except (OSError, OverflowError, ValueError):
+            return None
+
+    def _on_obo_changed(self, _entry):
+        if self._status_timeout_id is not None:
+            GLib.source_remove(self._status_timeout_id)
+        self._status_timeout_id = GLib.timeout_add(
+            600, self._debounced_obo_status
+        )
+
+    def _debounced_obo_status(self):
+        self._status_timeout_id = None
+        self._refresh_obo_status_async(include_remote=True)
+        return False
+
+    def _refresh_obo_status_async(self, include_remote=False):
+        path = self.obo_entry.get_text().strip() or default_go_basic_path()
+        self._status_generation += 1
+        generation = self._status_generation
+        if include_remote:
+            self._set_label(
+                self.obo_status_label, "GO basic: checking local and upstream…"
+            )
+        else:
+            self._set_label(self.obo_status_label, "GO basic: checking…")
+
+        def worker():
+            try:
+                status = inspect_go_basic(
+                    path, include_remote=include_remote
+                )
+            except Exception as exc:  # noqa: BLE001 - displayed in the UI
+                status = {"error": str(exc)}
+            GLib.idle_add(self._apply_obo_status, generation, status)
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _apply_obo_status(self, generation, status):
+        if generation != self._status_generation:
+            return False
+        if "error" in status:
+            self._set_label(
+                self.obo_status_label,
+                f"GO basic: status error — {status['error']}",
+                "#c01c28",
+            )
+            return False
+        self._render_obo_status(status)
+        return False
+
+    def _render_obo_status(self, status):
+        path = status.get("path", "")
+        local = status.get("local")
+        remote = status.get("remote")
+        remote_error = status.get("remote_error")
+        latest = None
+        if remote:
+            latest = remote.get("version") or "version unknown"
+            remote_date = self._format_timestamp(
+                remote.get("last_modified_ts")
+            )
+            if remote_date:
+                latest += f" ({remote_date})"
+
+        if not local:
+            text = f"GO basic: not downloaded — {path}"
+            if latest:
+                text += f". Latest upstream: {latest}"
+            if remote_error:
+                text += f". Upstream check failed: {remote_error}"
+            self._set_label(self.obo_status_label, text, "#c01c28")
+            return
+
+        text = f"GO basic: downloaded at {path} — {local.get('version') or 'version unknown'}"
+        if local.get("size"):
+            text += f", {local['size'] / 1024 / 1024:.1f} MB"
+        saved = self._format_timestamp(local.get("mtime"))
+        if saved:
+            text += f", saved {saved}"
+
+        update = status.get("update_available")
+        color = None
+        if update is True:
+            text += "; update available"
+            if latest:
+                text += f" (latest upstream {latest})"
+            color = "#c08a00"
+        elif update is False:
+            text += "; up to date"
+            color = "#26a269"
+        elif remote:
+            if latest:
+                text += f"; latest upstream {latest}"
+        elif remote_error:
+            text += f"; upstream check failed: {remote_error}"
+        else:
+            text += "; click Check Status to compare upstream"
+        self._set_label(self.obo_status_label, text, color)
+
+    def _on_obo_check_clicked(self, _button):
+        self._refresh_obo_status_async(include_remote=True)
+
+    def _on_obo_download_clicked(self, _button):
+        if self._busy:
+            return
+        raw = self.obo_entry.get_text().strip()
+        update_entry = not raw
+        if raw:
+            destination = os.path.abspath(os.path.expanduser(raw))
+            if os.path.isdir(destination) or raw.endswith(("/", os.sep)):
+                destination = os.path.join(destination, "go-basic.obo")
+                update_entry = True
+        else:
+            destination = default_go_basic_path()
+        self._status_generation += 1
+        self.obo_check_btn.set_sensitive(False)
+        self.obo_download_btn.set_sensitive(False)
+        self._set_label(
+            self.obo_status_label,
+            f"GO basic: downloading latest go-basic.obo to {destination}…",
+        )
+
+        def work():
+            return download_go_basic(destination, log=self._append_log)
+
+        def done(info, error):
+            self.obo_check_btn.set_sensitive(True)
+            self.obo_download_btn.set_sensitive(True)
+            if error is not None:
+                self._append_log(f"[GOEnrich] Error: {error}")
+                self._set_label(
+                    self.obo_status_label,
+                    f"GO basic: download failed — {error}",
+                    "#c01c28",
+                )
+                return
+            if update_entry:
+                self.obo_entry.set_text(destination)
+                if self._status_timeout_id is not None:
+                    GLib.source_remove(self._status_timeout_id)
+                    self._status_timeout_id = None
+            self._append_log(
+                f"[GOEnrich] go-basic.obo ready: {destination}"
+            )
+            self._refresh_obo_status_async(include_remote=True)
+
+        self.run_in_background(work, done)
+
+    # ---------- automatic output directory ----------
+    def _on_query2go_changed(self, _entry):
+        path = self.query2go_entry.get_text().strip()
+        if not path or not os.path.isfile(path):
+            return
+        default_dir = os.path.dirname(
+            os.path.abspath(os.path.expanduser(path))
+        )
+        current = self.output_dir_entry.get_text().strip()
+        if not current or current == self._auto_output_dir:
+            self._updating_output = True
+            try:
+                self.output_dir_entry.set_text(default_dir)
+            finally:
+                self._updating_output = False
+            self._auto_output_dir = default_dir
+
+    def _on_output_dir_changed(self, _entry):
+        if self._updating_output:
+            return
+        self._auto_output_dir = ""
 
     # ---------- actions ----------
     def _load_selection_file(self, path):

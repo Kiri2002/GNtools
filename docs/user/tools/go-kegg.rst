@@ -19,12 +19,24 @@ All GO tools need a ``go-basic.obo`` file and a *query2GO* annotation table
        eggNOG-mapper v3 and the eggNOG 7 database
      - Runs eggNOG-mapper v3 and writes the standard
        ``.emapper.annotations`` table; optionally converts that table to
-       ``.emapper.gff`` locally. A database manager shows local/expected/latest
-       versions and can install the ~45 GB core database.
+       ``.emapper.gff`` locally; also writes a gene→GO background table
+       (``.query2GO.tsv``, selected by default) for GO Enrichment. A database
+       manager shows local/expected/latest versions and can install the
+       ~45 GB core database.
+   * - **eggNOG-mapper (local)**
+     - Protein FASTA, local eggNOG-mapper v3 and the eggNOG 7 database
+     - Runs the local mapper directly with an output directory/prefix, CPU
+       threads and E-value. Optionally auto-parses the annotations into the six
+       Helper tables. Shares the database status/install controls with GO
+       Annotation.
    * - **GO Enrichment**
      - OBO, query2GO background, selection genes, output directory
      - Hypergeometric enrichment split into MF/CC/BP with rank-based BH
-       correction and a merged final table. Supports GO slim subsets.
+       correction and a merged final table. Supports GO slim subsets. The page
+       checks whether ``go-basic.obo`` is downloaded and whether a newer
+       upstream version is available, and can download the latest file
+       (default ``~/.local/share/gntools/go-basic.obo``). Choosing the query2GO
+       file automatically fills the output directory with its folder.
    * - **GO Term Parse**
      - OBO, query2GO
      - Expands annotations with names and ancestors and writes Gene→GO and

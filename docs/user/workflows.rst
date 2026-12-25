@@ -35,16 +35,13 @@ Cleaning an annotation
 GO annotation and enrichment
 ----------------------------
 
-1. Run a BLAST search of your proteins against a reference (for example
-   **BLAST → BLAST GUI Wrapper → Quick Protein Anno**) and keep the XML output.
-2. Download a PIR ``idmapping`` file for the reference proteome.
-3. **GO & KEGG → Gene Ontology → GO Annotation** — input the BLAST XML, the
-   idmapping file and the coverage/E-value thresholds. The result is a
-   query2GO table.
-4. **GO Enrichment** — use the query2GO table as background, paste the genes of
-   your selected set and choose an output directory. The final table is
-   ``<selection>.GO.Enrichment.final.xls``.
-5. **Enrichment Bar Plot** — visualise the ``P_value`` column of the final
+1. **GO & KEGG → Gene Ontology → GO Annotation** — input a protein FASTA and
+   choose the eggNOG-mapper database folder. The default outputs include
+   ``.emapper.annotations`` and a gene→GO ``.query2GO.tsv`` background table.
+2. **GO Enrichment** — use the ``.query2GO.tsv`` table as background, paste the
+   genes of your selected set and choose an output directory. The final table
+   is ``<selection>.GO.Enrichment.final.xls``.
+3. **Enrichment Bar Plot** — visualise the ``P_value`` column of the final
    table. Select the term/class/p-value columns by name and the maximum number
    of terms.
 

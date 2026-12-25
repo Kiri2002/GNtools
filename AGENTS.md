@@ -359,14 +359,21 @@ explains, and pauses.
   protein FASTA; DNA/CDS is translated in frame 1 with the standard genetic
   code table (trailing stops removed, internal stops replaced with X) and the
   translation warning is shown. Output is the eggNOG-mapper
-  `.emapper.annotations` TSV by default, with optional `.emapper.gff` converted
-  locally from that table (one mapper run even when both are selected). The
-  GFF uses query CDS rows 1..protein length and `em_*` attributes. `--selftest`
+  `.emapper.annotations` TSV by default, with optional `.emapper.gff` and a
+  default-checked `.query2GO.tsv` gene→GO background table converted locally
+  from that table (one mapper run for any combination). The GFF uses query CDS
+  rows 1..protein length and `em_*` attributes; the background table is
+  directly usable by GO Enrichment. `--selftest`
   of the installed v3 passes all four tiny-DB input types; the real integration
   was separately verified with the downloaded selftest database.
+- eggNOG-mapper (local): standalone local eggNOG-mapper v3 runner with input
+  FASTA, output directory/prefix, CPU threads, E-value, optional Helper-table
+  auto-parse, and the shared database status/install controls.
 - GO Enrichment: OBO parsing, GO levels, ancestor closure, MF/CC/BP split,
   hypergeometric + rank BH, merged final table; GO slim supported; p-values
-  match TBtools except last digits (Commons Math `1-cdf` vs stable sf).
+  match TBtools except last digits (Commons Math `1-cdf` vs stable sf). The
+  page checks local/upstream `go-basic.obo` versions, downloads the latest OBO
+  atomically, and auto-fills the output directory from the query2GO file.
 - GO Term Parse: gene↔GO tables with names/namespaces; byte-identical.
 - GO Level Count / Compare: level tables and bar charts (matplotlib PNG);
   Level Count table byte-identical at level 2 (level 1 writes header instead of
