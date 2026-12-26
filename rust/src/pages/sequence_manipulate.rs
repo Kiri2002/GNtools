@@ -133,7 +133,7 @@ pub fn transform_record(record_id: &str, sequence: &str, options: &ManipulateOpt
     }
 }
 
-fn decode_utf8_ignore(bytes: &[u8]) -> String {
+pub(crate) fn decode_utf8_ignore(bytes: &[u8]) -> String {
     let mut output = String::new();
     let mut remaining = bytes;
     loop {
@@ -160,7 +160,7 @@ fn decode_utf8_ignore(bytes: &[u8]) -> String {
     output
 }
 
-fn split_universal_lines(text: &str) -> Vec<&str> {
+pub(crate) fn split_universal_lines(text: &str) -> Vec<&str> {
     let mut lines = Vec::new();
     let mut start = 0usize;
     let mut characters = text.char_indices().peekable();

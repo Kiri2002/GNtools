@@ -775,10 +775,14 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/sequence_manipulate.rs`. Fasta Stats is ported end-to-end
   (file/paste FASTA, per-record GC/N/lowercase counts, sequence typing,
   min/max/mean/median, N50, per-record and keep-only-length output, directory
-  derivation) in `rust/src/pages/fasta_stats.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
-  shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  derivation) in `rust/src/pages/fasta_stats.rs`. Fasta Subseq (Basic) is
+  ported end-to-end (FASTA input, tab/whitespace region tables, 1-based
+  forward/reverse-complement extraction, region diagnostics, missing-scaffold
+  warnings, 60-column output, 20k preview) in
+  `rust/src/pages/fasta_subseq.rs`; all other tools still open a placeholder.
+  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
+  background runner (including main-thread delivery of worker log messages).
+  The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

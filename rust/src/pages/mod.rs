@@ -11,6 +11,7 @@ pub mod batch_string_replace;
 pub mod expression_calculate;
 pub mod expression_correlation;
 pub mod fasta_stats;
+pub mod fasta_subseq;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
@@ -37,6 +38,7 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
+            | "Fasta Subseq (Basic)"
             | "Fasta Stats"
             | "File Line Count"
             | "File MD5Sum"
@@ -65,6 +67,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
+        "Fasta Subseq (Basic)" => fasta_subseq::setup(builder, window),
         "Fasta Stats" => fasta_stats::setup(builder, window),
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
@@ -1381,6 +1384,115 @@ mod tests {
             assert!(log.contains("[Zip] Unpack done."), "{log:?}");
             assert!(pack_btn.is_sensitive());
             assert!(unpack_run_btn.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Fasta Subseq: default region text, forward/reverse extraction,
+        // missing-scaffold warning, preview, and same-path rejection.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "Fasta Tools"], "Fasta Subseq (Basic)");
+            super::setup(&loaded.builder, &window, "Fasta Subseq (Basic)")
+                .expect("Fasta Subseq setup should find all widgets");
+            let work_dir = temp_path("subseq-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("output.fa");
+            std::fs::write(
+                &input,
+                ">Scaffold_1 description\nA C G T N\n>Scaffold_2\nTTTTT\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_fasta_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_fasta_entry").unwrap();
+            let region_textview: gtk::TextView = loaded.builder.object("region_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let progress_bar: gtk::ProgressBar = loaded.builder.object("progress_bar").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(
+                read_view(&region_textview),
+                "# Example Input\n# GeneID\tScaffoldId\tStartBp\tEndBp\nGene1\tScaffold_1\t100000\t120000\nGene2\tScaffold_1\t143251\t132412\nGene3\tScaffold_5\t1254533\t1196524\n"
+            );
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            region_textview.buffer().set_text(
+                "Gene1\tScaffold_1\t2\t4\nGene2\tScaffold_1\t5\t2\nGene3\tScaffold_2\t1\t3\nGene4\tMissing\t1\t2\n",
+            );
+            run_button.emit_clicked();
+            let result =
+                wait_for_result(&result_view, |text| text.contains("Extraction finished."));
+            assert_eq!(
+                result,
+                format!(
+                    "Extraction finished.\nRegions in input: 4\nSequences written: 3\nSkipped/errors: 1\nTotal bases: 10\nOutput: {}\n\n--- Preview of output FASTA (first 20000 characters) ---\n>Gene1\n C \n>Gene2\nC G \n>Gene3\nTTT\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                ">Gene1\n C \n>Gene2\nC G \n>Gene3\nTTT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Subseq] Starting extraction: 4 region(s) from {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Subseq] Reading FASTA records for 3 scaffold(s)..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Subseq] Warning: Scaffold not found in input FASTA: Missing"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Subseq] Gene1 <- Scaffold_1:2-4 (3 bp)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Subseq] Gene2 <- Scaffold_1:5-2 (4 bp)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Subseq] Gene3 <- Scaffold_2:1-3 (3 bp)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Subseq] Skip Gene4: scaffold 'Missing' not found."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[Subseq] Finished: 3 sequence(s) written, 1 skipped, 10 bases total."
+                ),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            assert_eq!(progress_bar.fraction(), 0.0);
+
+            output_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Error: Output file must be different from the input file.")
+            });
+            assert!(
+                log.contains("Error: Output file must be different from the input file."),
+                "{log:?}"
+            );
+            assert_eq!(
+                read_view(&result_view),
+                format!(
+                    "Extraction finished.\nRegions in input: 4\nSequences written: 3\nSkipped/errors: 1\nTotal bases: 10\nOutput: {}\n\n--- Preview of output FASTA (first 20000 characters) ---\n>Gene1\n C \n>Gene2\nC G \n>Gene3\nTTT\n",
+                    output.display()
+                )
+            );
+            assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
 
