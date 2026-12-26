@@ -21,6 +21,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
+pub mod gxf_mrna_feature_re_calc;
 pub mod gxf_quick_diagnosis;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
@@ -64,6 +65,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "GXF ID Prefix"
+            | "GXF mRNA Feature Re-calc"
             | "GXF Quick Diagnosis"
             | "GXF Rename"
             | "GXF Region Overlap"
@@ -108,6 +110,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
+        "GXF mRNA Feature Re-calc" => gxf_mrna_feature_re_calc::setup(builder, window),
         "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
@@ -2589,6 +2592,91 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFDiagnosis] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF mRNA Feature Re-calc: derived-mRNA output, skipped-record
+        // warning, result/log text, then missing-input validation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF mRNA Feature Re-calc",
+            );
+            super::setup(&loaded.builder, &window, "GXF mRNA Feature Re-calc")
+                .expect("GXF mRNA Feature Re-calc setup should find all widgets");
+            let work_dir = temp_path("gxf-mrna-recalc-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let output = work_dir.join("input.recalled.gff3");
+            std::fs::write(
+                &input,
+                "chr1\tsrc\tgene\t1\t100\t.\t+\t.\tName=noID\nchr1\tsrc\texon\t20\t30\t.\t+\t.\tID=e1;Name=E1\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "##gff-version 3\nchr1\tsrc\tgene\t1\t100\t.\t+\t.\tName=noID\nchr1\tsrc\texon\t20\t30\t.\t+\t.\tID=e1;Name=E1;Parent=e1-mRNA\nchr1\tRecall\tmRNA\t20\t30\t.\t+\t.\tID=e1-mRNA;Name=E1\n"
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF mRNA Feature Re-calc\nInput: {}\nOutput: {}\nInput format: GFF3\nRecords written: 3\nmRNA features derived: 1\nmRNA features appended: 1\nRecords without ID: 1\nOutput format: GFF3\n",
+                    input.display(),
+                    output.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFRecall] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFRecall] Adding an mRNA feature for every exon-like group that has none."
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFRecall] Finished: 1 mRNA feature(s) derived, 1 appended, 3 record(s) written."
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFRecall] Output: {}", output.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFRecall] Warning: 1 record(s) without an ID were left unchanged."),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFRecall] Error: input GXF file not found: (not set)"),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");

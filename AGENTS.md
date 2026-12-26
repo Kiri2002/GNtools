@@ -833,10 +833,13 @@ on the tree button appears only in that mixed case.
   (CDS phase validation with strand-aware ordering, CDS length/UTR checks,
   short problem labels, stable issue ordering, diagnosis table output) in
   `rust/src/pages/gxf_quick_diagnosis.rs`; the optional CPC2 step remains
-  unavailable. All other tools still open a placeholder. `rust/src/pages/mod.rs`
-  provides the page dispatch and the shared `RunState` background runner
-  (including main-thread delivery of worker log messages). The Python app
-  remains the canonical implementation.
+  unavailable. GXF mRNA Feature Re-calc is ported end-to-end (exon-like group
+  detection, synthesized Recall mRNA records, attribute merge/copy, self-parent
+  IDs, existing-ID filtering, normalized GFF3 output, skipped-record warnings)
+  in `rust/src/pages/gxf_mrna_feature_re_calc.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

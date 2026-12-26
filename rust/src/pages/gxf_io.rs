@@ -63,7 +63,11 @@ fn add_unique(values: &mut Vec<String>, value: String) {
     }
 }
 
-fn set_attribute(attributes: &mut Vec<(String, Vec<String>)>, key: String, values: Vec<String>) {
+pub(crate) fn set_attribute(
+    attributes: &mut Vec<(String, Vec<String>)>,
+    key: String,
+    values: Vec<String>,
+) {
     if let Some((_, existing)) = attributes
         .iter_mut()
         .find(|(existing_key, _)| *existing_key == key)
@@ -222,7 +226,10 @@ pub fn parse_gxf_records(text: &str, gxf_type: GxfType) -> Result<Vec<GxfRecord>
     Ok(records)
 }
 
-fn pop_attribute(attributes: &mut Vec<(String, Vec<String>)>, key: &str) -> Option<Vec<String>> {
+pub(crate) fn pop_attribute(
+    attributes: &mut Vec<(String, Vec<String>)>,
+    key: &str,
+) -> Option<Vec<String>> {
     let index = attributes
         .iter()
         .position(|(attribute_key, _)| attribute_key == key)?;
@@ -235,7 +242,7 @@ fn append_unique(values: &mut Vec<String>, additions: Vec<String>) {
     }
 }
 
-fn set_parent_values(attributes: &mut Vec<(String, Vec<String>)>, values: Vec<String>) {
+pub(crate) fn set_parent_values(attributes: &mut Vec<(String, Vec<String>)>, values: Vec<String>) {
     if let Some((_, existing)) = attributes.iter_mut().find(|(key, _)| key == "Parent") {
         append_unique(existing, values);
     } else {
