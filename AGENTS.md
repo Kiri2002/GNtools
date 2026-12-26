@@ -727,7 +727,11 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/tau_calc.rs`. Genbank Info. Extract is ported end-to-end
   (plain/gzip GenBank files, 18-column metadata rows, source/FEATURES
   qualifiers, TBtools multi-line/terminator quirks, optional output file) in
-  `rust/src/pages/genbank_info_extract.rs`; all other tools still open a
+  `rust/src/pages/genbank_info_extract.rs`. Table Transposition is ported
+  end-to-end (comment/blank skipping, regex input/output separators, ragged
+  rows, Java split semantics, multi-character separator trim quirk,
+  directory-output `.transposed.xls` fallback, optional output file) in
+  `rust/src/pages/table_transposition.rs`; all other tools still open a
   placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
   shared `RunState` background runner (including main-thread delivery of
   worker log messages). The Python app remains the canonical implementation.

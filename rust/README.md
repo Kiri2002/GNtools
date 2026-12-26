@@ -68,6 +68,11 @@ reaches parity.
   TBtools-compatible multi-line and terminator quirks, optional output file,
   and Result/Log tabs. It uses a direct parser to preserve those quirks rather
   than Biopython-style record normalization.
+- **Table Transposition** is ported end-to-end: comment/blank skipping,
+  configurable regex input separator, configurable output separator, ragged
+  rows, Java `String.split` trailing-empty semantics, the multi-character
+  output-separator trim quirk, directory-output `<stem>.transposed.xls`
+  fallback, optional output file, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -79,10 +84,10 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Column Unique, Table Collapse, Table Column selection,
-Table Row Manipulate, TAU Calc and Genbank Info. Extract behaviour, plus
-menu-path mapping. It also loads all twelve embedded pages, clicks Run, and
-checks Result/Log output; that GTK test is skipped when no display is
-available. For a session bus, use:
+Table Row Manipulate, Table Transposition, TAU Calc and Genbank Info. Extract
+behaviour, plus menu-path mapping. It also loads all thirteen embedded pages,
+clicks Run, and checks Result/Log output; that GTK test is skipped when no
+display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

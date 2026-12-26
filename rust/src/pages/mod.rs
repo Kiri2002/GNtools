@@ -18,6 +18,7 @@ pub mod table_column_batch_select;
 pub mod table_column_select;
 pub mod table_column_unique;
 pub mod table_row_manipulate;
+pub mod table_transposition;
 pub mod tau_calc;
 
 pub fn is_implemented(title: &str) -> bool {
@@ -34,6 +35,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Column Unique"
             | "Table Collapse"
             | "Table Row Manipulate"
+            | "Table Transposition"
             | "Tissue Specificity Index (TAU) Calc"
     )
 }
@@ -51,6 +53,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Column Unique" => table_column_unique::setup(builder, window),
         "Table Collapse" => table_collapse::setup(builder, window),
         "Table Row Manipulate" => table_row_manipulate::setup(builder, window),
+        "Table Transposition" => table_transposition::setup(builder, window),
         "Tissue Specificity Index (TAU) Calc" => tau_calc::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
@@ -959,6 +962,61 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);
+        }
+
+        // Table Transposition: comma separators and a directory output
+        // fallback deriving <input_stem>.transposed.xls.
+        {
+            let loaded = load_page("Table Transposition");
+            super::setup(&loaded.builder, &window, "Table Transposition")
+                .expect("Table Transposition setup should find all widgets");
+            let input = temp_path("transpose-input.tsv");
+            let output_dir = temp_path("transpose-output-dir");
+            std::fs::create_dir_all(&output_dir).unwrap();
+            std::fs::write(&input, "a,b\nc,d\n").unwrap();
+            let in_sep_entry: gtk::Entry = loaded.builder.object("in_sep_entry").unwrap();
+            in_sep_entry.set_text(",");
+            let out_sep_entry: gtk::Entry = loaded.builder.object("out_sep_entry").unwrap();
+            out_sep_entry.set_text(",");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output_dir.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let stem = input.file_stem().unwrap().to_string_lossy();
+            let derived = output_dir.join(format!("{stem}.transposed.xls"));
+            let expected = "a,c\nb,d\n";
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Transposition\nOutput: {}\n\n{expected}",
+                    derived.display()
+                )
+            );
+            assert_eq!(std::fs::read_to_string(&derived).unwrap(), expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Transpose] Input {} (separator ',') ...",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Transpose] Wrote 2 row(s) to {}",
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[Transpose] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_dir_all(output_dir);
         }
     }
 }
