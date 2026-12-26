@@ -713,11 +713,14 @@ on the tree button appears only in that mixed case.
   Column(Simple) Manipulate is ported end-to-end (header-name or `Column N`
   selection, negative indices, tab/comma/space separators, plain/gzip input,
   comment/blank skipping, unknown-column and malformed/short-line logs,
-  optional output file) in `rust/src/pages/table_column_select.rs`; all other
-  tools still open a placeholder. `rust/src/pages/mod.rs` provides the page
-  dispatch and the shared `RunState` background runner (including main-thread
-  delivery of worker log messages). The Python app remains the canonical
-  implementation.
+  optional output file) in `rust/src/pages/table_column_select.rs`. Table
+  Column(Batch) Manipulate is ported end-to-end (regex pattern list with
+  first-match ownership, Match/Contain modes, case sensitivity, pattern/input
+  sorting, gzip input, short-line parity, optional output file) in
+  `rust/src/pages/table_column_batch_select.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

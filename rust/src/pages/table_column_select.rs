@@ -16,7 +16,7 @@ const PREFIX: &str = "[ColumnSelect]";
 
 /// Python `re.split` semantics with captured groups and trailing empties
 /// removed, matching the page's `_split`.
-fn split_regex(pattern: &Regex, line: &str) -> Vec<String> {
+pub(crate) fn split_regex(pattern: &Regex, line: &str) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
     let mut last = 0;
     for captures in pattern.captures_iter(line) {
@@ -51,7 +51,7 @@ fn python_index(index: isize, length: usize) -> Option<usize> {
     }
 }
 
-fn separator_pattern(separator: &str) -> Result<&'static str, String> {
+pub(crate) fn separator_pattern(separator: &str) -> Result<&'static str, String> {
     match separator {
         "tab" => Ok("\t"),
         "comma" => Ok(","),
@@ -176,7 +176,7 @@ where
     Ok(output)
 }
 
-fn read_input_text(path: &Path) -> Result<String, String> {
+pub(crate) fn read_input_text(path: &Path) -> Result<String, String> {
     if path.to_string_lossy().ends_with(".gz") {
         let file = File::open(path).map_err(|error| error.to_string())?;
         let mut decoder = MultiGzDecoder::new(BufReader::new(file));

@@ -13,6 +13,7 @@ pub mod invalid_char_clean;
 pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
+pub mod table_column_batch_select;
 pub mod table_column_select;
 pub mod table_column_unique;
 
@@ -24,6 +25,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Invalid Char Clean"
             | "Table Append"
             | "Table Cast"
+            | "Table Column(Batch) Manipulate"
             | "Table Column(Simple) Manipulate"
             | "Table Column Unique"
             | "Table Collapse"
@@ -37,6 +39,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
+        "Table Column(Batch) Manipulate" => table_column_batch_select::setup(builder, window),
         "Table Column(Simple) Manipulate" => table_column_select::setup(builder, window),
         "Table Column Unique" => table_column_unique::setup(builder, window),
         "Table Collapse" => table_collapse::setup(builder, window),
@@ -684,6 +687,77 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(second_input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Table Column(Batch) Manipulate: pattern-order selection with an
+        // output file, then Contain mode with input-order sorting.
+        {
+            let loaded = load_page("Table Column(Batch) Manipulate");
+            super::setup(&loaded.builder, &window, "Table Column(Batch) Manipulate")
+                .expect("Table Column(Batch) Manipulate setup should find all widgets");
+            let input = temp_path("batch-input.tsv");
+            let output = temp_path("batch-output.tsv");
+            std::fs::write(&input, "A\tB\tC\tD\n1\t2\t3\t4\n5\t6\t7\t8\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let sep_dropdown: gtk::DropDown = loaded.builder.object("sep_dropdown").unwrap();
+            sep_dropdown.set_selected(0);
+            let match_dropdown: gtk::DropDown = loaded.builder.object("match_dropdown").unwrap();
+            match_dropdown.set_selected(0);
+            let case_check: gtk::CheckButton = loaded.builder.object("case_check").unwrap();
+            case_check.set_active(false);
+            let sort_check: gtk::CheckButton = loaded.builder.object("sort_check").unwrap();
+            sort_check.set_active(true);
+            let patterns_textview: gtk::TextView =
+                loaded.builder.object("patterns_textview").unwrap();
+            patterns_textview.buffer().set_text("C\nA\n");
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Column(Batch) Manipulate\nOutput: {}\n\nC\tA\n3\t1\n7\t5\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "C\tA\n3\t1\n7\t5\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[ColBatch] Selecting columns with 2 pattern(s) ..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[ColBatch] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ColBatch] Done."), "{log:?}");
+
+            result_view.buffer().set_text("");
+            output_entry.set_text("");
+            match_dropdown.set_selected(1);
+            case_check.set_active(true);
+            sort_check.set_active(false);
+            patterns_textview.buffer().set_text("B\nA\n");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                "# Table Column(Batch) Manipulate\nA\tB\n1\t2\n5\t6\n"
+            );
+            let log = read_view(&log_view);
+            assert!(log.contains("[ColBatch] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);
         }
     }

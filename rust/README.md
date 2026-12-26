@@ -51,6 +51,10 @@ reaches parity.
   `Column N` selection, Python-style negative indices, tab/comma/space
   separators, plain or `.gz` input, comment/blank skipping, unknown-column and
   malformed/short-line logs, optional output file, and Result/Log tabs.
+- **Table Column(Batch) Manipulate** is ported end-to-end: regex pattern list
+  with first-match ownership, Match/Contain modes, case sensitivity,
+  pattern-order or input-order sorting, plain/gzip input, short-line
+  logging/error parity, optional output file, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -66,7 +70,7 @@ replacement/blank-line/output behaviour, the Table Cast matrix/duplicate/skip
 behaviour, the Table Append key-join/quirk/warning behaviour, and menu-path
 behaviour, the Table Column Unique regex/header/frequency behaviour, and
 the Table Collapse merge/cleanup/NA behaviour, and menu-path mapping. It also
-loads all eight embedded pages, clicks Run, and checks Result/Log output; that
+loads all nine embedded pages, clicks Run, and checks Result/Log output; that
 GTK test is skipped when no display is available. For a session bus, use:
 
 ```bash
