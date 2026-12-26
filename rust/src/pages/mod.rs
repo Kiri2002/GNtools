@@ -16,6 +16,7 @@ pub mod table_collapse;
 pub mod table_column_batch_select;
 pub mod table_column_select;
 pub mod table_column_unique;
+pub mod table_row_manipulate;
 
 pub fn is_implemented(title: &str) -> bool {
     matches!(
@@ -29,6 +30,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Column(Simple) Manipulate"
             | "Table Column Unique"
             | "Table Collapse"
+            | "Table Row Manipulate"
     )
 }
 
@@ -43,6 +45,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Column(Simple) Manipulate" => table_column_select::setup(builder, window),
         "Table Column Unique" => table_column_unique::setup(builder, window),
         "Table Collapse" => table_collapse::setup(builder, window),
+        "Table Row Manipulate" => table_row_manipulate::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -756,6 +759,98 @@ mod tests {
             );
             let log = read_view(&log_view);
             assert!(log.contains("[ColBatch] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Table Row Manipulate: sorted Match/Extract with an output file, then
+        // numeric Bigger/Filter without an output file.
+        {
+            let loaded = load_page("Table Row Manipulate");
+            super::setup(&loaded.builder, &window, "Table Row Manipulate")
+                .expect("Table Row Manipulate setup should find all widgets");
+            let input = temp_path("rowmanip-input.tsv");
+            let output = temp_path("rowmanip-output.tsv");
+            std::fs::write(
+                &input,
+                "#comment\nID\tName\tScore\na\tAlpha\t1\nb\tBeta\t2\nc\tAlpha\t3\nd\tDelta\t4\ne\tEps\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let column_entry: gtk::Entry = loaded.builder.object("column_entry").unwrap();
+            column_entry.set_text("ID");
+            let sep_dropdown: gtk::DropDown = loaded.builder.object("sep_dropdown").unwrap();
+            sep_dropdown.set_selected(0);
+            let cond_dropdown: gtk::DropDown = loaded.builder.object("cond_dropdown").unwrap();
+            cond_dropdown.set_selected(0);
+            let mode_dropdown: gtk::DropDown = loaded.builder.object("mode_dropdown").unwrap();
+            mode_dropdown.set_selected(0);
+            let comment_entry: gtk::Entry = loaded.builder.object("comment_entry").unwrap();
+            comment_entry.set_text("#");
+            let header_check: gtk::CheckButton = loaded.builder.object("header_check").unwrap();
+            header_check.set_active(true);
+            let case_check: gtk::CheckButton = loaded.builder.object("case_check").unwrap();
+            case_check.set_active(true);
+            let regex_check: gtk::CheckButton = loaded.builder.object("regex_check").unwrap();
+            regex_check.set_active(false);
+            let sort_check: gtk::CheckButton = loaded.builder.object("sort_check").unwrap();
+            sort_check.set_active(true);
+            let ids_textview: gtk::TextView = loaded.builder.object("ids_textview").unwrap();
+            ids_textview.buffer().set_text("c\na\n");
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Row Manipulate\nOutput: {}\n\nID\tName\tScore\nc\tAlpha\t3\na\tAlpha\t1\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "ID\tName\tScore\nc\tAlpha\t3\na\tAlpha\t1\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[RowManipulate] Extract rows by Match on ID ..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[RowManipulate] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[RowManipulate] Done."), "{log:?}");
+
+            result_view.buffer().set_text("");
+            output_entry.set_text("");
+            column_entry.set_text("Score");
+            ids_textview.buffer().set_text("2");
+            cond_dropdown.set_selected(3);
+            mode_dropdown.set_selected(1);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                "# Table Row Manipulate\nID\tName\tScore\na\tAlpha\t1\nb\tBeta\t2\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[RowManipulate] Filter rows by Bigger on Score ..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[RowManipulate] Skip short line: 'e\\tEps'"),
+                "{log:?}"
+            );
+            assert!(log.contains("[RowManipulate] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);

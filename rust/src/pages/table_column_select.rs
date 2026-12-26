@@ -41,7 +41,7 @@ pub(crate) fn split_regex(pattern: &Regex, line: &str) -> Vec<String> {
     parts
 }
 
-fn python_index(index: isize, length: usize) -> Option<usize> {
+pub(crate) fn python_index(index: isize, length: usize) -> Option<usize> {
     if index >= 0 {
         let index = usize::try_from(index).ok()?;
         (index < length).then_some(index)

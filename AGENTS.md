@@ -717,7 +717,11 @@ on the tree button appears only in that mixed case.
   Column(Batch) Manipulate is ported end-to-end (regex pattern list with
   first-match ownership, Match/Contain modes, case sensitivity, pattern/input
   sorting, gzip input, short-line parity, optional output file) in
-  `rust/src/pages/table_column_batch_select.rs`; all other tools still open a
+  `rust/src/pages/table_column_batch_select.rs`. Table Row Manipulate is ported
+  end-to-end (header/`Column N` selection, Match/Contain/Equal/Bigger/Smaller
+  conditions, case/regex pattern handling, Extract/Filter modes, ID-list
+  sorting, gzip input, short-line logs, optional output file) in
+  `rust/src/pages/table_row_manipulate.rs`; all other tools still open a
   placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
   shared `RunState` background runner (including main-thread delivery of
   worker log messages). The Python app remains the canonical implementation.
