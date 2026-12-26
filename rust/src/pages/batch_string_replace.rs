@@ -342,6 +342,7 @@ fn add_drop_target(entry: &gtk::Entry) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
 
     const INPUT: &str = "abc ab a b c foo foobar\nAbC c bar\nfoo_bar\n";
     const MAP: &str = concat!(
@@ -358,14 +359,13 @@ mod tests {
         "(a)(b)\t$2$1\n",
     );
 
+    static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+
     fn temp_path(name: &str) -> std::path::PathBuf {
         let unique = format!(
             "gntools-rs-replace-{}-{}-{}",
             std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap()
-                .as_nanos(),
+            NEXT_ID.fetch_add(1, Ordering::Relaxed),
             name
         );
         std::env::temp_dir().join(unique)
