@@ -21,6 +21,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
+pub mod gxf_quick_diagnosis;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
 pub mod gxf_select;
@@ -63,6 +64,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "GXF ID Prefix"
+            | "GXF Quick Diagnosis"
             | "GXF Rename"
             | "GXF Region Overlap"
             | "GXF Select"
@@ -106,6 +108,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
+        "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
         "GXF Select" => gxf_select::setup(builder, window),
@@ -2482,6 +2485,110 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFOverlap] Error: region file not found:"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Quick Diagnosis: default short-problem table, UTR toggle,
+        // result/log text, then missing-input validation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Quick Diagnosis",
+            );
+            super::setup(&loaded.builder, &window, "GXF Quick Diagnosis")
+                .expect("GXF Quick Diagnosis setup should find all widgets");
+            let work_dir = temp_path("gxf-quick-diagnosis-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let output = work_dir.join("input.diagnosis.xls");
+            std::fs::write(
+                &input,
+                "chr1\tsrc\tmRNA\t1\t100\t.\t+\t.\tID=t1\nchr1\tsrc\tCDS\t1\t100\t.\t+\t0\tParent=t1\nchr1\tsrc\tfive_prime_utr\t1\t25\t.\t+\t.\tParent=t1\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_table_entry").unwrap();
+            let check_utr_check: gtk::CheckButton =
+                loaded.builder.object("check_utr_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "#Found totally 1 transcripts with potential annotation issues.\nt1\tCDS;\n"
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Quick Diagnosis\nInput: {}\nOutput: {}\nInput format: GFF3\nCheck UTR fractions: False\nTranscripts with issues: 1\nTotal issues: 1\n\nNote: CDS phase and length/UTR checks are included; the optional CPC2 coding-potential check is not available.\n",
+                    input.display(),
+                    output.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFDiagnosis] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFDiagnosis] Check UTR fractions: False"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFDiagnosis] Finished: 1 transcript(s) with 1 issue(s)."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFDiagnosis] Output: {}", output.display())),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            check_utr_check.set_active(true);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "#Found totally 1 transcripts with potential annotation issues.\nt1\t5'UTR;CDS;\n"
+            );
+            assert!(
+                result.contains(
+                    "Check UTR fractions: True\nTranscripts with issues: 1\nTotal issues: 2\n"
+                ),
+                "{result:?}"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFDiagnosis] Check UTR fractions: True"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFDiagnosis] Finished: 1 transcript(s) with 2 issue(s)."),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFDiagnosis] Error: input GXF file not found: (not set)"),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");

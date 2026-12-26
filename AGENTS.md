@@ -829,10 +829,14 @@ on the tree button appears only in that mixed case.
   output, GTF grouping conversion, duplicate/fake IDs, descendant inclusion,
   region markers) in `rust/src/pages/gxf_region_overlap.rs`; the shared
   `rust/src/pages/gxf_io.rs` now preserves original lines and provides
-  `gtf_to_gff` grouping conversion. All other tools still open a placeholder.
-  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
-  background runner (including main-thread delivery of worker log messages).
-  The Python app remains the canonical implementation.
+  `gtf_to_gff` grouping conversion. GXF Quick Diagnosis is ported end-to-end
+  (CDS phase validation with strand-aware ordering, CDS length/UTR checks,
+  short problem labels, stable issue ordering, diagnosis table output) in
+  `rust/src/pages/gxf_quick_diagnosis.rs`; the optional CPC2 step remains
+  unavailable. All other tools still open a placeholder. `rust/src/pages/mod.rs`
+  provides the page dispatch and the shared `RunState` background runner
+  (including main-thread delivery of worker log messages). The Python app
+  remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
