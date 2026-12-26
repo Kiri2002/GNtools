@@ -19,20 +19,24 @@ change. The human reviews and tests the pushed result.
    `main`. Do not stage unrelated working-tree changes.
 5. **No waiting marker.** Do not end replies with
    `[WAITING FOR USER TO COMMIT AND TEST]`; report the commit and push.
-6. **If something fails**, ask for the terminal output / Log-tab lines and fix
+6. **Offer next-step choices.** After reporting the commit and push of a
+   completed task, offer 2-4 concrete next-step choices so the user can pick
+   what to continue with. Put the recommended option first and briefly say why
+   it is recommended. Do not start the next feature until the user chooses.
+7. **If something fails**, ask for the terminal output / Log-tab lines and fix
    it in a follow-up patch. Do not guess silently.
-7. **Verify before committing**: for Python changes, run `python3 -m py_compile`
+8. **Verify before committing**: for Python changes, run `python3 -m py_compile`
    on changed files, a headless GTK harness for the page, and
    `meson test -C build` (must be 3/3); for Rust changes, run
    `cargo fmt --check` and `cargo test` (run the GTK test under
    `dbus-run-session`). Remove all temporary files, `__pycache__` and
    screenshots afterwards.
-8. **When moving/renaming files**, update every import and run a static check.
-9. **Keep the user's data safe.** Never touch `~/.config/tbtools` or the real
+9. **When moving/renaming files**, update every import and run a static check.
+10. **Keep the user's data safe.** Never touch `~/.config/tbtools` or the real
    BLAST database directory in tests; use temporary directories.
-10. **Update the status sections here** when the project state changed, before
+11. **Update the status sections here** when the project state changed, before
     committing the feature.
-11. **No unrelated changes** (menu names, global styles, neighbouring tools).
+12. **No unrelated changes** (menu names, global styles, neighbouring tools).
 
 ## Application shell
 
