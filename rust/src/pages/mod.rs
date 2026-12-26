@@ -10,6 +10,7 @@ use gtk::prelude::*;
 pub mod batch_string_replace;
 pub mod expression_calculate;
 pub mod expression_correlation;
+pub mod fasta_get_representative;
 pub mod fasta_stats;
 pub mod fasta_subseq;
 pub mod fasta_to_table;
@@ -43,6 +44,7 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
+            | "Fasta Get Representative"
             | "Fasta Subseq (Basic)"
             | "Fasta Stats"
             | "Fasta to Table Convert"
@@ -77,6 +79,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
+        "Fasta Get Representative" => fasta_get_representative::setup(builder, window),
         "Fasta Subseq (Basic)" => fasta_subseq::setup(builder, window),
         "Fasta Stats" => fasta_stats::setup(builder, window),
         "Fasta to Table Convert" => fasta_to_table::setup(builder, window),
@@ -1716,6 +1719,73 @@ mod tests {
             );
             assert!(merge_run_button.is_sensitive());
             assert!(split_run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Fasta Get Representative: default capture-group pattern, longest
+        // per group, unmatched warning, then invalid-pattern validation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "Fasta Tools"],
+                "Fasta Get Representative",
+            );
+            super::setup(&loaded.builder, &window, "Fasta Get Representative")
+                .expect("Fasta Get Representative setup should find all widgets");
+            let work_dir = temp_path("representative-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("representative.fa");
+            std::fs::write(
+                &input,
+                ">AT1.1 desc\nAC\n>AT1.2\nACGT\n>AT2.1\nGG\n>AT1.3\nTTTTTT\n>NoMatch\nAAA\n>AT3.1\nCCCC\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let pattern_entry: gtk::Entry = loaded.builder.object("group_pattern_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            let default_pattern = r"(\w+?)\.";
+            assert_eq!(pattern_entry.text().to_string(), default_pattern);
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected = ">AT1.3\nTTTTTT\n>AT2.1\nGG\n>AT3.1\nCCCC\n";
+            assert_eq!(result, expected);
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Representative] Starting: {} | pattern={} -> {}",
+                    input.display(),
+                    super::table_cast::python_repr(default_pattern),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Representative] Finished: 6 input sequence(s), 3 representative(s) written.\n[Representative] Warning: 1 sequence(s) did not match the pattern and were skipped.\n[Representative] Output written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            pattern_entry.set_text("(");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("Error: Invalid ID Grouping Pattern '(': "),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
 
