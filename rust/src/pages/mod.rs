@@ -12,6 +12,7 @@ pub mod expression_calculate;
 pub mod expression_correlation;
 pub mod fasta_stats;
 pub mod fasta_subseq;
+pub mod fasta_to_table;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
@@ -43,6 +44,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Expression Correlation Calc"
             | "Fasta Subseq (Basic)"
             | "Fasta Stats"
+            | "Fasta to Table Convert"
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
@@ -75,6 +77,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Subseq (Basic)" => fasta_subseq::setup(builder, window),
         "Fasta Stats" => fasta_stats::setup(builder, window),
+        "Fasta to Table Convert" => fasta_to_table::setup(builder, window),
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
@@ -1471,6 +1474,116 @@ mod tests {
             );
             assert!(run_button.is_sensitive());
             assert_eq!(progress_bar.fraction(), 0.0);
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Fasta to Table Convert: FASTA file to table, direction mismatch,
+        // then pasted table to FASTA with a malformed row and directory output.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "Fasta Tools"],
+                "Fasta to Table Convert",
+            );
+            super::setup(&loaded.builder, &window, "Fasta to Table Convert")
+                .expect("Fasta to Table Convert setup should find all widgets");
+            let work_dir = temp_path("convert-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let table_input = work_dir.join("table.tsv");
+            let output = work_dir.join("output.tsv");
+            std::fs::write(&input, ">Gene1 desc\nAC GT\n>Gene2\nTTTT\n").unwrap();
+            std::fs::write(&table_input, "A\tAC\n").unwrap();
+
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let input_textview: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            let f2t_check: gtk::CheckButton = loaded.builder.object("f2t_check").unwrap();
+            let t2f_check: gtk::CheckButton = loaded.builder.object("t2f_check").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            assert!(f2t_check.is_active());
+            assert!(!t2f_check.is_active());
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, "Gene1 desc\tACGT\nGene2\tTTTT\n");
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "Gene1 desc\tACGT\nGene2\tTTTT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Convert] Starting: {} (Fasta to Table) -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Convert] Finished: 2 record(s) (Fasta to Table).\n[Convert] Output written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text(&table_input.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "Error: Input does not look like a FASTA file. Use Table to Fasta for a table, or check the input."
+                ),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+
+            input_notebook.set_current_page(Some(1));
+            input_textview.buffer().set_text("A\tAC GT\nBAD\nB\tTTTT\n");
+            t2f_check.set_active(true);
+            output_entry.set_text(&work_dir.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let derived = work_dir.join("converted_from_table.fasta");
+            assert_eq!(
+                output_entry.text().to_string(),
+                derived.to_string_lossy().into_owned()
+            );
+            assert_eq!(result, ">A\nACGT\n>B\nTTTT\n");
+            assert_eq!(
+                std::fs::read_to_string(&derived).unwrap(),
+                ">A\nACGT\n>B\nTTTT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Convert] Starting: Seq Input (Table to Fasta) -> {}",
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[Convert] Line 2: table row needs at least 2 columns (ID ... sequence), got: 'BAD'"
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Convert] Finished: 2 record(s) (Table to Fasta).\n[Convert] Warning: 1 malformed table row(s) skipped.\n[Convert] Output written to: {}",
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
 

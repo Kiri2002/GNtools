@@ -88,6 +88,12 @@ reaches parity.
   `_renamed.fasta` directory derivation, 1,000,000-character preview
   truncation, map drag-and-drop, and Result/Log tabs. Input is read before the
   output is opened, so same-path output is safe.
+- **Fasta to Table Convert** is ported end-to-end: FASTA→table and table→FASTA
+  directions with automatic input-format checks, file or pasted input,
+  malformed table-row diagnostics, 60-column FASTA output, optional output
+  file and `<stem>_table.tsv`/`<stem>_from_table.fasta` directory derivation,
+  1,000,000-character preview truncation, and Result/Log tabs. Input is read
+  before the output is opened, so same-path output is safe.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -160,12 +166,13 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Sequence Manipulate (Rev&Comp), Fasta
-Stats, Fasta Subseq (Basic), ID Simplify, ID Prefix, ID Rename, Table Column
-Unique, Table Collapse, Table Column selection, Table Row Manipulate, Table
-Transposition, Pretty Table, Batch String Replace, Text Block Extract,
-Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc, Simple
-q-PCR Summary, TAU Calc and Genbank Info. Extract behaviour, plus menu-path
-mapping. It also loads all twenty-seven embedded pages, clicks Run, and checks
+Stats, Fasta Subseq (Basic), Fasta to Table Convert, ID Simplify, ID Prefix,
+ID Rename, Table Column Unique, Table Collapse, Table Column selection, Table
+Row Manipulate, Table Transposition, Pretty Table, Batch String Replace, Text
+Block Extract, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation
+Calc, Simple q-PCR Summary, TAU Calc and Genbank Info. Extract behaviour, plus
+menu-path mapping. It also loads all twenty-eight embedded pages, clicks Run,
+and checks
 Result/Log output; that GTK test is skipped when no display is available. For
 a session bus, use:
 

@@ -789,10 +789,13 @@ on the tree button appears only in that mixed case.
   loaded map files, tab/whitespace map parsing, last-key-wins, malformed-map
   diagnostics, renamed/unchanged/duplicate/unused summary, header description
   preservation, 60-column output, 1M preview) in `rust/src/pages/id_rename.rs`;
-  all other tools still open a placeholder. `rust/src/pages/mod.rs` provides
-  the page dispatch and the shared `RunState` background runner (including
-  main-thread delivery of worker log messages). The Python app remains the
-  canonical implementation.
+  Fasta to Table Convert is ported end-to-end (FASTA/table directions with
+  format checks, file/paste input, malformed-row diagnostics, 60-column FASTA
+  output, directory derivation, 1M preview) in
+  `rust/src/pages/fasta_to_table.rs`; all other tools still open a placeholder.
+  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
+  background runner (including main-thread delivery of worker log messages).
+  The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

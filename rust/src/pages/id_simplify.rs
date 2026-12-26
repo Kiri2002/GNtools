@@ -56,7 +56,9 @@ pub fn simplify_header(header: &str, remove_from: &str, remove_version: bool) ->
     simplified
 }
 
-fn detect_format_from_lines<'a>(lines: impl IntoIterator<Item = &'a str>) -> &'static str {
+pub(crate) fn detect_format_from_lines<'a>(
+    lines: impl IntoIterator<Item = &'a str>,
+) -> &'static str {
     for raw in lines {
         let line = raw.trim();
         if line.is_empty() || line.starts_with('#') {
@@ -71,7 +73,7 @@ fn detect_format_from_lines<'a>(lines: impl IntoIterator<Item = &'a str>) -> &'s
     "fasta"
 }
 
-fn read_file_text(path: &Path) -> Result<String, String> {
+pub(crate) fn read_file_text(path: &Path) -> Result<String, String> {
     let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
     Ok(decode_utf8_ignore(&bytes))
 }
@@ -120,7 +122,7 @@ pub(crate) fn parse_fasta_headers<'a>(
     records
 }
 
-fn parse_table_records(text: &str) -> (Vec<(String, String)>, Vec<String>) {
+pub(crate) fn parse_table_records(text: &str) -> (Vec<(String, String)>, Vec<String>) {
     let mut records = Vec::new();
     let mut errors = Vec::new();
     for (index, raw) in py_splitlines(text).into_iter().enumerate() {
