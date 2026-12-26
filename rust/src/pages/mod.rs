@@ -12,11 +12,17 @@ pub mod file_md5sum;
 pub mod invalid_char_clean;
 pub mod table_append;
 pub mod table_cast;
+pub mod table_column_unique;
 
 pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
-        "File Line Count" | "File MD5Sum" | "Invalid Char Clean" | "Table Append" | "Table Cast"
+        "File Line Count"
+            | "File MD5Sum"
+            | "Invalid Char Clean"
+            | "Table Append"
+            | "Table Cast"
+            | "Table Column Unique"
     )
 }
 
@@ -27,6 +33,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
+        "Table Column Unique" => table_column_unique::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -440,6 +447,93 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(first);
             let _ = std::fs::remove_file(second);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Table Column Unique: file input with header/frequency sort/output,
+        // then pasted input with a custom regex separator.
+        {
+            let loaded = load_page("Table Column Unique");
+            super::setup(&loaded.builder, &window, "Table Column Unique")
+                .expect("Table Column Unique setup should find all widgets");
+            let input = temp_path("unique-input.tsv");
+            let output = temp_path("unique-output.tsv");
+            std::fs::write(
+                &input,
+                "#comment\nid\tgroup\tvalue\ng1\ta\t1\ng2\tb\t2\ng3\ta\t3\n\nshort\n#another\tx\ty\n",
+            )
+            .unwrap();
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            input_notebook.set_current_page(Some(0));
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let column_spin: gtk::SpinButton = loaded.builder.object("column_spin").unwrap();
+            column_spin.set_value(1.0);
+            let separator_entry: gtk::Entry = loaded.builder.object("separator_entry").unwrap();
+            separator_entry.set_text("\\t");
+            let comment_entry: gtk::Entry = loaded.builder.object("comment_entry").unwrap();
+            comment_entry.set_text("#");
+            let header_check: gtk::CheckButton = loaded.builder.object("header_check").unwrap();
+            header_check.set_active(true);
+            let sort_check: gtk::CheckButton = loaded.builder.object("sort_check").unwrap();
+            sort_check.set_active(true);
+            let count_check: gtk::CheckButton = loaded.builder.object("count_check").unwrap();
+            count_check.set_active(true);
+            let paste: gtk::TextView = loaded.builder.object("paste_textview").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Column Unique\nOutput: {}\n\ngroup\tCount\na\t2\nb\t1\nx\t1\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "group\tCount\na\t2\nb\t1\nx\t1\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[ColumnUnique] Counting column 1 of {}",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[ColumnUnique] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[ColumnUnique] Skip short line: 'short'"),
+                "{log:?}"
+            );
+            assert!(log.contains("[ColumnUnique] Done."), "{log:?}");
+
+            result_view.buffer().set_text("");
+            input_notebook.set_current_page(Some(1));
+            paste.buffer().set_text("a,1;b\na,2;c\n");
+            output_entry.set_text("");
+            separator_entry.set_text("[,;]");
+            header_check.set_active(false);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, "# Table Column Unique\n1\t1\n2\t1\n");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[ColumnUnique] Counting column 1 of pasted text"),
+                "{log:?}"
+            );
+            assert!(log.contains("[ColumnUnique] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);
         }
     }

@@ -38,6 +38,11 @@ reaches parity.
 - **Table Append** is ported end-to-end: two tab-separated tables, configurable
   key-column indices, duplicate-key `;` joins, the TBtools column-skip quirk,
   short-row/table warnings, optional output file, and Result/Log tabs.
+- **Table Column Unique** is ported end-to-end: file/paste input, configurable
+  regex separator, header/comment handling, stable frequency sorting, optional
+  frequency counts, short-line logs, optional output file, and Result/Log tabs.
+  Regex separators use the Rust `regex` crate; Python look-around and
+  backreference patterns are not supported.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -51,7 +56,8 @@ The suite covers the File Line Count counting/formatting/gzip behaviour, the
 File MD5Sum checksum/path-list/skip behaviour, the Invalid Char Clean
 replacement/blank-line/output behaviour, the Table Cast matrix/duplicate/skip
 behaviour, the Table Append key-join/quirk/warning behaviour, and menu-path
-mapping. It also loads all five embedded pages, clicks Run, and checks
+behaviour, the Table Column Unique regex/header/frequency behaviour, and
+menu-path mapping. It also loads all six embedded pages, clicks Run, and checks
 Result/Log output; that GTK test is skipped when no display is available. For a
 session bus, use:
 

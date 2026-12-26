@@ -703,13 +703,18 @@ on the tree button appears only in that mixed case.
   configurable NA, optional output file) in `rust/src/pages/table_cast.rs`.
   Table Append is ported end-to-end (two-file key-column join, duplicate-key
   `;` joins, TBtools column-skip quirk, short-row warnings, optional output
-  file) in `rust/src/pages/table_append.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  file) in `rust/src/pages/table_append.rs`. Table Column Unique is ported
+  end-to-end (file/paste input, regex separator, header/comment handling,
+  stable frequency sort, optional counts, short-line logs, optional output
+  file) in `rust/src/pages/table_column_unique.rs`; all other tools still open
+  a placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
   shared `RunState` background runner (including main-thread delivery of
   worker log messages). The Python app remains the canonical implementation.
+- Rust regex-separator pages use the `regex` crate; Python regex features such
+  as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9 and
-  `flate2` 1, and `md-5` 0.10.
+  `flate2` 1, `md-5` 0.10 and `regex` 1.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
   `rust/README.md`). Tests: `cargo test --manifest-path rust/Cargo.toml`
   (GTK page test runs under `dbus-run-session` and skips if no display).
