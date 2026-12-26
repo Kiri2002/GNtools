@@ -26,6 +26,7 @@ pub mod pretty_table;
 pub mod qpcr_summary;
 pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
+pub mod ssrminer;
 pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
@@ -61,6 +62,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Sequence Manipulate (Rev&Comp)"
             | "Sequence Pattern Locate"
             | "Simple q-PCR Summary"
+            | "SSRminer"
             | "Table Append"
             | "Table Cast"
             | "Table Column(Batch) Manipulate"
@@ -97,6 +99,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
+        "SSRminer" => ssrminer::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
         "Table Column(Batch) Manipulate" => table_column_batch_select::setup(builder, window),
@@ -1855,6 +1858,92 @@ mod tests {
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // SSRminer: file input with mined SSR rows, malformed pattern
+        // validation, then pasted input with a Result-only run.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "Fasta Tools"], "SSRminer");
+            super::setup(&loaded.builder, &window, "SSRminer")
+                .expect("SSRminer setup should find all widgets");
+            let work_dir = temp_path("ssr-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("ssr.txt");
+            std::fs::write(&input, ">Seq1 desc\nATATATGGGGGG\n>Seq2\nAAAAA\n").unwrap();
+
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let input_textview: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            let pattern_entry: gtk::Entry = loaded.builder.object("ssr_pattern_entry").unwrap();
+            let max_entry: gtk::Entry = loaded.builder.object("max_ssr_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(pattern_entry.text().to_string(), "1-10;2-6;3-5;4-5;5-5;6-5");
+            assert_eq!(max_entry.text().to_string(), "2");
+            input_entry.set_text(&input.to_string_lossy());
+            pattern_entry.set_text("1-3;2-3");
+            output_entry.set_text(&output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected = "Seq1\t1\t6\tAT\t2\t3\nSeq1\t7\t12\tG\t1\t6\nSeq2\t1\t5\tA\t1\t5\n";
+            assert_eq!(result, expected);
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[SSR] Starting: {} | pattern='1-3;2-3', max_length=2.0 kb -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[SSR] Finished: 3 SSR(s) in 2 sequence(s).\n[SSR] Output written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            pattern_entry.set_text("x");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[SSR] Error: Malformed SSR pattern token 'x'; expected unit_length-min_repeats."
+                ),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            input_notebook.set_current_page(Some(1));
+            input_textview.buffer().set_text(">P\nATATAT\n");
+            pattern_entry.set_text("2-3");
+            output_entry.set_text("");
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, "P\t1\t6\tAT\t2\t3\n");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[SSR] Starting: Paste Input | pattern='2-3', max_length=2.0 kb (Result only)"
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[SSR] Finished: 1 SSR(s) in 1 sequence(s)."),
+                "{log:?}"
+            );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

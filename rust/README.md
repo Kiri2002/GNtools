@@ -115,6 +115,14 @@ reaches parity.
   preview truncation, and Result/Log tabs. Input is read before the output is
   opened, so same-path output is safe. Patterns use the Rust `regex` crate;
   Python look-around and backreference patterns are not supported.
+- **SSRminer** is ported end-to-end: `unit-min_repeats` pattern parsing with
+  `;`/`:` separators and malformed/duplicate/positive diagnostics, file or
+  pasted FASTA input, smallest-period tandem-repeat detection with overlap
+  filtering, max-SSR KB filtering, 1-based inclusive coordinates, TSV output
+  with optional file and `<stem>_SSR.txt` directory derivation,
+  1,000,000-character preview truncation, and Result/Log tabs. Input is read
+  before the output is opened, so same-path output is safe. Python's
+  backreference regex is reproduced with a manual tandem-repeat scanner.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -187,13 +195,13 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Sequence Manipulate (Rev&Comp), Sequence
-Pattern Locate, Fasta Get Representative, Fasta Stats, Fasta Subseq (Basic),
-Fasta to Table Convert, ID Simplify, ID Prefix, ID Rename, Merge and Split,
-Table Column Unique, Table Collapse, Table Column selection, Table Row
+Pattern Locate, SSRminer, Fasta Get Representative, Fasta Stats, Fasta Subseq
+(Basic), Fasta to Table Convert, ID Simplify, ID Prefix, ID Rename, Merge and
+Split, Table Column Unique, Table Collapse, Table Column selection, Table Row
 Manipulate, Table Transposition, Pretty Table, Batch String Replace, Text
 Block Extract, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation
 Calc, Simple q-PCR Summary, TAU Calc and Genbank Info. Extract behaviour, plus
-menu-path mapping. It also loads all thirty-one embedded pages, clicks Run,
+menu-path mapping. It also loads all thirty-two embedded pages, clicks Run,
 and checks Result/Log output; that GTK test is skipped when no display is
 available. For a session bus, use:
 

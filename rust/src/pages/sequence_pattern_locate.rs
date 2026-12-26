@@ -45,7 +45,7 @@ fn parse_max_pattern_kb(raw: &str) -> Result<f64, String> {
     }
 }
 
-fn python_float_str(value: f64) -> String {
+pub(crate) fn python_float_str(value: f64) -> String {
     let text = format!("{value:?}");
     if let Some((mantissa, exponent_text)) = text.split_once('e') {
         if let Ok(exponent) = exponent_text.parse::<i32>() {

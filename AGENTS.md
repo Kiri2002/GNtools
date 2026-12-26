@@ -802,10 +802,13 @@ on the tree button appears only in that mixed case.
   Pattern Locate is ported end-to-end (overlap/case options, character-based
   1-based inclusive coordinates, zero-length skipping, max-pattern filtering,
   Unicode mapping, TSV output, 1M preview) in
-  `rust/src/pages/sequence_pattern_locate.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
-  shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  `rust/src/pages/sequence_pattern_locate.rs`. SSRminer is ported end-to-end
+  (unit-min pattern parsing, manual tandem-repeat scanner with overlap
+  filtering, max-length skipping, 1M preview) in
+  `rust/src/pages/ssrminer.rs`; all other tools still open a placeholder.
+  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
+  background runner (including main-thread delivery of worker log messages).
+  The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
