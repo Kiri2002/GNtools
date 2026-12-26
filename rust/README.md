@@ -81,6 +81,11 @@ reaches parity.
   `pattern<TAB>replacement` rules, full-word wrapping, Java-style `$0`/`$n`
   backreferences and backslash escapes, skipped unusable map lines, plain text
   input, optional output file, and Result/Log tabs.
+- **Text Block Extract** is ported end-to-end: block-flag regex splitting,
+  header retention, case-sensitive/insensitive contain and match modes,
+  extract/filter selection, optional output file, and Result/Log tabs.
+  Case-sensitive contain/match compare literal IDs; case-insensitive modes
+  compile IDs as regexes and skip invalid ones.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -93,8 +98,9 @@ cargo test --manifest-path rust/Cargo.toml
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Column Unique, Table Collapse, Table Column selection,
 Table Row Manipulate, Table Transposition, Pretty Table, Batch String Replace,
-TAU Calc and Genbank Info. Extract behaviour, plus menu-path mapping. It also
-loads all fifteen embedded pages, clicks Run, and checks Result/Log output;
+Text Block Extract, TAU Calc and Genbank Info. Extract behaviour, plus
+menu-path mapping. It also loads all sixteen embedded pages, clicks Run, and
+checks Result/Log output;
 that GTK test is skipped when no display is available. For a session bus, use:
 
 ```bash

@@ -22,6 +22,7 @@ pub mod table_column_unique;
 pub mod table_row_manipulate;
 pub mod table_transposition;
 pub mod tau_calc;
+pub mod text_block_extract;
 
 pub fn is_implemented(title: &str) -> bool {
     matches!(
@@ -41,6 +42,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Row Manipulate"
             | "Table Transposition"
             | "Tissue Specificity Index (TAU) Calc"
+            | "Text Block Extract"
     )
 }
 
@@ -61,6 +63,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Row Manipulate" => table_row_manipulate::setup(builder, window),
         "Table Transposition" => table_transposition::setup(builder, window),
         "Tissue Specificity Index (TAU) Calc" => tau_calc::setup(builder, window),
+        "Text Block Extract" => text_block_extract::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -1163,6 +1166,91 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(map);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Text Block Extract: default contain/extract, then case-insensitive
+        // filter with the matching-mode checkboxes exercised.
+        {
+            let loaded = load_page("Text Block Extract");
+            super::setup(&loaded.builder, &window, "Text Block Extract")
+                .expect("Text Block Extract setup should find all widgets");
+            let input = temp_path("textblock-input.txt");
+            let output = temp_path("textblock-output.txt");
+            let fixture = "# header line\n>block1 alpha\nline a\n>block2 beta\nline b\nline c\n>block3 gamma\n>block4 delta\nline d\n";
+            std::fs::write(&input, fixture).unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let flag_entry: gtk::Entry = loaded.builder.object("flag_entry").unwrap();
+            flag_entry.set_text(">");
+            let id_textview: gtk::TextView = loaded.builder.object("id_textview").unwrap();
+            id_textview.buffer().set_text("alpha\nbeta\n");
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected = "# header line\n>block1 alpha\nline a\n>block2 beta\nline b\nline c\n";
+            assert_eq!(
+                result,
+                format!(
+                    "# Text Block Extract\nOutput: {}\n\n{expected}",
+                    output.display()
+                )
+            );
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[TextBlock] {} (flag '>', contain/extract, 2 ID(s)) ...",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[TextBlock] 4 block(s), kept 2."), "{log:?}");
+            assert!(
+                log.contains(&format!("[TextBlock] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[TextBlock] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            let contain_check: gtk::CheckButton = loaded.builder.object("contain_check").unwrap();
+            let match_check: gtk::CheckButton = loaded.builder.object("match_check").unwrap();
+            match_check.set_active(true);
+            assert!(!contain_check.is_active());
+            contain_check.set_active(true);
+            assert!(!match_check.is_active());
+
+            let case_check: gtk::CheckButton = loaded.builder.object("case_check").unwrap();
+            let filter_check: gtk::CheckButton = loaded.builder.object("filter_check").unwrap();
+            let extract_check: gtk::CheckButton = loaded.builder.object("extract_check").unwrap();
+            id_textview.buffer().set_text("alpha\nBETA\n");
+            case_check.set_active(false);
+            filter_check.set_active(true);
+            assert!(!extract_check.is_active());
+            output_entry.set_text("");
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                "# Text Block Extract\n# header line\n>block3 gamma\n>block4 delta\nline d\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[TextBlock] {} (flag '>', contain/filter, 2 ID(s)) ...",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[TextBlock] 4 block(s), kept 2."), "{log:?}");
+            assert!(log.contains("[TextBlock] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);
         }
     }

@@ -746,10 +746,14 @@ on the tree button appears only in that mixed case.
   Replace is ported end-to-end (ordered `pattern<TAB>replacement` rules,
   full-word wrapping, Java `$0`/`$n` backreferences, backslash escapes,
   skipped unusable map lines, optional output file) in
-  `rust/src/pages/batch_string_replace.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
-  shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  `rust/src/pages/batch_string_replace.rs`. Text Block Extract is ported
+  end-to-end (block-flag regex splitting, header retention, contain/match and
+  extract/filter modes, case-sensitive literal vs case-insensitive regex IDs,
+  optional output file) in `rust/src/pages/text_block_extract.rs`; all other
+  tools still open a placeholder. `rust/src/pages/mod.rs` provides the page
+  dispatch and the shared `RunState` background runner (including main-thread
+  delivery of worker log messages). The Python app remains the canonical
+  implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
