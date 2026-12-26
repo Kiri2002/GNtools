@@ -21,6 +21,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
+pub mod gxf_rename;
 pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
@@ -60,6 +61,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "GXF ID Prefix"
+            | "GXF Rename"
             | "ID Prefix"
             | "ID Rename"
             | "ID Simplify"
@@ -100,6 +102,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
+        "GXF Rename" => gxf_rename::setup(builder, window),
         "ID Prefix" => id_prefix::setup(builder, window),
         "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
@@ -2179,6 +2182,100 @@ mod tests {
                 log.contains("[GXFIDPrefix] Error: the prefix is empty."),
                 "{log:?}"
             );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Rename: pasted map precedence, default output next to the
+        // input, malformed-map error result, then missing-map validation.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "GFF3/GTF Manipulate"], "GXF Rename");
+            super::setup(&loaded.builder, &window, "GXF Rename")
+                .expect("GXF Rename setup should find all widgets");
+            let work_dir = temp_path("gxf-rename-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let output = work_dir.join("input.renamed.gxf");
+            std::fs::write(
+                &input,
+                "# comment\nchr1\tsrc\tgene\t100\t200\t.\t+\t.\tID=g1;Name=Gene1\nchr1\tsrc\tmRNA\t100\t200\t.\t+\t.\tID=t1;Parent=g1;name=n1\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let map_entry: gtk::Entry = loaded.builder.object("map_file_entry").unwrap();
+            let map_textview: gtk::TextView = loaded.builder.object("map_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            map_textview.buffer().set_text("g1\tG1\nt1\tT1\nn1\tN1\n");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "chr1\tsrc\tgene\t100\t200\t.\t+\t.\tID=G1;Name=Gene1\nchr1\tsrc\tmRNA\t100\t200\t.\t+\t.\tID=T1;Parent=G1;name=N1\n"
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Rename\nInput: {}\nOutput: {}\nFormat: GFF3\nRecords: 2\nRenamed values: 4\nMap entries: 3\n",
+                    input.display(),
+                    output.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFRename] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[GXFRename] Rename map: paste"), "{log:?}");
+            assert!(
+                log.contains(
+                    "[GXFRename] Finished: 2 record(s), 4 attribute value(s) renamed, 3 map entr(ies)."
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFRename] Output: {}", output.display())),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            map_textview.buffer().set_text("bad\n");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                "# GXF Rename\n\nError:\nInvalid rename map line (expected OldName<TAB>NewName): 'bad'\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFRename] Error: Invalid rename map line (expected OldName<TAB>NewName): 'bad'"
+                ),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            map_textview.buffer().set_text("");
+            map_entry.set_text(&work_dir.join("missing.map").to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFRename] Error: rename map neither pasted nor found:"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

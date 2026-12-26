@@ -817,7 +817,11 @@ on the tree button appears only in that mixed case.
   ID/Parent or gene_id/transcript_id prefixing, coordinate normalization,
   quoted GTF output, default and directory output paths) in
   `rust/src/pages/gxf_id_prefix.rs`, with the shared parser/writer in
-  `rust/src/pages/gxf_io.rs`; all other tools still open a placeholder.
+  `rust/src/pages/gxf_io.rs`. GXF Rename is ported end-to-end (pasted or
+  file-based rename maps with paste precedence, ordered rewriting of ID/Parent/
+  gene_id/transcript_id/name values, per-occurrence rename counts, malformed
+  map diagnostics, default and directory output paths) in
+  `rust/src/pages/gxf_rename.rs`; all other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.
