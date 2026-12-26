@@ -677,15 +677,27 @@ on the tree button appears only in that mixed case.
 
 - `rust/` is a separate Cargo crate (`gntools-rs`), not part of the Meson
   build. It currently implements the GTK4/libadwaita app shell: the existing
-  `window.ui`, `shortcuts-dialog.ui` and `style.css` are compiled into the
-  binary by `build.rs`; `rust/src/menu.rs` is generated from
-  `src/menu_structure.py`; sidebar search and tool tabs work, but every tool
-  opens a placeholder until its page/controller is ported. The Python app
-  remains the canonical implementation.
+  `window.ui`, `shortcuts-dialog.ui`, `style.css` and every
+  `src/ui/pages/**/*.ui` page are compiled into the binary by `build.rs`
+  (pages use the `/io/github/Kiri2002/GNtools/pages/` resource prefix);
+  `rust/src/menu.rs` is generated from `src/menu_structure.py` (its two items
+  are marked `#[rustfmt::skip]` to keep generated formatting stable); sidebar
+  search and tool tabs work. `rust/src/page_loader.rs` mirrors the Python
+  snake_case page mapping, loads the real page, sets the title/description and
+  makes labels/read-only text views selectable. File Line Count is ported
+  end-to-end (plain/gzip files or pasted text, empty/annotation filters,
+  optional output file, Result/Log, file choosers, path drop targets and the
+  background pulse runner) in `rust/src/pages/file_line_count.rs`; all other
+  tools still open a placeholder. The Python app remains the canonical
+  implementation.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
-  `glib-compile-resources`, crates `gtk4` 0.11 and `libadwaita` 0.9.
+  `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9 and
+  `flate2` 1.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
-  `rust/README.md`). The Rust binary does not use Python at runtime.
+  `rust/README.md`). Tests: `cargo test --manifest-path rust/Cargo.toml`
+  (GTK page test runs under `dbus-run-session` and skips if no display).
+  The Rust binary does not use Python at runtime. Windows Rust/GTK4
+  compilation has not been verified yet.
 
 ## Shared helpers
 

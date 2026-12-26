@@ -1,4 +1,4 @@
-# GNtools Rust shell
+# GNtools Rust port
 
 This directory contains the in-progress Rust/GTK4 port of GNtools. The
 existing Python app remains the reference implementation until the Rust app
@@ -7,13 +7,39 @@ reaches parity.
 ## Current state
 
 - Reuses the GTK template `src/window.ui`, `src/shortcuts-dialog.ui` and
-  `src/style.css` through a compiled GResource (`build.rs`).
+  `src/style.css` through a compiled GResource (`build.rs`). The build script
+  also embeds every `.ui` file below `src/ui/pages` under
+  `/io/github/Kiri2002/GNtools/pages/`, so the binary does not need the page
+  files at runtime.
 - Builds the full sidebar tree from `src/menu.rs`, which is generated from
   `src/menu_structure.py`.
-- Sidebar search and tool tabs work; every tool opens a placeholder until its
-  page/controller is ported.
+- Sidebar search and tool tabs work.
+- `src/page_loader.rs` maps a menu path/title to the same snake_case `.ui`
+  path as the Python loader, loads the real page from the embedded GResource,
+  applies the page title/description, and makes labels and read-only text
+  views selectable.
+- **File Line Count** is ported end-to-end: plain and `.gz` files or pasted
+  text, empty-line and annotation-prefix filters, optional output file,
+  Result/Log tabs, drag-and-drop paths, file choosers, and the same background
+  run/pulse behaviour as the Python page. Other tools still open a placeholder
+  until their controller is ported.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
+
+## Tests
+
+```bash
+cargo test --manifest-path rust/Cargo.toml
+```
+
+The suite covers the File Line Count counting/formatting/gzip behaviour and
+menu-path mapping. It also loads the embedded File Line Count page, clicks Run
+on pasted text, and checks Result/Log output; that GTK test is skipped when no
+display is available. For a session bus, use:
+
+```bash
+dbus-run-session -- cargo test --manifest-path rust/Cargo.toml
+```
 
 ## Build and run (Linux)
 
@@ -26,3 +52,5 @@ cargo run --manifest-path rust/Cargo.toml
 
 The binary is `rust/target/debug/gntools-rs` (or `target/release/gntools-rs`
 with `cargo build --release --manifest-path rust/Cargo.toml`).
+
+Windows Rust/GTK4 compilation has not been verified yet.

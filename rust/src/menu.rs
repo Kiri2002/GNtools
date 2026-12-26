@@ -1,11 +1,13 @@
 // Generated from src/menu_structure.py (keep in sync with the Python tree).
 
 #[derive(Clone, Copy)]
+#[rustfmt::skip]
 pub enum MenuNode {
     Group(&'static str, &'static [MenuNode]),
     Leaf(&'static str),
 }
 
+#[rustfmt::skip]
 pub static MENU: &[MenuNode] = &[
     MenuNode::Group("Sequence Toolkit", &[
         MenuNode::Group("Fasta Tools", &[

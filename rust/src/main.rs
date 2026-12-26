@@ -4,6 +4,8 @@ use gtk::{gio, glib};
 use crate::window::GntoolsWindow;
 
 mod menu;
+mod page_loader;
+mod pages;
 mod window;
 
 const APP_ID: &str = "io.github.Kiri2002.GNtools";
@@ -12,9 +14,10 @@ const APP_VERSION: &str = "0.1.0";
 const APP_RESOURCE_BASE: &str = "/io/github/Kiri2002/GNtools";
 
 fn main() -> glib::ExitCode {
-    let resource = gio::Resource::from_data(&glib::Bytes::from_static(include_bytes!(
-        concat!(env!("OUT_DIR"), "/gntools.gresource")
-    )))
+    let resource = gio::Resource::from_data(&glib::Bytes::from_static(include_bytes!(concat!(
+        env!("OUT_DIR"),
+        "/gntools.gresource"
+    ))))
     .expect("failed to load gntools.gresource");
     gio::resources_register(&resource);
 
@@ -53,12 +56,9 @@ fn main() -> glib::ExitCode {
         let shortcuts = gio::SimpleAction::new("shortcuts", None);
         let app_for_shortcuts = app.clone();
         shortcuts.connect_activate(move |_, _| {
-            let builder = gtk::Builder::from_resource(
-                "/io/github/Kiri2002/GNtools/shortcuts-dialog.ui",
-            );
-            if let Some(dialog) = builder.object::<adw::ShortcutsDialog>(
-                "shortcuts_dialog",
-            ) {
+            let builder =
+                gtk::Builder::from_resource("/io/github/Kiri2002/GNtools/shortcuts-dialog.ui");
+            if let Some(dialog) = builder.object::<adw::ShortcutsDialog>("shortcuts_dialog") {
                 dialog.present(app_for_shortcuts.active_window().as_ref());
             }
         });

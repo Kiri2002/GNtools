@@ -3,6 +3,7 @@ use gtk::prelude::*;
 use gtk::{CompositeTemplate, TemplateChild, gio, glib};
 
 use crate::menu::{MENU, MenuNode};
+use crate::{page_loader, pages};
 
 mod imp {
     use super::*;
@@ -57,9 +58,7 @@ glib::wrapper! {
 
 impl GntoolsWindow {
     pub fn new(app: &adw::Application) -> Self {
-        glib::Object::builder()
-            .property("application", app)
-            .build()
+        glib::Object::builder().property("application", app).build()
     }
 
     pub fn build_shell(&self) {
@@ -84,13 +83,15 @@ impl GntoolsWindow {
             }
         }
 
-        self.imp().sidebar_search.connect_search_changed(glib::clone!(
-            #[weak(rename_to = window)]
-            self,
-            move |entry| {
-                window.filter_sidebar(entry.text().trim().to_lowercase());
-            }
-        ));
+        self.imp()
+            .sidebar_search
+            .connect_search_changed(glib::clone!(
+                #[weak(rename_to = window)]
+                self,
+                move |entry| {
+                    window.filter_sidebar(entry.text().trim().to_lowercase());
+                }
+            ));
     }
 
     fn build_node(&self, node: &MenuNode, path: &[String]) -> Option<gtk::Widget> {
@@ -198,36 +199,26 @@ impl GntoolsWindow {
             return;
         }
 
-        let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
-        page.set_margin_top(24);
-        page.set_margin_bottom(24);
-        page.set_margin_start(24);
-        page.set_margin_end(24);
-        page.set_hexpand(true);
-        page.set_vexpand(true);
-
-        let title_label = gtk::Label::new(Some(title));
-        title_label.set_xalign(0.0);
-        title_label.add_css_class("title-2");
-        page.append(&title_label);
-
-        let description = if path.is_empty() {
-            title.to_string()
+        let page = if pages::is_implemented(title) {
+            match page_loader::load(path, title) {
+                Ok(loaded) => {
+                    let window: gtk::Window = self.clone().upcast();
+                    match pages::setup(&loaded.builder, &window, title) {
+                        Ok(()) => wrap_page(&loaded.root),
+                        Err(error) => {
+                            eprintln!("[GNtools-rs] Failed to set up '{title}': {error}");
+                            self.placeholder_page(title, path, Some(&error))
+                        }
+                    }
+                }
+                Err(error) => {
+                    eprintln!("[GNtools-rs] Failed to load '{title}': {error}");
+                    self.placeholder_page(title, path, Some(&error))
+                }
+            }
         } else {
-            format!("{} / {}", path.join(" / "), title)
+            self.placeholder_page(title, path, None)
         };
-        let desc_label = gtk::Label::new(Some(&description));
-        desc_label.set_xalign(0.0);
-        desc_label.set_wrap(true);
-        desc_label.add_css_class("dim-label");
-        page.append(&desc_label);
-
-        let pending = gtk::Label::new(Some(
-            "The Rust GTK4 shell is running. This tool is not ported yet.",
-        ));
-        pending.set_xalign(0.0);
-        pending.set_margin_top(18);
-        page.append(&pending);
 
         let tab_box = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         let tab_label = gtk::Label::new(Some(title));
@@ -255,6 +246,56 @@ impl GntoolsWindow {
         let last = self.imp().notebook.n_pages() - 1;
         self.imp().notebook.set_current_page(Some(last));
     }
+
+    fn placeholder_page(&self, title: &str, path: &[String], error: Option<&str>) -> gtk::Widget {
+        let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
+        page.set_margin_top(24);
+        page.set_margin_bottom(24);
+        page.set_margin_start(24);
+        page.set_margin_end(24);
+        page.set_hexpand(true);
+        page.set_vexpand(true);
+
+        let title_label = gtk::Label::new(Some(title));
+        title_label.set_xalign(0.0);
+        title_label.add_css_class("title-2");
+        page.append(&title_label);
+
+        let description = if path.is_empty() {
+            title.to_string()
+        } else {
+            format!("{} / {}", path.join(" / "), title)
+        };
+        let desc_label = gtk::Label::new(Some(&description));
+        desc_label.set_xalign(0.0);
+        desc_label.set_wrap(true);
+        desc_label.add_css_class("dim-label");
+        page.append(&desc_label);
+
+        let pending_text = match error {
+            Some(error) => format!("Could not load this page:\n{error}"),
+            None => "The Rust GTK4 shell is running. This tool is not ported yet.".to_string(),
+        };
+        let pending = gtk::Label::new(Some(&pending_text));
+        pending.set_xalign(0.0);
+        pending.set_wrap(true);
+        pending.set_selectable(true);
+        pending.set_margin_top(18);
+        page.append(&pending);
+
+        page.upcast()
+    }
+}
+
+fn wrap_page(root: &gtk::Widget) -> gtk::Widget {
+    root.set_hexpand(true);
+    root.set_vexpand(true);
+    let scrolled = gtk::ScrolledWindow::new();
+    scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    scrolled.set_hexpand(true);
+    scrolled.set_vexpand(true);
+    scrolled.set_child(Some(root));
+    scrolled.upcast()
 }
 
 fn collect_matches(
