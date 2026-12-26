@@ -153,6 +153,12 @@ reaches parity.
   map diagnostics, quoted GTF output, default `<stem>.renamed.gxf` and
   directory-derived outputs, Result/Log reporting, file choosers, drop targets
   and Result/Log tabs.
+- **GXF Select** is ported end-to-end: GFF3/GTF detection, whole-line ID lists
+  (whitespace preserved, blank lines ignored, paste precedence over file
+  input), matching of `ID`/`Parent` or `transcript_id`/`gene_id`, GFF3 output
+  with a `##gff-version 3` header, unquoted GTF output without a header,
+  default `<stem>.selected.gxf` and directory-derived outputs, Result/Log
+  reporting, file choosers, drop targets and Result/Log tabs.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -225,16 +231,16 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Fasta Extract (Recommended), GXF ID
-Prefix, GXF Rename, Sequence Manipulate (Rev&Comp), Sequence Pattern Locate,
-SSRminer, Fasta Get Representative, Fasta Stats, Fasta Subseq (Basic), Fasta
-to Table Convert, Fasta Window Stat, ID Simplify, ID Prefix, ID Rename, Merge
-and Split, Table Column Unique, Table Collapse, Table Column selection, Table
-Row Manipulate, Table Transposition, Pretty Table, Batch String Replace, Text
-Block Extract, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation
-Calc, Simple q-PCR Summary, TAU Calc and Genbank Info. Extract behaviour, plus
-menu-path mapping. It also loads all thirty-six embedded pages, clicks Run,
-and checks Result/Log output; that GTK test is skipped when no display is
-available. For a session bus, use:
+Prefix, GXF Rename, GXF Select, Sequence Manipulate (Rev&Comp), Sequence
+Pattern Locate, SSRminer, Fasta Get Representative, Fasta Stats, Fasta Subseq
+(Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID Prefix, ID
+Rename, Merge and Split, Table Column Unique, Table Collapse, Table Column
+selection, Table Row Manipulate, Table Transposition, Pretty Table, Batch
+String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
+Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
+Extract behaviour, plus menu-path mapping. It also loads all thirty-seven
+embedded pages, clicks Run, and checks Result/Log output; that GTK test is
+skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

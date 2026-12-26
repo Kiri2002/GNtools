@@ -22,6 +22,7 @@ pub mod genbank_info_extract;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
 pub mod gxf_rename;
+pub mod gxf_select;
 pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
@@ -62,6 +63,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Genbank Info. Extract"
             | "GXF ID Prefix"
             | "GXF Rename"
+            | "GXF Select"
             | "ID Prefix"
             | "ID Rename"
             | "ID Simplify"
@@ -103,6 +105,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
+        "GXF Select" => gxf_select::setup(builder, window),
         "ID Prefix" => id_prefix::setup(builder, window),
         "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
@@ -2273,6 +2276,102 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFRename] Error: rename map neither pasted nor found:"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Select: pasted IDs with GFF3 header output, ID-file fallback,
+        // then missing-ID validation.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "GFF3/GTF Manipulate"], "GXF Select");
+            super::setup(&loaded.builder, &window, "GXF Select")
+                .expect("GXF Select setup should find all widgets");
+            let work_dir = temp_path("gxf-select-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let output = work_dir.join("input.selected.gxf");
+            let ids = work_dir.join("ids.txt");
+            std::fs::write(
+                &input,
+                "# comment\nchr1\tsrc\tgene\t100\t200\t.\t+\t.\tID=g1;Name=Gene1\nchr1\tsrc\tmRNA\t100\t200\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t150\t200\t.\t+\t.\tID=e1;Parent=t1\nchr2\tsrc\tregion\t1\t10\t.\t-\t.\tName=RegionOnly\n",
+            )
+            .unwrap();
+            std::fs::write(&ids, "t1\n").unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let id_entry: gtk::Entry = loaded.builder.object("id_list_entry").unwrap();
+            let id_textview: gtk::TextView = loaded.builder.object("id_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            id_textview.buffer().set_text("g1");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "##gff-version 3\nchr1\tsrc\tgene\t100\t200\t.\t+\t.\tID=g1;Name=Gene1\nchr1\tsrc\tmRNA\t100\t200\t.\t+\t.\tID=t1;Parent=g1\n"
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Select\nInput: {}\nOutput: {}\nFormat: GFF3\nID list entries: 1\nRecords kept: 2\n",
+                    input.display(),
+                    output.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFSelect] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[GXFSelect] ID list: paste"), "{log:?}");
+            assert!(
+                log.contains("[GXFSelect] Finished: 2 record(s) kept from a 1-ID list (GFF3)."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFSelect] Output: {}", output.display())),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            id_textview.buffer().set_text("");
+            id_entry.set_text(&ids.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "##gff-version 3\nchr1\tsrc\tmRNA\t100\t200\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t150\t200\t.\t+\t.\tID=e1;Parent=t1\n"
+            );
+            assert!(
+                result.contains("ID list entries: 1\nRecords kept: 2\n"),
+                "{result:?}"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[GXFSelect] ID list: {}", ids.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            id_entry.set_text(&work_dir.join("missing.ids").to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFSelect] Error: ID list neither pasted nor found:"),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");
