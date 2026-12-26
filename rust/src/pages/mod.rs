@@ -27,6 +27,7 @@ pub mod table_row_manipulate;
 pub mod table_transposition;
 pub mod tau_calc;
 pub mod text_block_extract;
+pub mod zip_utils;
 
 pub fn is_implemented(title: &str) -> bool {
     matches!(
@@ -51,6 +52,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Transposition"
             | "Tissue Specificity Index (TAU) Calc"
             | "Text Block Extract"
+            | "Zip Utils"
     )
 }
 
@@ -76,6 +78,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Transposition" => table_transposition::setup(builder, window),
         "Tissue Specificity Index (TAU) Calc" => tau_calc::setup(builder, window),
         "Text Block Extract" => text_block_extract::setup(builder, window),
+        "Zip Utils" => zip_utils::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -1287,6 +1290,92 @@ mod tests {
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(map);
             let _ = std::fs::remove_file(output);
+        }
+
+        // Zip Utils: default archive next to the packed directory, then
+        // unpacking into an explicit destination directory.
+        {
+            let loaded = load_page("Zip Utils");
+            super::setup(&loaded.builder, &window, "Zip Utils")
+                .expect("Zip Utils setup should find all widgets");
+            let work_dir = temp_path("zip-work");
+            let source = work_dir.join("source");
+            std::fs::create_dir_all(source.join("sub")).unwrap();
+            std::fs::write(source.join("a.txt"), "A\n").unwrap();
+            std::fs::write(source.join("sub").join("b.txt"), "B\n").unwrap();
+            let archive = work_dir.join("source.zip");
+
+            let pack_dir_entry: gtk::Entry = loaded.builder.object("pack_dir_entry").unwrap();
+            let pack_out_entry: gtk::Entry = loaded.builder.object("pack_out_entry").unwrap();
+            let pack_btn: gtk::Button = loaded.builder.object("pack_btn").unwrap();
+            let unpack_entry: gtk::Entry = loaded.builder.object("unpack_entry").unwrap();
+            let unpack_out_entry: gtk::Entry = loaded.builder.object("unpack_out_entry").unwrap();
+            let unpack_run_btn: gtk::Button = loaded.builder.object("unpack_run_btn").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            pack_dir_entry.set_text(&source.to_string_lossy());
+            pack_out_entry.set_text("");
+            pack_btn.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Packed: 2 file(s)"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Zip Utils\n\nPacked: 2 file(s)\nArchive: {}\n",
+                    archive.display()
+                )
+            );
+            assert!(archive.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[Zip] Packing {} ...", source.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Zip] Packed 2 file(s) into {}",
+                    archive.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[Zip] Pack done."), "{log:?}");
+
+            let target = work_dir.join("unpacked");
+            unpack_entry.set_text(&archive.to_string_lossy());
+            unpack_out_entry.set_text(&target.to_string_lossy());
+            unpack_run_btn.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Unpacked: 2 file(s)"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Zip Utils\n\nUnpacked: 2 file(s)\nDirectory: {}\n",
+                    target.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(target.join("source").join("a.txt")).unwrap(),
+                "A\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(target.join("source").join("sub").join("b.txt")).unwrap(),
+                "B\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[Zip] Unpacking {} ...", archive.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Zip] Unpacked 2 file(s) into {}",
+                    target.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[Zip] Unpack done."), "{log:?}");
+            assert!(pack_btn.is_sensitive());
+            assert!(unpack_run_btn.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
         }
 
         // Text Block Extract: default contain/extract, then case-insensitive

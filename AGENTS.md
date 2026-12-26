@@ -764,16 +764,20 @@ on the tree button appears only in that mixed case.
   end-to-end (multi-file key joins, NA padding, merged-key/file-name rows,
   duplicate-file de-duplication, append-only filtering, optional key-column
   removal, duplicate-key auto-collapse, tab/comma/space separators, default
-  `MergedTable.tsv` output) in `rust/src/pages/table_merge.rs`; all other tools
-  still open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch
-  and the shared `RunState` background runner (including main-thread delivery
-  of worker log messages). The Python app remains the canonical
-  implementation.
+  `MergedTable.tsv` output) in `rust/src/pages/table_merge.rs`. Zip Utils is
+  ported end-to-end (recursive directory packing, default `<directory>.zip`,
+  archive unpacking with the archive directory default, path-traversal and
+  absolute-member refusal, stored/deflate/bzip2/LZMA reading) in
+  `rust/src/pages/zip_utils.rs`; all other tools still open a placeholder.
+  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
+  background runner (including main-thread delivery of worker log messages).
+  The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9 and
-  `flate2` 1, `md-5` 0.10 and `regex` 1.
+  `flate2` 1, `md-5` 0.10, `regex` 1 and `zip` 9 (deflate, bzip2 and lzma
+  features).
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
   `rust/README.md`). Tests: `cargo test --manifest-path rust/Cargo.toml`
   (GTK page test runs under `dbus-run-session` and skips if no display).

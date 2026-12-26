@@ -43,6 +43,13 @@ reaches parity.
   de-duplication, append-only filtering, optional key-column removal,
   auto-collapse of duplicate keys, tab/comma/space separators, default
   `MergedTable.tsv` output and directory fallback, and Result/Log tabs.
+- **Zip Utils** is ported end-to-end: recursive directory packing with a
+  default `<directory>.zip`, archive unpacking with the archive directory as
+  the default destination, optional paths, path-traversal/absolute-member
+  refusal, stored/deflate/bzip2/LZMA read support, and Result/Log tabs.
+  Packing writes deflate entries. An archive written inside the source
+  directory is excluded from its own contents (avoiding Python's
+  self-inclusion quirk).
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -114,13 +121,13 @@ cargo test --manifest-path rust/Cargo.toml
 ```
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
-Table Append, Table Merge, Table Column Unique, Table Collapse, Table Column
-selection, Table Row Manipulate, Table Transposition, Pretty Table, Batch
-String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
-Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all twenty embedded
-pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
-no display is available. For a session bus, use:
+Table Append, Table Merge, Zip Utils, Table Column Unique, Table Collapse,
+Table Column selection, Table Row Manipulate, Table Transposition, Pretty
+Table, Batch String Replace, Text Block Extract, Expression Calculate
+(RPKM/FPKM/TPM), Expression Correlation Calc, Simple q-PCR Summary, TAU Calc
+and Genbank Info. Extract behaviour, plus menu-path mapping. It also loads all
+twenty-one embedded pages, clicks Run, and checks Result/Log output; that GTK
+test is skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml
