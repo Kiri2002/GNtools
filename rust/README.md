@@ -43,6 +43,10 @@ reaches parity.
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
   Regex separators use the Rust `regex` crate; Python look-around and
   backreference patterns are not supported.
+- **Table Collapse** is ported end-to-end: file input, regex separator,
+  header/comment handling, duplicate-row merging with `;` joins, remove
+  empty/duplicate and retain-first options, NA filling, short-line logs,
+  optional output file, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -57,9 +61,9 @@ File MD5Sum checksum/path-list/skip behaviour, the Invalid Char Clean
 replacement/blank-line/output behaviour, the Table Cast matrix/duplicate/skip
 behaviour, the Table Append key-join/quirk/warning behaviour, and menu-path
 behaviour, the Table Column Unique regex/header/frequency behaviour, and
-menu-path mapping. It also loads all six embedded pages, clicks Run, and checks
-Result/Log output; that GTK test is skipped when no display is available. For a
-session bus, use:
+the Table Collapse merge/cleanup/NA behaviour, and menu-path mapping. It also
+loads all seven embedded pages, clicks Run, and checks Result/Log output; that
+GTK test is skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

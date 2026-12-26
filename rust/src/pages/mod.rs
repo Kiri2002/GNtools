@@ -12,6 +12,7 @@ pub mod file_md5sum;
 pub mod invalid_char_clean;
 pub mod table_append;
 pub mod table_cast;
+pub mod table_collapse;
 pub mod table_column_unique;
 
 pub fn is_implemented(title: &str) -> bool {
@@ -23,6 +24,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Append"
             | "Table Cast"
             | "Table Column Unique"
+            | "Table Collapse"
     )
 }
 
@@ -34,6 +36,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
         "Table Column Unique" => table_column_unique::setup(builder, window),
+        "Table Collapse" => table_collapse::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -532,6 +535,67 @@ mod tests {
                 "{log:?}"
             );
             assert!(log.contains("[ColumnUnique] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Table Collapse: custom separator, duplicate-row merge, cleanup and
+        // missing-value filling.
+        {
+            let loaded = load_page("Table Collapse");
+            super::setup(&loaded.builder, &window, "Table Collapse")
+                .expect("Table Collapse setup should find all widgets");
+            let input = temp_path("collapse-input.tsv");
+            let output = temp_path("collapse-output.tsv");
+            std::fs::write(&input, "id,A,B\nr1,x;y,1\nr1,x,2\nr2,z\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let key_spin: gtk::SpinButton = loaded.builder.object("key_spin").unwrap();
+            key_spin.set_value(0.0);
+            let sep_entry: gtk::Entry = loaded.builder.object("sep_entry").unwrap();
+            sep_entry.set_text(",");
+            let comment_entry: gtk::Entry = loaded.builder.object("comment_entry").unwrap();
+            comment_entry.set_text("#");
+            let na_entry: gtk::Entry = loaded.builder.object("na_entry").unwrap();
+            na_entry.set_text("MISSING");
+            let header_check: gtk::CheckButton = loaded.builder.object("header_check").unwrap();
+            header_check.set_active(true);
+            let empty_check: gtk::CheckButton = loaded.builder.object("empty_check").unwrap();
+            empty_check.set_active(true);
+            let dup_check: gtk::CheckButton = loaded.builder.object("dup_check").unwrap();
+            dup_check.set_active(true);
+            let first_check: gtk::CheckButton = loaded.builder.object("first_check").unwrap();
+            first_check.set_active(false);
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Collapse\nOutput: {}\n\nid,A,B\nr1\tx;y\t1;2\nr2\tz\tMISSING\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "id,A,B\nr1\tx;y\t1;2\nr2\tz\tMISSING\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[Collapse] Collapsing {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[Collapse] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[Collapse] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);
