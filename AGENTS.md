@@ -709,10 +709,14 @@ on the tree button appears only in that mixed case.
   file) in `rust/src/pages/table_column_unique.rs`. Table Collapse is ported
   end-to-end (regex separator, header/comment handling, duplicate-row merging,
   remove empty/duplicate and retain-first flags, NA filling, short-line logs,
-  optional output file) in `rust/src/pages/table_collapse.rs`; all other tools
-  still open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch
-  and the shared `RunState` background runner (including main-thread delivery
-  of worker log messages). The Python app remains the canonical
+  optional output file) in `rust/src/pages/table_collapse.rs`. Table
+  Column(Simple) Manipulate is ported end-to-end (header-name or `Column N`
+  selection, negative indices, tab/comma/space separators, plain/gzip input,
+  comment/blank skipping, unknown-column and malformed/short-line logs,
+  optional output file) in `rust/src/pages/table_column_select.rs`; all other
+  tools still open a placeholder. `rust/src/pages/mod.rs` provides the page
+  dispatch and the shared `RunState` background runner (including main-thread
+  delivery of worker log messages). The Python app remains the canonical
   implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.

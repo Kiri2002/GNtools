@@ -13,6 +13,7 @@ pub mod invalid_char_clean;
 pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
+pub mod table_column_select;
 pub mod table_column_unique;
 
 pub fn is_implemented(title: &str) -> bool {
@@ -23,6 +24,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Invalid Char Clean"
             | "Table Append"
             | "Table Cast"
+            | "Table Column(Simple) Manipulate"
             | "Table Column Unique"
             | "Table Collapse"
     )
@@ -35,6 +37,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
+        "Table Column(Simple) Manipulate" => table_column_select::setup(builder, window),
         "Table Column Unique" => table_column_unique::setup(builder, window),
         "Table Collapse" => table_collapse::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
@@ -598,6 +601,89 @@ mod tests {
             assert!(log.contains("[Collapse] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Table Column(Simple) Manipulate: header-name selection and
+        // output file, then no-header index selection with the comma separator.
+        {
+            let loaded = load_page("Table Column(Simple) Manipulate");
+            super::setup(&loaded.builder, &window, "Table Column(Simple) Manipulate")
+                .expect("Table Column(Simple) Manipulate setup should find all widgets");
+            let input = temp_path("select-input.tsv");
+            let second_input = temp_path("select-comma.tsv");
+            let output = temp_path("select-output.tsv");
+            std::fs::write(
+                &input,
+                "#comment\nA\tB\tC\nx\t1\tp\ny\t2\tq\nz\t3\nshort\tx\n\n#comment\trow\n",
+            )
+            .unwrap();
+            std::fs::write(&second_input, "a,b,c\n1,2,3\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let header_check: gtk::CheckButton = loaded.builder.object("header_check").unwrap();
+            header_check.set_active(true);
+            let sep_dropdown: gtk::DropDown = loaded.builder.object("sep_dropdown").unwrap();
+            sep_dropdown.set_selected(0);
+            let comment_entry: gtk::Entry = loaded.builder.object("comment_entry").unwrap();
+            comment_entry.set_text("#");
+            let columns_textview: gtk::TextView =
+                loaded.builder.object("columns_textview").unwrap();
+            columns_textview.buffer().set_text("B\nA\n");
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Column(Simple) Manipulate\nOutput: {}\n\nB\tA\n1\tx\n2\ty\n3\tz\nx\tshort\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "B\tA\n1\tx\n2\ty\n3\tz\nx\tshort\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[ColumnSelect] Keeping 2 column(s) of {} ...",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[ColumnSelect] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ColumnSelect] Done."), "{log:?}");
+
+            result_view.buffer().set_text("");
+            input_entry.set_text(&second_input.to_string_lossy());
+            output_entry.set_text("");
+            header_check.set_active(false);
+            sep_dropdown.set_selected(1);
+            columns_textview.buffer().set_text("Column 2\nColumn 0\n");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, "# Table Column(Simple) Manipulate\nc\ta\n3\t1\n");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[ColumnSelect] Keeping 2 column(s) of {} ...",
+                    second_input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[ColumnSelect] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(second_input);
             let _ = std::fs::remove_file(output);
         }
     }
