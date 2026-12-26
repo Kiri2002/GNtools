@@ -88,7 +88,9 @@ pub fn detect_input_format(
     }
 }
 
-fn parse_fasta_headers<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<(String, String)> {
+pub(crate) fn parse_fasta_headers<'a>(
+    lines: impl IntoIterator<Item = &'a str>,
+) -> Vec<(String, String)> {
     let mut records = Vec::new();
     let mut header: Option<String> = None;
     let mut chunks = String::new();

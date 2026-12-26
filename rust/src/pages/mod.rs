@@ -15,6 +15,7 @@ pub mod fasta_subseq;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
+pub mod id_prefix;
 pub mod id_simplify;
 pub mod invalid_char_clean;
 pub mod pretty_table;
@@ -44,6 +45,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
+            | "ID Prefix"
             | "ID Simplify"
             | "Invalid Char Clean"
             | "Pretty Table"
@@ -74,6 +76,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
+        "ID Prefix" => id_prefix::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
@@ -1387,6 +1390,107 @@ mod tests {
             assert!(log.contains("[Zip] Unpack done."), "{log:?}");
             assert!(pack_btn.is_sensitive());
             assert!(unpack_run_btn.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // ID Prefix: prefix validation, normal prefixing, and
+        // directory-derived output.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "Fasta Tools"], "ID Prefix");
+            super::setup(&loaded.builder, &window, "ID Prefix")
+                .expect("ID Prefix setup should find all widgets");
+            let work_dir = temp_path("prefix-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("output.fa");
+            let derived = work_dir.join("input_prefixed.fasta");
+            std::fs::write(&input, ">Gene1 desc\nAC GT\n>Gene2\nTTTT\n").unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let prefix_entry: gtk::Entry = loaded.builder.object("prefix_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let progress_bar: gtk::ProgressBar = loaded.builder.object("progress_bar").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            prefix_entry.set_text("");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Error: Prefix is required.")
+            });
+            assert!(log.contains("Error: Prefix is required."), "{log:?}");
+            assert_eq!(read_view(&result_view), "");
+
+            prefix_entry.set_text("PRE X");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Error: Prefix must not contain whitespace.")
+            });
+            assert!(
+                log.contains("Error: Prefix must not contain whitespace."),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+
+            prefix_entry.set_text("PRE_");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains(">PRE_Gene1 desc"));
+            assert_eq!(result, ">PRE_Gene1 desc\nACGT\n>PRE_Gene2\nTTTT\n");
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                ">PRE_Gene1 desc\nACGT\n>PRE_Gene2\nTTTT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Prefix] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[Prefix] Prefix: 'PRE_'"), "{log:?}");
+            assert!(
+                log.contains(&format!(
+                    "[Prefix] Finished: 2 sequence(s) prefixed with 'PRE_'.\n[Prefix] Output written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            assert_eq!(progress_bar.fraction(), 0.0);
+
+            output_entry.set_text(&work_dir.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, ">PRE_Gene1 desc\nACGT\n>PRE_Gene2\nTTTT\n");
+            assert_eq!(output_entry.text().to_string(), derived.to_string_lossy());
+            assert_eq!(
+                std::fs::read_to_string(&derived).unwrap(),
+                ">PRE_Gene1 desc\nACGT\n>PRE_Gene2\nTTTT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Prefix] Starting: {} -> {}",
+                    input.display(),
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Prefix] Output written to: {}",
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            assert_eq!(progress_bar.fraction(), 0.0);
             let _ = std::fs::remove_dir_all(work_dir);
         }
 
