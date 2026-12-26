@@ -836,10 +836,14 @@ on the tree button appears only in that mixed case.
   unavailable. GXF mRNA Feature Re-calc is ported end-to-end (exon-like group
   detection, synthesized Recall mRNA records, attribute merge/copy, self-parent
   IDs, existing-ID filtering, normalized GFF3 output, skipped-record warnings)
-  in `rust/src/pages/gxf_mrna_feature_re_calc.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
-  shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  in `rust/src/pages/gxf_mrna_feature_re_calc.rs`. GXF Phase Check is ported
+  end-to-end (strand-aware CDS phase validation/correction, corrected and
+  problematic outputs, report and problematic-summary writers, output-directory
+  handling, and the no-CDS division-by-zero quirk) in
+  `rust/src/pages/gxf_phase_check.rs`; all other tools still open a placeholder.
+  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
+  background runner (including main-thread delivery of worker log messages).
+  The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

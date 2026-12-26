@@ -22,6 +22,7 @@ pub mod genbank_info_extract;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
 pub mod gxf_mrna_feature_re_calc;
+pub mod gxf_phase_check;
 pub mod gxf_quick_diagnosis;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
@@ -66,6 +67,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Genbank Info. Extract"
             | "GXF ID Prefix"
             | "GXF mRNA Feature Re-calc"
+            | "GXF Phase Check"
             | "GXF Quick Diagnosis"
             | "GXF Rename"
             | "GXF Region Overlap"
@@ -111,6 +113,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
         "GXF mRNA Feature Re-calc" => gxf_mrna_feature_re_calc::setup(builder, window),
+        "GXF Phase Check" => gxf_phase_check::setup(builder, window),
         "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
@@ -2677,6 +2680,120 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFRecall] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Phase Check: corrected/problematic output, report/summary files,
+        // result and log text, then output-directory validation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Phase Check",
+            );
+            super::setup(&loaded.builder, &window, "GXF Phase Check")
+                .expect("GXF Phase Check setup should find all widgets");
+            let work_dir = temp_path("gxf-phase-check-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let corrected = work_dir.join("input_corrected.gff3");
+            let problems = work_dir.join("input_problems.gff3");
+            let report = work_dir.join("input_report.txt");
+            let summary = work_dir.join("input_problematic_summary.txt");
+            std::fs::write(
+                &input,
+                "chr1\tsrc\tgene\t1\t1000\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t1\t300\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t1\t300\t.\t+\t.\tID=e1;Parent=t1\nchr1\tsrc\tCDS\t1\t98\t.\t+\t0\tID=d1;Parent=t1\nchr1\tsrc\tmRNA\t400\t700\t.\t+\t.\tID=t2;Parent=g1\nchr1\tsrc\texon\t400\t700\t.\t+\t.\tID=e2;Parent=t2\nchr1\tsrc\tCDS\t400\t498\t.\t+\t0\tID=c2;Parent=t2\nchr1\tsrc\tCDS\t499\t597\t.\t+\t1\tID=c3;Parent=t2\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_dir_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&corrected).unwrap(),
+                "chr1\tsrc\tgene\t1\t1000\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t400\t700\t.\t+\t.\tID=t2;Parent=g1\nchr1\tsrc\texon\t400\t700\t.\t+\t.\tID=e2;Parent=t2\nchr1\tsrc\tCDS\t400\t498\t.\t+\t0\tID=c2;Parent=t2\nchr1\tsrc\tCDS\t499\t597\t.\t+\t0\tID=c3;Parent=t2\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(&problems).unwrap(),
+                "chr1\tsrc\tmRNA\t1\t300\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t1\t300\t.\t+\t.\tID=e1;Parent=t1\nchr1\tsrc\tCDS\t1\t98\t.\t+\t0\tID=d1;Parent=t1\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(&summary).unwrap(),
+                "# Problematic Transcript IDs\n# One transcript ID per line\n# Format: TranscriptID\\tProblemDescription\n\nt1\tTotal CDS length (98) is not divisible by 3\n"
+            );
+            let report_text = std::fs::read_to_string(&report).unwrap();
+            assert!(
+                report_text.contains("Total Transcripts Processed: 2\nValid Transcripts: 1 (50.00%)\nProblematic Transcripts: 1 (50.00%)\n"),
+                "{report_text:?}"
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Phase Check\nInput: {}\nOutput directory: {}\nInput format: GFF3\nTranscripts: 2\nValid: 1\nCorrected: 1\nProblematic: 1\nRecords written to _corrected: 5\nRecords written to _problems: 3\n\nFiles:\n  {}\n  {}\n  {}\n  {}\n",
+                    input.display(),
+                    work_dir.display(),
+                    corrected.display(),
+                    problems.display(),
+                    report.display(),
+                    summary.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFPhase] Starting: {} -> {}",
+                    input.display(),
+                    work_dir.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFPhase] Corrected CDS phases go to <input>_corrected.gff3; problematic transcripts to <input>_problems.gff3."
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFPhase] Finished: 2 transcript(s), 1 valid, 1 problematic, 1 corrected."
+                ),
+                "{log:?}"
+            );
+            for path in [&corrected, &problems, &report, &summary] {
+                assert!(
+                    log.contains(&format!("[GXFPhase] Output: {}", path.display())),
+                    "{log:?}"
+                );
+            }
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            output_entry.set_text(&work_dir.join("missing").to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFPhase] Error: output directory not found:"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            output_entry.set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFPhase] Error: input GXF file not found: (not set)"),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");
