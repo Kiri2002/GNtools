@@ -812,10 +812,15 @@ on the tree button appears only in that mixed case.
   sanitization, 10k-line ID-file truncation, filter/contain/case flags,
   temporary pattern files, optional 50k result dialog; requires external
   `seqkit`; the Full Word checkbox is intentionally unused like Python) in
-  `rust/src/pages/fasta_extract_recommended.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
-  shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  `rust/src/pages/fasta_extract_recommended.rs`. GXF ID Prefix is ported
+  end-to-end (GFF3/GTF detection, shared ordered parser/writer, chromosome and
+  ID/Parent or gene_id/transcript_id prefixing, coordinate normalization,
+  quoted GTF output, default and directory output paths) in
+  `rust/src/pages/gxf_id_prefix.rs`, with the shared parser/writer in
+  `rust/src/pages/gxf_io.rs`; all other tools still open a placeholder.
+  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
+  background runner (including main-thread delivery of worker log messages).
+  The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

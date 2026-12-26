@@ -19,6 +19,8 @@ pub mod fasta_window_stat;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
+pub mod gxf_id_prefix;
+pub mod gxf_io;
 pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
@@ -57,6 +59,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
+            | "GXF ID Prefix"
             | "ID Prefix"
             | "ID Rename"
             | "ID Simplify"
@@ -96,6 +99,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
+        "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
         "ID Prefix" => id_prefix::setup(builder, window),
         "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
@@ -2103,6 +2107,78 @@ mod tests {
             } else {
                 assert!(log.contains("Error during extraction:"), "{log:?}");
             }
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF ID Prefix: GFF3 input, default output next to the input, result
+        // tab content, then empty-prefix validation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF ID Prefix",
+            );
+            super::setup(&loaded.builder, &window, "GXF ID Prefix")
+                .expect("GXF ID Prefix setup should find all widgets");
+            let work_dir = temp_path("gxf-id-prefix-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let output = work_dir.join("input.prefixed.gxf");
+            std::fs::write(
+                &input,
+                "# comment\nchr1\tsrc\tgene\t100\t200\t.\t+\t.\tID=g1;Name=Gene1\nchr1\tsrc\tmRNA\t100\t200\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t200\t150\t.\t+\t.\tID=e1;Parent=t1\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let prefix_entry: gtk::Entry = loaded.builder.object("prefix_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            prefix_entry.set_text("Sp_");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected_output = "Sp_chr1\tsrc\tgene\t100\t200\t.\t+\t.\tID=Sp_g1;Name=Gene1\nSp_chr1\tsrc\tmRNA\t100\t200\t.\t+\t.\tID=Sp_t1;Parent=Sp_g1\nSp_chr1\tsrc\texon\t150\t200\t.\t+\t.\tID=Sp_e1;Parent=Sp_t1\n";
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), expected_output);
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF ID Prefix\nInput: {}\nOutput: {}\nFormat: GFF3\nRecords: 3\nPrefix: Sp_\nPrefixed attributes: ID, Parent\n",
+                    input.display(),
+                    output.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFIDPrefix] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[GXFIDPrefix] Prefix: 'Sp_'"), "{log:?}");
+            assert!(
+                log.contains("[GXFIDPrefix] Finished: 3 record(s), format GFF3, keys ID, Parent."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFIDPrefix] Output: {}", output.display())),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            prefix_entry.set_text("   ");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFIDPrefix] Error: the prefix is empty."),
+                "{log:?}"
+            );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
