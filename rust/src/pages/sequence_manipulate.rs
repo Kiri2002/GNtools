@@ -214,13 +214,13 @@ fn records_from_lines<'a>(lines: impl IntoIterator<Item = &'a str>) -> Vec<(Stri
     records
 }
 
-fn records_from_file(path: &Path) -> Result<Vec<(String, String)>, String> {
+pub(crate) fn records_from_file(path: &Path) -> Result<Vec<(String, String)>, String> {
     let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
     let text = decode_utf8_ignore(&bytes);
     Ok(records_from_lines(split_universal_lines(&text)))
 }
 
-fn records_from_text(text: &str) -> Vec<(String, String)> {
+pub(crate) fn records_from_text(text: &str) -> Vec<(String, String)> {
     records_from_lines(py_splitlines(text))
 }
 
@@ -286,7 +286,7 @@ pub fn manipulate_sequences(
     })
 }
 
-fn python_abspath(path: &Path) -> PathBuf {
+pub(crate) fn python_abspath(path: &Path) -> PathBuf {
     let absolute = if path.is_absolute() {
         path.to_path_buf()
     } else {

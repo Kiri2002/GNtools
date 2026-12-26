@@ -772,7 +772,10 @@ on the tree button appears only in that mixed case.
   end-to-end (file/paste FASTA, first-token IDs and Query fallback,
   reverse/complement/RNA/case transforms, Only IDs/Only Seqs, wrapping,
   optional output and directory derivation, 1M-character preview) in
-  `rust/src/pages/sequence_manipulate.rs`; all other tools still open a
+  `rust/src/pages/sequence_manipulate.rs`. Fasta Stats is ported end-to-end
+  (file/paste FASTA, per-record GC/N/lowercase counts, sequence typing,
+  min/max/mean/median, N50, per-record and keep-only-length output, directory
+  derivation) in `rust/src/pages/fasta_stats.rs`; all other tools still open a
   placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
   shared `RunState` background runner (including main-thread delivery of
   worker log messages). The Python app remains the canonical implementation.

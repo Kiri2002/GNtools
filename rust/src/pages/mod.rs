@@ -10,6 +10,7 @@ use gtk::prelude::*;
 pub mod batch_string_replace;
 pub mod expression_calculate;
 pub mod expression_correlation;
+pub mod fasta_stats;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
@@ -36,6 +37,7 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
+            | "Fasta Stats"
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
@@ -63,6 +65,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
+        "Fasta Stats" => fasta_stats::setup(builder, window),
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
@@ -1378,6 +1381,116 @@ mod tests {
             assert!(log.contains("[Zip] Unpack done."), "{log:?}");
             assert!(pack_btn.is_sensitive());
             assert!(unpack_run_btn.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Fasta Stats: full stats with an explicit output, directory-derived
+        // keep-only output, and pasted raw-sequence input.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "Fasta Tools"], "Fasta Stats");
+            super::setup(&loaded.builder, &window, "Fasta Stats")
+                .expect("Fasta Stats setup should find all widgets");
+            let work_dir = temp_path("stats-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("stats.tsv");
+            let derived = work_dir.join("input.stat.tsv");
+            std::fs::write(&input, ">s1 desc\nACGTN\n>s2\nGGCCaa\n>s3\nACGU\n").unwrap();
+
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_fasta_entry").unwrap();
+            let seq_textview: gtk::TextView = loaded.builder.object("seq_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_stat_entry").unwrap();
+            let keep_only_check: gtk::CheckButton =
+                loaded.builder.object("keep_only_length_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let progress_bar: gtk::ProgressBar = loaded.builder.object("progress_bar").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            let summary = "Total_Len: 15\nTotal_Seq_Num: 3\nTotal_N_Counts: 1\nTotal_LowCase_Counts: 2\nTotal_GC_content (%): 57.14\nMinimum Len: 4\nMaximum Len: 6\nMean Len: 5.00\nMedian Len: 5\nN50: 5\nMin Length ID: s3\nMax Length ID: s2\n";
+            input_notebook.set_current_page(Some(0));
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            keep_only_check.set_active(false);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Total_Len: 15"));
+            assert_eq!(result, summary);
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "SeqID\tLength\tGC_Content\tN_Counts\tSeq_Type\ns1\t5\t50.00\t1\tDNA\ns2\t6\t66.67\t0\tDNA\ns3\t4\t50.00\t0\tRNA\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Stats] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Stats] Finished: 3 sequence(s), total length 15."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Stats] Per-sequence stats written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            assert_eq!(progress_bar.fraction(), 0.0);
+
+            keep_only_check.set_active(true);
+            output_entry.set_text(&work_dir.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, summary);
+            assert_eq!(output_entry.text().to_string(), derived.to_string_lossy());
+            assert_eq!(
+                std::fs::read_to_string(&derived).unwrap(),
+                "SeqID\tLength\ns1\t5\ns2\t6\ns3\t4\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Stats] Starting: {} -> {}",
+                    input.display(),
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Stats] Per-sequence stats written to: {}",
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+
+            input_notebook.set_current_page(Some(1));
+            seq_textview.buffer().set_text("ACGT\n");
+            output_entry.set_text("");
+            keep_only_check.set_active(false);
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                "Total_Len: 4\nTotal_Seq_Num: 1\nTotal_N_Counts: 0\nTotal_LowCase_Counts: 0\nTotal_GC_content (%): 50.00\nMinimum Len: 4\nMaximum Len: 4\nMean Len: 4.00\nMedian Len: 4\nN50: 4\nMin Length ID: Query\nMax Length ID: Query\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[Stats] Starting: Seq Input (no output file)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Stats] Finished: 1 sequence(s), total length 4."),
+                "{log:?}"
+            );
             let _ = std::fs::remove_dir_all(work_dir);
         }
 
