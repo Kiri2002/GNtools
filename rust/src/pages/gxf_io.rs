@@ -30,6 +30,7 @@ pub struct GxfRecord {
     pub strand: String,
     pub phase: String,
     pub attributes: Vec<(String, Vec<String>)>,
+    pub original: String,
 }
 
 pub fn read_gxf_text(path: &Path) -> Result<String, String> {
@@ -161,6 +162,20 @@ fn parse_python_float(value: &str) -> Result<f64, String> {
         .map_err(|_| format!("could not convert string to float: {}", python_repr(value)))
 }
 
+pub fn parse_python_int(value: &str) -> Result<i64, String> {
+    let cleaned: String = value
+        .trim()
+        .chars()
+        .filter(|character| *character != '_')
+        .collect();
+    cleaned.parse::<i64>().map_err(|_| {
+        format!(
+            "invalid literal for int() with base 10: {}",
+            python_repr(value)
+        )
+    })
+}
+
 pub fn parse_gxf_records(text: &str, gxf_type: GxfType) -> Result<Vec<GxfRecord>, String> {
     let mut records = Vec::new();
     for line in py_splitlines(text) {
@@ -201,9 +216,107 @@ pub fn parse_gxf_records(text: &str, gxf_type: GxfType) -> Result<Vec<GxfRecord>
             strand: columns[6].to_string(),
             phase: columns[7].to_string(),
             attributes,
+            original: line.to_string(),
         });
     }
     Ok(records)
+}
+
+fn pop_attribute(attributes: &mut Vec<(String, Vec<String>)>, key: &str) -> Option<Vec<String>> {
+    let index = attributes
+        .iter()
+        .position(|(attribute_key, _)| attribute_key == key)?;
+    Some(attributes.remove(index).1)
+}
+
+fn append_unique(values: &mut Vec<String>, additions: Vec<String>) {
+    for value in additions {
+        add_unique(values, value);
+    }
+}
+
+fn set_parent_values(attributes: &mut Vec<(String, Vec<String>)>, values: Vec<String>) {
+    if let Some((_, existing)) = attributes.iter_mut().find(|(key, _)| key == "Parent") {
+        append_unique(existing, values);
+    } else {
+        attributes.push(("Parent".to_string(), values));
+    }
+}
+
+fn contains_ci(text: &str, needle: &str) -> bool {
+    text.to_ascii_lowercase().contains(needle)
+}
+
+fn has_transcript_word(text: &str) -> bool {
+    let lower = text.to_ascii_lowercase();
+    let mut offset = 0usize;
+    while let Some(found) = lower[offset..].find("transcript") {
+        let end = offset + found + "transcript".len();
+        let boundary = match lower[end..].chars().next() {
+            Some(character) => !(character.is_alphanumeric() || character == '_'),
+            None => true,
+        };
+        if boundary {
+            return true;
+        }
+        offset = offset + found + 1;
+    }
+    false
+}
+
+fn starts_or_ends_with_codon(feature: &str, word: &str) -> bool {
+    contains_ci(feature, word)
+}
+
+pub fn gtf_to_gff(record: &mut GxfRecord) {
+    let feature = record.feature.clone();
+    if feature.eq_ignore_ascii_case("gene") {
+        if let Some(values) = pop_attribute(&mut record.attributes, "gene_id") {
+            set_attribute(&mut record.attributes, "ID".to_string(), values);
+        }
+        return;
+    }
+    if contains_ci(&feature, "mrna") || has_transcript_word(&feature) {
+        record.feature = "mRNA".to_string();
+        for key in ["gene_id", "geneID", "gene_name"] {
+            if let Some(values) = pop_attribute(&mut record.attributes, key) {
+                set_parent_values(&mut record.attributes, values);
+                break;
+            }
+        }
+        if let Some(values) = pop_attribute(&mut record.attributes, "transcript_id") {
+            set_attribute(&mut record.attributes, "ID".to_string(), values);
+        }
+        return;
+    }
+    let is_exon = contains_ci(&feature, "exon");
+    let is_cds = contains_ci(&feature, "cds");
+    let is_utr = contains_ci(&feature, "utr");
+    if !(is_exon
+        || is_cds
+        || is_utr
+        || starts_or_ends_with_codon(&feature, "stop_codon")
+        || starts_or_ends_with_codon(&feature, "start_codon"))
+    {
+        return;
+    }
+    if let Some(values) = pop_attribute(&mut record.attributes, "transcript_id") {
+        set_attribute(&mut record.attributes, "Parent".to_string(), values);
+    } else if is_exon {
+        if let Some(values) = pop_attribute(&mut record.attributes, "transcriptId") {
+            set_attribute(&mut record.attributes, "Parent".to_string(), values);
+        }
+    } else if is_cds {
+        if let Some(values) = pop_attribute(&mut record.attributes, "proteinId") {
+            set_attribute(&mut record.attributes, "Parent".to_string(), values);
+        }
+    } else if let Some(values) = pop_attribute(&mut record.attributes, "transcriptId") {
+        set_attribute(&mut record.attributes, "Parent".to_string(), values);
+    } else if let Some(values) = pop_attribute(&mut record.attributes, "proteinId") {
+        set_attribute(&mut record.attributes, "Parent".to_string(), values);
+    } else if let Some(values) = pop_attribute(&mut record.attributes, "name") {
+        set_parent_values(&mut record.attributes, values);
+    }
 }
 
 fn record_columns(record: &GxfRecord) -> Vec<&str> {

@@ -21,6 +21,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
+pub mod gxf_region_overlap;
 pub mod gxf_rename;
 pub mod gxf_select;
 pub mod id_prefix;
@@ -63,6 +64,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Genbank Info. Extract"
             | "GXF ID Prefix"
             | "GXF Rename"
+            | "GXF Region Overlap"
             | "GXF Select"
             | "ID Prefix"
             | "ID Rename"
@@ -105,6 +107,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
+        "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
         "GXF Select" => gxf_select::setup(builder, window),
         "ID Prefix" => id_prefix::setup(builder, window),
         "ID Rename" => id_rename::setup(builder, window),
@@ -2372,6 +2375,113 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFSelect] Error: ID list neither pasted nor found:"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Region Overlap: pasted regions, hierarchy-ordered output with a
+        // region marker, extend validation, then missing-region validation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Region Overlap",
+            );
+            super::setup(&loaded.builder, &window, "GXF Region Overlap")
+                .expect("GXF Region Overlap setup should find all widgets");
+            let work_dir = temp_path("gxf-region-overlap-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let output = work_dir.join("input.overlapping.gxf");
+            std::fs::write(
+                &input,
+                "chr1\tsrc\tgene\t100\t1000\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t100\t1000\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t200\t300\t.\t+\t.\tID=e1;Parent=t1\nchr1\tsrc\tgene\t5000\t6000\t.\t+\t.\tID=g2\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let region_entry: gtk::Entry = loaded.builder.object("region_file_entry").unwrap();
+            let region_textview: gtk::TextView = loaded.builder.object("region_textview").unwrap();
+            let extend_entry: gtk::Entry = loaded.builder.object("extend_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(extend_entry.text().to_string(), "2000");
+            input_entry.set_text(&input.to_string_lossy());
+            extend_entry.set_text("0");
+            region_textview.buffer().set_text("chr1\t+\t220\t220\n");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "# chr1\t+\t220\t220\nchr1\tsrc\tgene\t100\t1000\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t100\t1000\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t200\t300\t.\t+\t.\tID=e1;Parent=t1\n"
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Region Overlap\nInput: {}\nOutput: {}\nInput format: GFF3\nRegions: 1 on 1 chromosome(s)\nExtend length: 0\nIgnore strand: False\nRecords written: 3\n",
+                    input.display(),
+                    output.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFOverlap] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFOverlap] Regions: paste, extend 0, ignore strand: False"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFOverlap] Finished: 3 record(s) written from 1 region(s) on 1 chromosome(s)."
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFOverlap] Output: {}", output.display())),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            extend_entry.set_text("-1");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFOverlap] Error: Extend Length must be a non-negative integer."),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            extend_entry.set_text("abc");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFOverlap] Error: Extend Length must be a non-negative integer."),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            extend_entry.set_text("0");
+            region_textview.buffer().set_text("");
+            region_entry.set_text(&work_dir.join("missing.regions").to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFOverlap] Error: region file not found:"),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");
