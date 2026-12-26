@@ -16,6 +16,7 @@ pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod id_prefix;
+pub mod id_rename;
 pub mod id_simplify;
 pub mod invalid_char_clean;
 pub mod pretty_table;
@@ -46,6 +47,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "ID Prefix"
+            | "ID Rename"
             | "ID Simplify"
             | "Invalid Char Clean"
             | "Pretty Table"
@@ -77,6 +79,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "ID Prefix" => id_prefix::setup(builder, window),
+        "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
@@ -1390,6 +1393,84 @@ mod tests {
             assert!(log.contains("[Zip] Unpack done."), "{log:?}");
             assert!(pack_btn.is_sensitive());
             assert!(unpack_run_btn.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // ID Rename: default map text, empty-map rejection, malformed map
+        // line, unused/duplicate warnings, and mapped FASTA output.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "Fasta Tools"], "ID Rename");
+            super::setup(&loaded.builder, &window, "ID Rename")
+                .expect("ID Rename setup should find all widgets");
+            let work_dir = temp_path("rename-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("output.fa");
+            std::fs::write(
+                &input,
+                ">Old1 desc\nAC GT\n>Old2\nTTTT\n>Old3 desc\nGG\n>Old1 again\nAA\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let map_textview: gtk::TextView = loaded.builder.object("map_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let progress_bar: gtk::ProgressBar = loaded.builder.object("progress_bar").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(
+                read_view(&map_textview),
+                "# OldName\tNewName\n# Unigene_1\tNewGene_1\n"
+            );
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Error: Rename map is empty.")
+            });
+            assert!(
+                log.contains("Error: Rename map is empty. Expected lines: OldName<TAB>NewName"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+
+            map_textview
+                .buffer()
+                .set_text("Old1\tNew1\nOld2\tNew1\nUnused\tX\nbad\n");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains(">New1 desc"));
+            assert_eq!(
+                result,
+                ">New1 desc\nACGT\n>New1\nTTTT\n>Old3 desc\nGG\n>New1 again\nAA\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                ">New1 desc\nACGT\n>New1\nTTTT\n>Old3 desc\nGG\n>New1 again\nAA\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[Rename] Line 4: expected OldName<TAB>NewName, got: 'bad'"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Rename] Starting: {} -> {} | 3 map entries",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Rename] Finished: 4 sequence(s); 3 renamed, 1 unchanged.\n[Rename] Warning: 1 rename map entry(ies) did not match any sequence ID.\n[Rename] Warning: 2 duplicate output ID(s) encountered.\n[Rename] Warning: 1 malformed map line(s).\n[Rename] Output written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            assert_eq!(progress_bar.fraction(), 0.0);
             let _ = std::fs::remove_dir_all(work_dir);
         }
 

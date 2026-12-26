@@ -81,6 +81,13 @@ reaches parity.
   output and `_prefixed.fasta` directory derivation, 1,000,000-character
   preview truncation, and Result/Log tabs. Input is read before the output is
   opened, so same-path output is safe.
+- **ID Rename** is ported end-to-end: rename-map text or loaded map files,
+  tab/whitespace map parsing, last-key-wins duplicates, malformed-map
+  diagnostics, mapped/unmapped/duplicate-output counts, unused-map warnings,
+  header description preservation, 60-column FASTA output, optional output and
+  `_renamed.fasta` directory derivation, 1,000,000-character preview
+  truncation, map drag-and-drop, and Result/Log tabs. Input is read before the
+  output is opened, so same-path output is safe.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -153,12 +160,12 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Sequence Manipulate (Rev&Comp), Fasta
-Stats, Fasta Subseq (Basic), ID Simplify, ID Prefix, Table Column Unique,
-Table Collapse, Table Column selection, Table Row Manipulate, Table
+Stats, Fasta Subseq (Basic), ID Simplify, ID Prefix, ID Rename, Table Column
+Unique, Table Collapse, Table Column selection, Table Row Manipulate, Table
 Transposition, Pretty Table, Batch String Replace, Text Block Extract,
 Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc, Simple
 q-PCR Summary, TAU Calc and Genbank Info. Extract behaviour, plus menu-path
-mapping. It also loads all twenty-six embedded pages, clicks Run, and checks
+mapping. It also loads all twenty-seven embedded pages, clicks Run, and checks
 Result/Log output; that GTK test is skipped when no display is available. For
 a session bus, use:
 

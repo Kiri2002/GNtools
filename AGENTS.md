@@ -785,10 +785,14 @@ on the tree button appears only in that mixed case.
   in `rust/src/pages/id_simplify.rs`. ID Prefix is ported end-to-end (FASTA
   input, required/whitespace-checked prefix, full-header splitting with
   descriptions, Query/Unnamed fallbacks, 60-column output, 1M preview) in
-  `rust/src/pages/id_prefix.rs`; all other tools still open a placeholder.
-  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
-  background runner (including main-thread delivery of worker log messages).
-  The Python app remains the canonical implementation.
+  `rust/src/pages/id_prefix.rs`. ID Rename is ported end-to-end (map text or
+  loaded map files, tab/whitespace map parsing, last-key-wins, malformed-map
+  diagnostics, renamed/unchanged/duplicate/unused summary, header description
+  preservation, 60-column output, 1M preview) in `rust/src/pages/id_rename.rs`;
+  all other tools still open a placeholder. `rust/src/pages/mod.rs` provides
+  the page dispatch and the shared `RunState` background runner (including
+  main-thread delivery of worker log messages). The Python app remains the
+  canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
