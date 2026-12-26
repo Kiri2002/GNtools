@@ -59,6 +59,10 @@ reaches parity.
   selection, Match/Contain/Equal/Bigger/Smaller conditions, case/regex pattern
   handling, Extract/Filter modes, ID-list sorting, plain/gzip input,
   short-line logs, optional output file, and Result/Log tabs.
+- **Tissue Specificity Index (TAU) Calc** is ported end-to-end: expression
+  matrix file input, per-row TAU, preferred-sample selection, invalid-value
+  logs, JDK 17 `Double.toString` output, optional output file, and Result/Log
+  tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -68,14 +72,11 @@ reaches parity.
 cargo test --manifest-path rust/Cargo.toml
 ```
 
-The suite covers the File Line Count counting/formatting/gzip behaviour, the
-File MD5Sum checksum/path-list/skip behaviour, the Invalid Char Clean
-replacement/blank-line/output behaviour, the Table Cast matrix/duplicate/skip
-behaviour, the Table Append key-join/quirk/warning behaviour, and menu-path
-behaviour, the Table Column Unique regex/header/frequency behaviour, and
-the Table Collapse merge/cleanup/NA behaviour, and menu-path mapping. It also
-loads all ten embedded pages, clicks Run, and checks Result/Log output; that
-GTK test is skipped when no display is available. For a session bus, use:
+The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
+Table Append, Table Column Unique, Table Collapse, Table Column selection,
+Table Row Manipulate and TAU Calc behaviour, plus menu-path mapping. It also
+loads all eleven embedded pages, clicks Run, and checks Result/Log output;
+that GTK test is skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

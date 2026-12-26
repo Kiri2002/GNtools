@@ -17,6 +17,7 @@ pub mod table_column_batch_select;
 pub mod table_column_select;
 pub mod table_column_unique;
 pub mod table_row_manipulate;
+pub mod tau_calc;
 
 pub fn is_implemented(title: &str) -> bool {
     matches!(
@@ -31,6 +32,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Column Unique"
             | "Table Collapse"
             | "Table Row Manipulate"
+            | "Tissue Specificity Index (TAU) Calc"
     )
 }
 
@@ -46,6 +48,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Column Unique" => table_column_unique::setup(builder, window),
         "Table Collapse" => table_collapse::setup(builder, window),
         "Table Row Manipulate" => table_row_manipulate::setup(builder, window),
+        "Tissue Specificity Index (TAU) Calc" => tau_calc::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -205,13 +208,17 @@ mod tests {
         }
     }
 
-    fn load_page(title: &str) -> crate::page_loader::LoadedPage {
-        let menu_path = vec![
-            "Others".to_string(),
-            "Table/Text File Manipulator".to_string(),
-        ];
+    fn load_page_in(menu_path: &[&str], title: &str) -> crate::page_loader::LoadedPage {
+        let menu_path: Vec<String> = menu_path
+            .iter()
+            .map(|segment| (*segment).to_string())
+            .collect();
         crate::page_loader::load(&menu_path, title)
             .unwrap_or_else(|error| panic!("{title} should load from the gresource: {error}"))
+    }
+
+    fn load_page(title: &str) -> crate::page_loader::LoadedPage {
+        load_page_in(&["Others", "Table/Text File Manipulator"], title)
     }
 
     #[test]
@@ -851,6 +858,55 @@ mod tests {
                 "{log:?}"
             );
             assert!(log.contains("[RowManipulate] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // TAU Calc: file input, optional output file and Java double output.
+        {
+            let loaded = load_page_in(
+                &["Others", "Gene Expression"],
+                "Tissue Specificity Index (TAU) Calc",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Tissue Specificity Index (TAU) Calc",
+            )
+            .expect("TAU Calc setup should find all widgets");
+            let input = temp_path("tau-input.tsv");
+            let output = temp_path("tau-output.tsv");
+            std::fs::write(
+                &input,
+                "Gene\tS1\tS2\tS3\nG1\t1\t3\t2\nG2\t0\t0\t0\nG3\t2\t2\t2\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected = "Preferred Sample\tTAU Index\tGene\tS1\tS2\tS3\nS2\t0.5\tG1\t1\t3\t2\nS1\t0.0\tG2\t0\t0\t0\nS1\t0.0\tG3\t2\t2\t2\n";
+            assert_eq!(
+                result,
+                format!("# TAU Calc\nOutput: {}\n\n{expected}", output.display())
+            );
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[TAU] Computing TAU for {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[TAU] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[TAU] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);

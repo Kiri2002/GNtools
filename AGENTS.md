@@ -721,10 +721,13 @@ on the tree button appears only in that mixed case.
   end-to-end (header/`Column N` selection, Match/Contain/Equal/Bigger/Smaller
   conditions, case/regex pattern handling, Extract/Filter modes, ID-list
   sorting, gzip input, short-line logs, optional output file) in
-  `rust/src/pages/table_row_manipulate.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
-  shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  `rust/src/pages/table_row_manipulate.rs`. TAU Calc is ported end-to-end
+  (expression matrix file input, per-row TAU, preferred sample, invalid-value
+  logs, JDK 17 `Double.toString` output, optional output file) in
+  `rust/src/pages/tau_calc.rs`; all other tools still open a placeholder.
+  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
+  background runner (including main-thread delivery of worker log messages).
+  The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
