@@ -753,7 +753,11 @@ on the tree button appears only in that mixed case.
   Calculate (RPKM/FPKM/TPM) is ported end-to-end (counts + gene lengths,
   RPKM/FPKM/TPM normalisation, missing/zero-length skips, default
   `Expression_Normalized.tab` output, JDK double formatting) in
-  `rust/src/pages/expression_calculate.rs`; all other tools still open a
+  `rust/src/pages/expression_calculate.rs`. Expression Correlation Calc is
+  ported end-to-end (Pearson sample-column matrix, Python-compatible NaN
+  handling, Java/TBtools four-decimal formatting, default
+  `CorrelationMatrix.tab` output, 100k-character result preview) in
+  `rust/src/pages/expression_correlation.rs`; all other tools still open a
   placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
   shared `RunState` background runner (including main-thread delivery of
   worker log messages). The Python app remains the canonical implementation.

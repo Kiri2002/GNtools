@@ -90,6 +90,10 @@ reaches parity.
   gene-length tables, RPKM/FPKM and TPM normalisation, missing/zero-length
   skips, default `Expression_Normalized.tab` output, directory-output
   fallback, JDK double formatting, and Result/Log summaries.
+- **Expression Correlation Calc** is ported end-to-end: Pearson correlation
+  matrices of sample columns, Python-compatible NaN handling, Java/TBtools
+  four-decimal formatting, default `CorrelationMatrix.tab` output and
+  directory fallback, 100k-character result preview, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -102,10 +106,11 @@ cargo test --manifest-path rust/Cargo.toml
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Column Unique, Table Collapse, Table Column selection,
 Table Row Manipulate, Table Transposition, Pretty Table, Batch String Replace,
-Text Block Extract, Expression Calculate (RPKM/FPKM/TPM), TAU Calc and Genbank
-Info. Extract behaviour, plus menu-path mapping. It also loads all seventeen
-embedded pages, clicks Run, and checks Result/Log output; that GTK test is
-skipped when no display is available. For a session bus, use:
+Text Block Extract, Expression Calculate (RPKM/FPKM/TPM), Expression
+Correlation Calc, TAU Calc and Genbank Info. Extract behaviour, plus menu-path
+mapping. It also loads all eighteen embedded pages, clicks Run, and checks
+Result/Log output; that GTK test is skipped when no display is available. For a
+session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

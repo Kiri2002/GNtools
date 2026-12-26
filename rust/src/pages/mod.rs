@@ -9,6 +9,7 @@ use gtk::prelude::*;
 
 pub mod batch_string_replace;
 pub mod expression_calculate;
+pub mod expression_correlation;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
@@ -30,6 +31,7 @@ pub fn is_implemented(title: &str) -> bool {
         title,
         "Batch String Replace"
             | "Expression Calculate (RPKM/FPKM/TPM)"
+            | "Expression Correlation Calc"
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
@@ -52,6 +54,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
     match title {
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
+        "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
@@ -1350,6 +1353,82 @@ mod tests {
             let _ = std::fs::remove_dir_all(work_dir);
             let _ = std::fs::remove_file(lengths);
             let _ = std::fs::remove_file(tpm_output);
+        }
+
+        // Expression Correlation: default output and preview, then an
+        // explicit output file.
+        {
+            let loaded = load_page_in(&["Others", "HTS Data"], "Expression Correlation Calc");
+            super::setup(&loaded.builder, &window, "Expression Correlation Calc")
+                .expect("Expression Correlation setup should find all widgets");
+            let work_dir = temp_path("exprcorr-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let matrix = work_dir.join("matrix.tsv");
+            let explicit_output = temp_path("exprcorr-explicit.tab");
+            std::fs::write(
+                &matrix,
+                "GeneID\tS1\tS2\tS3\nG1\t1\t5\t2\nG2\t2\t4\t8\nG3\t3\t3\t5\nG4\t4\t2\t1\nG5\t5\t1\t9\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&matrix.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let expected_output =
+                "\tS1\tS2\tS3\nS1\t1.0\t-1.0\t.313\nS2\t-1.0\t1.0\t-.313\nS3\t.313\t-.313\t1.0\n";
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let default_output = work_dir.join("CorrelationMatrix.tab");
+            assert_eq!(
+                result,
+                format!(
+                    "# Expression Correlation Calc\nGenes: 5\nSamples: 3\nOutput: {}\n\n{expected_output}",
+                    default_output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&default_output).unwrap(),
+                expected_output
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[ExprCorr] Calculating correlations ..."),
+                "{log:?}"
+            );
+            assert!(log.contains("[ExprCorr] 5 gene(s), 3 sample(s)"), "{log:?}");
+            assert!(
+                log.contains(&format!("[ExprCorr] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ExprCorr] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            output_entry.set_text(&explicit_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Expression Correlation Calc\nGenes: 5\nSamples: 3\nOutput: {}\n\n{expected_output}",
+                    explicit_output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&explicit_output).unwrap(),
+                expected_output
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[ExprCorr] Wrote {}", explicit_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ExprCorr] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+            let _ = std::fs::remove_file(explicit_output);
         }
     }
 }
