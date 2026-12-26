@@ -697,11 +697,14 @@ on the tree button appears only in that mixed case.
   Result/Log tabs) in `rust/src/pages/file_md5sum.rs`. Invalid Char Clean is
   ported end-to-end (ASCII blank-line skip, non-tab/non-ASCII replacement with
   UTF-16 non-BMP `__`, optional output file, file choosers/drop targets and
-  live worker logs) in `rust/src/pages/invalid_char_clean.rs`; all other tools
-  still open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch
-  and the shared `RunState` background runner (including main-thread delivery
-  of worker log messages). The Python app remains the canonical
-  implementation.
+  live worker logs) in `rust/src/pages/invalid_char_clean.rs`. Table Cast is
+  ported end-to-end (file/paste input, Python-compatible splitlines, tab-field
+  trailing-empty trimming, first-seen row/column order, duplicate `;` joins,
+  configurable NA, optional output file) in `rust/src/pages/table_cast.rs`; all
+  other tools still open a placeholder. `rust/src/pages/mod.rs` provides the
+  page dispatch and the shared `RunState` background runner (including
+  main-thread delivery of worker log messages). The Python app remains the
+  canonical implementation.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9 and
   `flate2` 1, and `md-5` 0.10.

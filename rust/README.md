@@ -31,6 +31,10 @@ reaches parity.
   with the UTF-16 non-BMP double-underscore quirk, ASCII blank-line skipping,
   optional output file, drag-and-drop/file choosers, live worker logs, and
   Result/Log tabs.
+- **Table Cast** is ported end-to-end: three-column input from a file or pasted
+  text, Python-compatible line splitting, trailing-empty tab-field trimming,
+  first-seen row/column order, duplicate-cell `;` joins, configurable NA,
+  optional output file, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -42,9 +46,10 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers the File Line Count counting/formatting/gzip behaviour, the
 File MD5Sum checksum/path-list/skip behaviour, the Invalid Char Clean
-replacement/blank-line/output behaviour, and menu-path mapping. It also loads
-all three embedded pages, clicks Run, and checks Result/Log output; that GTK
-test is skipped when no display is available. For a session bus, use:
+replacement/blank-line/output behaviour, the Table Cast matrix/duplicate/skip
+behaviour, and menu-path mapping. It also loads all four embedded pages, clicks
+Run, and checks Result/Log output; that GTK test is skipped when no display is
+available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

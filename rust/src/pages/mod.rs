@@ -10,11 +10,12 @@ use gtk::prelude::*;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod invalid_char_clean;
+pub mod table_cast;
 
 pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
-        "File Line Count" | "File MD5Sum" | "Invalid Char Clean"
+        "File Line Count" | "File MD5Sum" | "Invalid Char Clean" | "Table Cast"
     )
 }
 
@@ -23,6 +24,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
+        "Table Cast" => table_cast::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -309,6 +311,73 @@ mod tests {
                 "{log:?}"
             );
             assert!(log.contains("[Clean] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Table Cast: file input with output file, then pasted input with a
+        // custom NA value and no output file.
+        {
+            let loaded = load_page("Table Cast");
+            super::setup(&loaded.builder, &window, "Table Cast")
+                .expect("Table Cast setup should find all widgets");
+            let input = temp_path("cast-input.tsv");
+            let output = temp_path("cast-output.tsv");
+            std::fs::write(&input, "r1\tc1\tv1\nr1\tc2\tv2\nr2\tc1\tv3\n").unwrap();
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            input_notebook.set_current_page(Some(0));
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let na_entry: gtk::Entry = loaded.builder.object("na_entry").unwrap();
+            let paste: gtk::TextView = loaded.builder.object("paste_textview").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Cast\nOutput: {}\n\n\tc1\tc2\nr1\tv1\tv2\nr2\tv3\tNA\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "\tc1\tc2\nr1\tv1\tv2\nr2\tv3\tNA\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[TableCast] Casting {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[TableCast] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[TableCast] Done."), "{log:?}");
+
+            result_view.buffer().set_text("");
+            input_notebook.set_current_page(Some(1));
+            paste.buffer().set_text("r1\tc1\tv1\nr2\tc2\tv2\n");
+            output_entry.set_text("");
+            na_entry.set_text("MISSING");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                "# Table Cast\n\tc1\tc2\nr1\tv1\tMISSING\nr2\tMISSING\tv2\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[TableCast] Casting pasted text ..."),
+                "{log:?}"
+            );
+            assert!(log.contains("[TableCast] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);
