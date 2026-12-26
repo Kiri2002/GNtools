@@ -7,27 +7,31 @@ package installed from `src/` as `gntools`, GTK4/libadwaita via PyGObject.
 
 ## Collaboration workflow
 
-The human tests and commits every change. The agent implements, verifies,
-explains, and pauses.
+The agent implements, verifies, explains, commits and pushes each completed
+change. The human reviews and tests the pushed result.
 
 1. **One feature per change.** Do not bundle unrelated features or refactors.
 2. **State the commit plan before editing** (files + suggested commit message).
 3. **Direct edits are allowed** in the workspace for the current request. If the
    user asks for a patch instead, output a diff and do not edit files.
-4. **Never run `git commit` or `git add` unless the user asks.** Leave staging
-   and committing to the human.
-5. **Pause for testing.** End every reply with the literal marker:
-   `[WAITING FOR USER TO COMMIT AND TEST]`
+4. **Commit and push after verification.** Once a change is complete and
+   verified, stage only its files, commit with a concise message, and push to
+   `main`. Do not stage unrelated working-tree changes.
+5. **No waiting marker.** Do not end replies with
+   `[WAITING FOR USER TO COMMIT AND TEST]`; report the commit and push.
 6. **If something fails**, ask for the terminal output / Log-tab lines and fix
    it in a follow-up patch. Do not guess silently.
-7. **Verify before handing off**: `python3 -m py_compile` on changed files, a
-   headless GTK harness for the page, and `meson test -C build` (must be 3/3).
-   Remove all temporary files, `__pycache__` and screenshots afterwards.
+7. **Verify before committing**: for Python changes, run `python3 -m py_compile`
+   on changed files, a headless GTK harness for the page, and
+   `meson test -C build` (must be 3/3); for Rust changes, run
+   `cargo fmt --check` and `cargo test` (run the GTK test under
+   `dbus-run-session`). Remove all temporary files, `__pycache__` and
+   screenshots afterwards.
 8. **When moving/renaming files**, update every import and run a static check.
 9. **Keep the user's data safe.** Never touch `~/.config/tbtools` or the real
    BLAST database directory in tests; use temporary directories.
-10. **After a feature is committed**, update the status sections here if the
-    project state changed.
+10. **Update the status sections here** when the project state changed, before
+    committing the feature.
 11. **No unrelated changes** (menu names, global styles, neighbouring tools).
 
 ## Application shell
@@ -883,5 +887,4 @@ No fixed pending feature. When asked for the next tool:
 3. Follow the neighbouring controller conventions, implement the `.ui`,
    controller and `page_loader.py` branch.
 4. Verify headlessly, update this guide, `docs/user/tools/<group>.rst`
-   and the API index, then pause with
-   `[WAITING FOR USER TO COMMIT AND TEST]`.
+   and the API index, then commit and push the completed change.
