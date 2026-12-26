@@ -31,10 +31,14 @@ localedir = '@localedir@'
 
 sys.path.insert(1, pkgdatadir)
 signal.signal(signal.SIGINT, signal.SIG_DFL)
-locale.bindtextdomain('gntools', localedir)
-locale.textdomain('gntools')
-gettext.bindtextdomain('gntools', localedir)
-gettext.textdomain('gntools')
+if hasattr(locale, 'bindtextdomain'):
+    locale.bindtextdomain('gntools', localedir)
+if hasattr(locale, 'textdomain'):
+    locale.textdomain('gntools')
+if hasattr(gettext, 'bindtextdomain'):
+    gettext.bindtextdomain('gntools', localedir)
+if hasattr(gettext, 'textdomain'):
+    gettext.textdomain('gntools')
 
 if __name__ == '__main__':
     import gi

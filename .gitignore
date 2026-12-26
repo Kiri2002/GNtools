@@ -44,3 +44,6 @@ docs/developer/api/generated/
 .build-env/
 .smoke/
 .tmp_*/
+
+# Rust build output
+rust/target/

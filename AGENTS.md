@@ -673,6 +673,20 @@ databases are mixed, DNA subject sequences are translated to protein
 (six-frame, longest ORF) for the tree while Fasta extract stays raw; a tooltip
 on the tree button appears only in that mixed case.
 
+## Rust port (in progress)
+
+- `rust/` is a separate Cargo crate (`gntools-rs`), not part of the Meson
+  build. It currently implements the GTK4/libadwaita app shell: the existing
+  `window.ui`, `shortcuts-dialog.ui` and `style.css` are compiled into the
+  binary by `build.rs`; `rust/src/menu.rs` is generated from
+  `src/menu_structure.py`; sidebar search and tool tabs work, but every tool
+  opens a placeholder until its page/controller is ported. The Python app
+  remains the canonical implementation.
+- Dependencies: Rust 1.92+, GTK4/libadwaita development files,
+  `glib-compile-resources`, crates `gtk4` 0.11 and `libadwaita` 0.9.
+  Build with `cargo run --manifest-path rust/Cargo.toml` (see
+  `rust/README.md`). The Rust binary does not use Python at runtime.
+
 ## Shared helpers
 
 - `widgets.py` — `bind_file_chooser(button, entry, window, mode, title)`, modes
@@ -821,6 +835,7 @@ GNtools/
 ├── io.github.Kiri2002.GNtools.json      # Flatpak manifest
 ├── .github/workflows/build-packaging.yml # portable/source release builds
 ├── packaging/                           # conda envs, launchers, source packer
+├── rust/                                # in-progress Rust/GTK4 port
 ├── docs/                                # Sphinx user + developer guides
 ├── assets/                              # README assets
 ├── data/                                # desktop, metainfo, schema, service, icons
