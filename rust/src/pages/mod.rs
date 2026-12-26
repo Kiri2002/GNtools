@@ -11,6 +11,7 @@ pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod invalid_char_clean;
+pub mod pretty_table;
 pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
@@ -28,6 +29,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "Invalid Char Clean"
+            | "Pretty Table"
             | "Table Append"
             | "Table Cast"
             | "Table Column(Batch) Manipulate"
@@ -46,6 +48,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
+        "Pretty Table" => pretty_table::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
         "Table Column(Batch) Manipulate" => table_column_batch_select::setup(builder, window),
@@ -1017,6 +1020,74 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_dir_all(output_dir);
+        }
+
+        // Pretty Table: file input with a comma separator and output file,
+        // then pasted input with limit/from-last and a custom output separator.
+        {
+            let loaded = load_page("Pretty Table");
+            super::setup(&loaded.builder, &window, "Pretty Table")
+                .expect("Pretty Table setup should find all widgets");
+            let input = temp_path("pretty-input.txt");
+            let output = temp_path("pretty-output.txt");
+            std::fs::write(&input, "a,b\nc,d\n").unwrap();
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            let in_sep_entry: gtk::Entry = loaded.builder.object("in_sep_entry").unwrap();
+            in_sep_entry.set_text(",");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected = "a\tb\nc\td\n";
+            assert_eq!(
+                result,
+                format!("# Pretty Table\nOutput: {}\n\n{expected}", output.display())
+            );
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[PrettyTable] {} (split ',', limit 0) ...",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[PrettyTable] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[PrettyTable] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            input_notebook.set_current_page(Some(1));
+            let paste_textview: gtk::TextView = loaded.builder.object("paste_textview").unwrap();
+            paste_textview.buffer().set_text("a,b,c,d\ne,f\n");
+            let limit_spin: gtk::SpinButton = loaded.builder.object("limit_spin").unwrap();
+            limit_spin.set_value(2.0);
+            let from_last_check: gtk::CheckButton =
+                loaded.builder.object("from_last_check").unwrap();
+            from_last_check.set_active(true);
+            let out_sep_entry: gtk::Entry = loaded.builder.object("out_sep_entry").unwrap();
+            out_sep_entry.set_text("::");
+            output_entry.set_text("");
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, "# Pretty Table\nabc::d:\ne::f:\n");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[PrettyTable] Pasted text (split ',', limit 2) ..."),
+                "{log:?}"
+            );
+            assert!(log.contains("[PrettyTable] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
         }
     }
 }

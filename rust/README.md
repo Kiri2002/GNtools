@@ -73,6 +73,10 @@ reaches parity.
   rows, Java `String.split` trailing-empty semantics, the multi-character
   output-separator trim quirk, directory-output `<stem>.transposed.xls`
   fallback, optional output file, and Result/Log tabs.
+- **Pretty Table** is ported end-to-end: file or pasted input, regex input
+  separator, escaped `\t`/`\r`/`\n` output separators, optional column limit
+  and from-last splitting, regex capture-group `null` cells, optional output
+  file, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -84,10 +88,10 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Column Unique, Table Collapse, Table Column selection,
-Table Row Manipulate, Table Transposition, TAU Calc and Genbank Info. Extract
-behaviour, plus menu-path mapping. It also loads all thirteen embedded pages,
-clicks Run, and checks Result/Log output; that GTK test is skipped when no
-display is available. For a session bus, use:
+Table Row Manipulate, Table Transposition, Pretty Table, TAU Calc and Genbank
+Info. Extract behaviour, plus menu-path mapping. It also loads all fourteen
+embedded pages, clicks Run, and checks Result/Log output; that GTK test is
+skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

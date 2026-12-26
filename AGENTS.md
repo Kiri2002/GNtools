@@ -731,10 +731,14 @@ on the tree button appears only in that mixed case.
   end-to-end (comment/blank skipping, regex input/output separators, ragged
   rows, Java split semantics, multi-character separator trim quirk,
   directory-output `.transposed.xls` fallback, optional output file) in
-  `rust/src/pages/table_transposition.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
-  shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  `rust/src/pages/table_transposition.rs`. Pretty Table is ported end-to-end
+  (file/paste input, regex input separator, escaped output separators,
+  optional column limit and from-last splitting, capture-group `null` cells,
+  optional output file) in `rust/src/pages/pretty_table.rs`; all other tools
+  still open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch
+  and the shared `RunState` background runner (including main-thread delivery
+  of worker log messages). The Python app remains the canonical
+  implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
