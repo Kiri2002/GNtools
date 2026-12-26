@@ -1,0 +1,604 @@
+use std::cell::RefCell;
+use std::fs::File;
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::rc::Rc;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use gtk::prelude::*;
+use gtk::{gio, glib};
+
+use super::RunState;
+use super::table_cast::py_splitlines;
+
+const DEFAULT_ID_TEXT: &str = "# One ID per line (lines starting with # are ignored), e.g.\n# Unigene_1\n# Unigene_2\n# Or a chromosomal range:  ID, start, end\n# Chr_1, 100000, 102000\n";
+const ID_FILE_LINE_LIMIT: usize = 10_000;
+const DIALOG_PREVIEW_CHARS: usize = 50_000;
+
+static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
+
+fn sanitize_ids(raw_text: &str) -> Vec<String> {
+    let mut clean_ids = Vec::new();
+    for raw_line in py_splitlines(raw_text) {
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        if line.contains(',') {
+            clean_ids.push(line.to_string());
+            continue;
+        }
+        let line = line
+            .trim_start_matches(|character| character == '>' || character == '<')
+            .trim();
+        let Some(token) = line.split_whitespace().next() else {
+            continue;
+        };
+        let mut seq_id = token.to_string();
+        if seq_id.starts_with("sp|") || seq_id.starts_with("tr|") {
+            let parts: Vec<&str> = seq_id.split('|').collect();
+            if parts.len() >= 2 {
+                seq_id = parts[1].to_string();
+            }
+        }
+        clean_ids.push(seq_id);
+    }
+    clean_ids
+}
+
+fn seqkit_args(
+    pattern_file: &str,
+    input: &str,
+    output: &str,
+    filter: bool,
+    contain: bool,
+    case_insensitive: bool,
+) -> Vec<String> {
+    let mut args = vec![
+        "grep".to_string(),
+        "-f".to_string(),
+        pattern_file.to_string(),
+        input.to_string(),
+        "-o".to_string(),
+        output.to_string(),
+    ];
+    if filter {
+        args.push("-v".to_string());
+    }
+    if contain {
+        args.push("-r".to_string());
+    }
+    if case_insensitive {
+        args.push("-i".to_string());
+    }
+    args
+}
+
+struct TempPatternFile {
+    path: PathBuf,
+}
+
+impl Drop for TempPatternFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+fn write_pattern_file(ids: &[String]) -> Result<TempPatternFile, String> {
+    let unique = format!(
+        "gntools-rs-ids-{}-{}.txt",
+        std::process::id(),
+        NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)
+    );
+    let pattern_file = TempPatternFile {
+        path: std::env::temp_dir().join(unique),
+    };
+    let mut file = File::create(&pattern_file.path).map_err(|error| error.to_string())?;
+    file.write_all(ids.join("\n").as_bytes())
+        .map_err(|error| error.to_string())?;
+    Ok(pattern_file)
+}
+
+fn run_extraction(
+    input: &str,
+    output: &str,
+    ids: &[String],
+    filter: bool,
+    contain: bool,
+    case_insensitive: bool,
+) -> Result<String, String> {
+    let pattern_file = write_pattern_file(ids)?;
+    let pattern_path = pattern_file.path.to_string_lossy();
+    let args = seqkit_args(
+        &pattern_path,
+        input,
+        output,
+        filter,
+        contain,
+        case_insensitive,
+    );
+    let result = Command::new("seqkit")
+        .args(&args)
+        .output()
+        .map_err(|error| error.to_string())?;
+    let stdout = String::from_utf8_lossy(&result.stdout).into_owned();
+    let stderr = String::from_utf8_lossy(&result.stderr).into_owned();
+    if result.status.success() {
+        Ok(format!("{stdout}{stderr}"))
+    } else {
+        Err(stderr)
+    }
+}
+
+fn id_list_file_text(path: &Path) -> Result<String, String> {
+    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let raw = String::from_utf8_lossy(&bytes);
+    let normalized = raw.replace("\r\n", "\n").replace('\r', "\n");
+    let mut output = String::new();
+    for (index, line) in normalized.split_inclusive('\n').enumerate() {
+        if index >= ID_FILE_LINE_LIMIT {
+            output.push_str("\n# ... (Truncated to first 10000 lines) ...\n");
+            break;
+        }
+        output.push_str(line);
+    }
+    Ok(output)
+}
+
+fn output_preview(path: &Path) -> Result<(String, bool), String> {
+    let max_bytes = DIALOG_PREVIEW_CHARS * 4;
+    let mut limited = File::open(path)
+        .map_err(|error| error.to_string())?
+        .take(max_bytes as u64);
+    let mut buffer = Vec::new();
+    limited
+        .read_to_end(&mut buffer)
+        .map_err(|error| error.to_string())?;
+    let hit_cap = buffer.len() == max_bytes;
+    let text = match String::from_utf8(buffer) {
+        Ok(text) => text,
+        Err(error) => {
+            let utf8_error = error.utf8_error();
+            let valid_up_to = utf8_error.valid_up_to();
+            let incomplete = utf8_error.error_len().is_none();
+            let bytes = error.into_bytes();
+            if incomplete && hit_cap {
+                String::from_utf8_lossy(&bytes[..valid_up_to]).into_owned()
+            } else {
+                return Err("stream did not contain valid UTF-8".to_string());
+            }
+        }
+    };
+    let truncated = text.chars().count() >= DIALOG_PREVIEW_CHARS;
+    let preview = text.chars().take(DIALOG_PREVIEW_CHARS).collect();
+    Ok((preview, truncated))
+}
+
+fn show_result_dialog(
+    window: &gtk::Window,
+    output_path: &Path,
+    dialog_slot: &Rc<RefCell<Option<gtk::Window>>>,
+) {
+    let content = match output_preview(output_path) {
+        Ok((mut text, truncated)) => {
+            if truncated {
+                text.push_str("\n\n... (Preview truncated)");
+            }
+            text
+        }
+        Err(error) => format!("Failed to read output: {error}"),
+    };
+    let dialog = gtk::Window::new();
+    dialog.set_title(Some("Extraction Results"));
+    dialog.set_transient_for(Some(window));
+    dialog.set_modal(true);
+    dialog.set_default_size(600, 400);
+    let scrolled = gtk::ScrolledWindow::new();
+    let textview = gtk::TextView::new();
+    textview.set_editable(false);
+    textview.set_monospace(true);
+    textview.buffer().set_text(&content);
+    scrolled.set_child(Some(&textview));
+    dialog.set_child(Some(&scrolled));
+    *dialog_slot.borrow_mut() = Some(dialog.clone());
+    dialog.present();
+}
+
+fn widget<T: IsA<glib::Object>>(builder: &gtk::Builder, name: &str) -> Result<T, String> {
+    builder
+        .object::<T>(name)
+        .ok_or_else(|| format!("Fasta Extract page is missing widget #{name}"))
+}
+
+#[derive(Clone, Copy)]
+enum ChooserMode {
+    OpenFile,
+    SaveFile,
+}
+
+pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String> {
+    let input_entry = widget::<gtk::Entry>(builder, "input_fasta_entry")?;
+    let output_entry = widget::<gtk::Entry>(builder, "output_fasta_entry")?;
+    let input_browse_btn = widget::<gtk::Button>(builder, "input_fasta_btn")?;
+    let output_browse_btn = widget::<gtk::Button>(builder, "output_fasta_btn")?;
+    let id_textview = widget::<gtk::TextView>(builder, "id_list_textview")?;
+    let id_list_btn = widget::<gtk::Button>(builder, "id_list_file_btn")?;
+    let run_button = widget::<gtk::Button>(builder, "run_button")?;
+    let progress_bar = widget::<gtk::ProgressBar>(builder, "progress_bar")?;
+    let log_textview = widget::<gtk::TextView>(builder, "log_textview")?;
+    let opt_show_dialog = widget::<gtk::CheckButton>(builder, "opt_show_dialog")?;
+    let mode_extract = widget::<gtk::CheckButton>(builder, "mode_extract")?;
+    let mode_filter = widget::<gtk::CheckButton>(builder, "mode_filter")?;
+    let match_mode = widget::<gtk::CheckButton>(builder, "match_mode")?;
+    let contain_mode = widget::<gtk::CheckButton>(builder, "contain_mode")?;
+    let opt_full_word = widget::<gtk::CheckButton>(builder, "opt_full_word")?;
+    let opt_case_insensitive = widget::<gtk::CheckButton>(builder, "opt_case_insensitive")?;
+
+    id_textview.buffer().set_text(DEFAULT_ID_TEXT);
+    mode_extract.set_active(true);
+    match_mode.set_active(true);
+    // The Python controller enables this checkbox but never passes a
+    // full-word option to seqkit.
+    opt_full_word.set_active(true);
+
+    bind_file_chooser(
+        &input_browse_btn,
+        &input_entry,
+        window,
+        ChooserMode::OpenFile,
+        "Select Input Fasta",
+    );
+    bind_file_chooser(
+        &output_browse_btn,
+        &output_entry,
+        window,
+        ChooserMode::SaveFile,
+        "Save Output Fasta",
+    );
+
+    {
+        let window = window.clone();
+        let id_textview = id_textview.clone();
+        let log_textview = log_textview.clone();
+        id_list_btn.connect_clicked(move |_| {
+            let dialog = gtk::FileDialog::new();
+            dialog.set_title("Select ID List File");
+            dialog.set_modal(true);
+            let id_textview = id_textview.clone();
+            let log_textview = log_textview.clone();
+            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
+                let Ok(file) = result else {
+                    return;
+                };
+                let Some(path) = file.path() else {
+                    return;
+                };
+                match id_list_file_text(&path) {
+                    Ok(text) => id_textview.buffer().set_text(&text),
+                    Err(error) => set_log(
+                        &log_textview,
+                        &format!("Error: Failed to read ID list file: {error}"),
+                    ),
+                }
+            });
+        });
+    }
+
+    let state = RunState::new(run_button.clone(), progress_bar);
+    let input_entry_for_run = input_entry.clone();
+    let output_entry_for_run = output_entry.clone();
+    let id_textview_for_run = id_textview.clone();
+    let log_for_run = log_textview.clone();
+    let mode_filter_for_run = mode_filter.clone();
+    let contain_mode_for_run = contain_mode.clone();
+    let case_insensitive_for_run = opt_case_insensitive.clone();
+    let show_dialog_for_run = opt_show_dialog.clone();
+    let window_for_run = window.clone();
+    let dialog_slot = Rc::new(RefCell::new(None::<gtk::Window>));
+    run_button.connect_clicked(move |_| {
+        let input_fasta = input_entry_for_run.text().trim().to_string();
+        let output_fasta = output_entry_for_run.text().trim().to_string();
+        let raw_id_text = read_text(&id_textview_for_run).trim().to_string();
+        if input_fasta.is_empty() || output_fasta.is_empty() || raw_id_text.is_empty() {
+            set_log(
+                &log_for_run,
+                "Error: Input Fasta, Output Fasta, or ID list is missing.",
+            );
+            return;
+        }
+        let clean_ids = sanitize_ids(&raw_id_text);
+        if clean_ids.is_empty() {
+            set_log(&log_for_run, "Error: No valid IDs found after parsing.");
+            return;
+        }
+
+        let filter = mode_filter_for_run.is_active();
+        let contain = contain_mode_for_run.is_active();
+        let case_insensitive = case_insensitive_for_run.is_active();
+        let log_for_done = log_for_run.clone();
+        let show_dialog_for_done = show_dialog_for_run.clone();
+        let window_for_done = window_for_run.clone();
+        let output_for_done = output_fasta.clone();
+        let dialog_slot_for_done = dialog_slot.clone();
+        state.run(
+            move || {
+                run_extraction(
+                    &input_fasta,
+                    &output_fasta,
+                    &clean_ids,
+                    filter,
+                    contain,
+                    case_insensitive,
+                )
+            },
+            move |result| match result {
+                Ok(output) => {
+                    set_log(
+                        &log_for_done,
+                        &format!("Extraction completed successfully.\n{output}"),
+                    );
+                    if show_dialog_for_done.is_active() {
+                        show_result_dialog(
+                            &window_for_done,
+                            Path::new(&output_for_done),
+                            &dialog_slot_for_done,
+                        );
+                    }
+                }
+                Err(error) => {
+                    set_log(&log_for_done, &format!("Error during extraction:\n{error}"));
+                }
+            },
+        );
+    });
+
+    Ok(())
+}
+
+fn set_log(view: &gtk::TextView, text: &str) {
+    view.buffer().set_text(text);
+}
+
+fn read_text(view: &gtk::TextView) -> String {
+    let buffer = view.buffer();
+    buffer
+        .text(&buffer.start_iter(), &buffer.end_iter(), true)
+        .to_string()
+}
+
+fn bind_file_chooser(
+    button: &gtk::Button,
+    entry: &gtk::Entry,
+    window: &gtk::Window,
+    mode: ChooserMode,
+    title: &'static str,
+) {
+    let entry = entry.clone();
+    let window = window.clone();
+    button.connect_clicked(move |_| {
+        let dialog = gtk::FileDialog::new();
+        dialog.set_title(title);
+        dialog.set_modal(true);
+        let entry = entry.clone();
+        let apply = move |file: gio::File| {
+            if let Some(path) = file.path() {
+                entry.set_text(&path.to_string_lossy());
+            }
+        };
+        match mode {
+            ChooserMode::OpenFile => {
+                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
+                    if let Ok(file) = result {
+                        apply(file);
+                    }
+                });
+            }
+            ChooserMode::SaveFile => {
+                dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
+                    if let Ok(file) = result {
+                        apply(file);
+                    }
+                });
+            }
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_ID: AtomicU64 = AtomicU64::new(0);
+
+    fn temp_path(name: &str) -> PathBuf {
+        let unique = format!(
+            "gntools-rs-extract-{}-{}-{}",
+            std::process::id(),
+            NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            name
+        );
+        std::env::temp_dir().join(unique)
+    }
+
+    fn seqkit_available() -> bool {
+        Command::new("seqkit")
+            .arg("version")
+            .output()
+            .map(|output| output.status.success())
+            .unwrap_or(false)
+    }
+
+    fn strings(values: &[&str]) -> Vec<String> {
+        values.iter().map(|value| (*value).to_string()).collect()
+    }
+
+    #[test]
+    fn sanitize_ids_matches_python() {
+        let raw = "# comment\nUnigene_1\n>Unigene_2 desc\n><Unigene_3\nsp|P12345|GENE desc\ntr|Q9XYZ|X\nChr_1, 100000, 102000\n>Chr_2, 1, 2\nsp|\n>\n   spaced   desc\nACGT\n#comma, ignored\n";
+        assert_eq!(
+            sanitize_ids(raw),
+            vec![
+                "Unigene_1",
+                "Unigene_2",
+                "Unigene_3",
+                "P12345",
+                "Q9XYZ",
+                "Chr_1, 100000, 102000",
+                ">Chr_2, 1, 2",
+                "",
+                "spaced",
+                "ACGT"
+            ]
+        );
+        assert!(sanitize_ids(DEFAULT_ID_TEXT).is_empty());
+    }
+
+    #[test]
+    fn seqkit_command_arguments_match_python() {
+        assert_eq!(
+            seqkit_args(
+                "/tmp/ids.txt",
+                "/tmp/in.fa",
+                "/tmp/out.fa",
+                false,
+                false,
+                false
+            ),
+            strings(&[
+                "grep",
+                "-f",
+                "/tmp/ids.txt",
+                "/tmp/in.fa",
+                "-o",
+                "/tmp/out.fa",
+            ])
+        );
+        assert_eq!(
+            seqkit_args(
+                "/tmp/ids.txt",
+                "/tmp/in.fa",
+                "/tmp/out.fa",
+                true,
+                false,
+                false
+            ),
+            strings(&[
+                "grep",
+                "-f",
+                "/tmp/ids.txt",
+                "/tmp/in.fa",
+                "-o",
+                "/tmp/out.fa",
+                "-v",
+            ])
+        );
+        assert_eq!(
+            seqkit_args(
+                "/tmp/ids.txt",
+                "/tmp/in.fa",
+                "/tmp/out.fa",
+                false,
+                true,
+                true
+            ),
+            strings(&[
+                "grep",
+                "-f",
+                "/tmp/ids.txt",
+                "/tmp/in.fa",
+                "-o",
+                "/tmp/out.fa",
+                "-r",
+                "-i",
+            ])
+        );
+    }
+
+    #[test]
+    fn pattern_file_content_and_cleanup_match_python() {
+        let pattern_file = write_pattern_file(&["Seq1".to_string(), "Seq3".to_string()]).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&pattern_file.path).unwrap(),
+            "Seq1\nSeq3"
+        );
+        let path = pattern_file.path.clone();
+        drop(pattern_file);
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn id_list_file_truncates_like_python() {
+        let root = temp_path("ids");
+        std::fs::create_dir_all(&root).unwrap();
+        let file = root.join("ids.txt");
+        let text: String = (0..10_001).map(|index| format!("ID{index}\n")).collect();
+        std::fs::write(&file, text).unwrap();
+        let loaded = id_list_file_text(&file).unwrap();
+        assert!(loaded.starts_with("ID0\nID1\n"));
+        assert!(loaded.ends_with("\n# ... (Truncated to first 10000 lines) ...\n"));
+        assert!(!loaded.contains("ID10000"));
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn output_preview_matches_python() {
+        let root = temp_path("preview");
+        std::fs::create_dir_all(&root).unwrap();
+        let exact = root.join("exact.fa");
+        std::fs::write(&exact, "A".repeat(DIALOG_PREVIEW_CHARS)).unwrap();
+        let (preview, truncated) = output_preview(&exact).unwrap();
+        assert_eq!(preview.chars().count(), DIALOG_PREVIEW_CHARS);
+        assert!(truncated);
+        let short = root.join("short.fa");
+        std::fs::write(&short, "A".repeat(DIALOG_PREVIEW_CHARS - 1)).unwrap();
+        let (preview, truncated) = output_preview(&short).unwrap();
+        assert_eq!(preview.chars().count(), DIALOG_PREVIEW_CHARS - 1);
+        assert!(!truncated);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn seqkit_extraction_matches_python() {
+        if !seqkit_available() {
+            eprintln!("skipping seqkit extraction test: seqkit not available");
+            return;
+        }
+        let root = temp_path("seqkit");
+        std::fs::create_dir_all(&root).unwrap();
+        let input = root.join("input.fa");
+        let output = root.join("output.fa");
+        std::fs::write(&input, ">Seq1 desc\nACGT\n>Seq2\nTTTT\n>Seq3\nGGGG\n").unwrap();
+        let info = run_extraction(
+            &input.to_string_lossy(),
+            &output.to_string_lossy(),
+            &["Seq1".to_string(), "Seq3".to_string()],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&output).unwrap(),
+            ">Seq1 desc\nACGT\n>Seq3\nGGGG\n"
+        );
+        assert!(info.contains("2 patterns loaded"), "{info:?}");
+
+        let filtered = root.join("filtered.fa");
+        run_extraction(
+            &input.to_string_lossy(),
+            &filtered.to_string_lossy(),
+            &["Seq1".to_string()],
+            true,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&filtered).unwrap(),
+            ">Seq2\nTTTT\n>Seq3\nGGGG\n"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+}

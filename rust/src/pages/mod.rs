@@ -10,6 +10,7 @@ use gtk::prelude::*;
 pub mod batch_string_replace;
 pub mod expression_calculate;
 pub mod expression_correlation;
+pub mod fasta_extract_recommended;
 pub mod fasta_get_representative;
 pub mod fasta_stats;
 pub mod fasta_subseq;
@@ -47,6 +48,7 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
+            | "Fasta Extract (Recommended)"
             | "Fasta Get Representative"
             | "Fasta Subseq (Basic)"
             | "Fasta Stats"
@@ -85,6 +87,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
+        "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
         "Fasta Get Representative" => fasta_get_representative::setup(builder, window),
         "Fasta Subseq (Basic)" => fasta_subseq::setup(builder, window),
         "Fasta Stats" => fasta_stats::setup(builder, window),
@@ -2020,6 +2023,86 @@ mod tests {
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Fasta Extract: defaults, missing-form/ID validation, then the
+        // seqkit-backed extraction when seqkit is available.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "Fasta Tools"],
+                "Fasta Extract (Recommended)",
+            );
+            super::setup(&loaded.builder, &window, "Fasta Extract (Recommended)")
+                .expect("Fasta Extract setup should find all widgets");
+            let work_dir = temp_path("extract-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("output.fa");
+            std::fs::write(&input, ">Seq1 desc\nACGT\n>Seq2\nTTTT\n>Seq3\nGGGG\n").unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_fasta_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_fasta_entry").unwrap();
+            let id_textview: gtk::TextView = loaded.builder.object("id_list_textview").unwrap();
+            let mode_extract: gtk::CheckButton = loaded.builder.object("mode_extract").unwrap();
+            let mode_filter: gtk::CheckButton = loaded.builder.object("mode_filter").unwrap();
+            let match_mode: gtk::CheckButton = loaded.builder.object("match_mode").unwrap();
+            let contain_mode: gtk::CheckButton = loaded.builder.object("contain_mode").unwrap();
+            let opt_full_word: gtk::CheckButton = loaded.builder.object("opt_full_word").unwrap();
+            let opt_case_insensitive: gtk::CheckButton =
+                loaded.builder.object("opt_case_insensitive").unwrap();
+            let opt_show_dialog: gtk::CheckButton =
+                loaded.builder.object("opt_show_dialog").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(read_view(&id_textview).starts_with("# One ID per line"));
+            assert!(mode_extract.is_active());
+            assert!(!mode_filter.is_active());
+            assert!(match_mode.is_active());
+            assert!(!contain_mode.is_active());
+            assert!(opt_full_word.is_active());
+            assert!(!opt_case_insensitive.is_active());
+            assert!(!opt_show_dialog.is_active());
+
+            run_button.emit_clicked();
+            assert_eq!(
+                read_view(&log_view),
+                "Error: Input Fasta, Output Fasta, or ID list is missing."
+            );
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            id_textview.buffer().set_text("# comment only\n");
+            run_button.emit_clicked();
+            assert_eq!(
+                read_view(&log_view),
+                "Error: No valid IDs found after parsing."
+            );
+
+            let seqkit_available = std::process::Command::new("seqkit")
+                .arg("version")
+                .output()
+                .map(|result| result.status.success())
+                .unwrap_or(false);
+            id_textview.buffer().set_text("Seq1\nSeq3\n");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Extraction completed successfully.")
+                    || text.contains("Error during extraction:")
+            });
+            if seqkit_available {
+                assert!(
+                    log.contains("Extraction completed successfully."),
+                    "{log:?}"
+                );
+                assert_eq!(
+                    std::fs::read_to_string(&output).unwrap(),
+                    ">Seq1 desc\nACGT\n>Seq3\nGGGG\n"
+                );
+            } else {
+                assert!(log.contains("Error during extraction:"), "{log:?}");
+            }
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

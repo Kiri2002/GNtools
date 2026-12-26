@@ -807,11 +807,15 @@ on the tree button appears only in that mixed case.
   filtering, max-length skipping, 1M preview) in
   `rust/src/pages/ssrminer.rs`. Fasta Window Stat is ported end-to-end
   (incremental sliding windows, GC/GC-skew/N ratios, prefix directory output
-  with three files, 1M preview) in `rust/src/pages/fasta_window_stat.rs`; all
-  other tools still open a placeholder. `rust/src/pages/mod.rs` provides the
-  page dispatch and the shared `RunState` background runner (including
-  main-thread delivery of worker log messages). The Python app remains the
-  canonical implementation.
+  with three files, 1M preview) in `rust/src/pages/fasta_window_stat.rs`.
+  Fasta Extract (Recommended) is ported end-to-end (seqkit grep wrapper, ID
+  sanitization, 10k-line ID-file truncation, filter/contain/case flags,
+  temporary pattern files, optional 50k result dialog; requires external
+  `seqkit`; the Full Word checkbox is intentionally unused like Python) in
+  `rust/src/pages/fasta_extract_recommended.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
