@@ -760,10 +760,15 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/expression_correlation.rs`. Simple q-PCR Summary is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
-  preview) in `rust/src/pages/qpcr_summary.rs`; all other tools still open a
-  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
-  shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported
+  end-to-end (multi-file key joins, NA padding, merged-key/file-name rows,
+  duplicate-file de-duplication, append-only filtering, optional key-column
+  removal, duplicate-key auto-collapse, tab/comma/space separators, default
+  `MergedTable.tsv` output) in `rust/src/pages/table_merge.rs`; all other tools
+  still open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch
+  and the shared `RunState` background runner (including main-thread delivery
+  of worker log messages). The Python app remains the canonical
+  implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

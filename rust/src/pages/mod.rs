@@ -22,6 +22,7 @@ pub mod table_collapse;
 pub mod table_column_batch_select;
 pub mod table_column_select;
 pub mod table_column_unique;
+pub mod table_merge;
 pub mod table_row_manipulate;
 pub mod table_transposition;
 pub mod tau_calc;
@@ -45,6 +46,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Column(Simple) Manipulate"
             | "Table Column Unique"
             | "Table Collapse"
+            | "Table Merge"
             | "Table Row Manipulate"
             | "Table Transposition"
             | "Tissue Specificity Index (TAU) Calc"
@@ -69,6 +71,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Column(Simple) Manipulate" => table_column_select::setup(builder, window),
         "Table Column Unique" => table_column_unique::setup(builder, window),
         "Table Collapse" => table_collapse::setup(builder, window),
+        "Table Merge" => table_merge::setup(builder, window),
         "Table Row Manipulate" => table_row_manipulate::setup(builder, window),
         "Table Transposition" => table_transposition::setup(builder, window),
         "Tissue Specificity Index (TAU) Calc" => tau_calc::setup(builder, window),
@@ -1036,6 +1039,113 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_dir_all(output_dir);
+        }
+
+        // Table Merge: explicit output with NA filling, then default output
+        // next to the first input and duplicate-key auto-collapse.
+        {
+            let loaded = load_page("Table Merge");
+            super::setup(&loaded.builder, &window, "Table Merge")
+                .expect("Table Merge setup should find all widgets");
+            let work_dir = temp_path("merge-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let a = work_dir.join("a.tsv");
+            let b = work_dir.join("b.tsv");
+            let d = work_dir.join("d.tsv");
+            let e = work_dir.join("e.tsv");
+            let explicit = temp_path("merge-explicit.tsv");
+            std::fs::write(&a, "Key\tA1\tA2\nK1\t1\t2\nK2\t3\t4\nK4\t9\t9\n").unwrap();
+            std::fs::write(&b, "Key\tB1\nK1\t5\nK3\t6\n").unwrap();
+            std::fs::write(&d, "Key\tV1\tV2\nK1\ta;b\t1\nK1\tc\t2\nK2\tx\t3\n").unwrap();
+            std::fs::write(&e, "Key\tW\nK1\tz\n").unwrap();
+
+            let files_textview: gtk::TextView = loaded.builder.object("files_textview").unwrap();
+            let key_spin: gtk::SpinButton = loaded.builder.object("key_spin").unwrap();
+            key_spin.set_value(0.0);
+            let sep_dropdown: gtk::DropDown = loaded.builder.object("sep_dropdown").unwrap();
+            sep_dropdown.set_selected(0);
+            let header_check: gtk::CheckButton = loaded.builder.object("header_check").unwrap();
+            header_check.set_active(true);
+            let comment_entry: gtk::Entry = loaded.builder.object("comment_entry").unwrap();
+            comment_entry.set_text("#");
+            let na_entry: gtk::Entry = loaded.builder.object("na_entry").unwrap();
+            na_entry.set_text("NA");
+            let filename_check: gtk::CheckButton = loaded.builder.object("filename_check").unwrap();
+            filename_check.set_active(true);
+            let mergekey_check: gtk::CheckButton = loaded.builder.object("mergekey_check").unwrap();
+            mergekey_check.set_active(true);
+            let rmkey_check: gtk::CheckButton = loaded.builder.object("rmkey_check").unwrap();
+            rmkey_check.set_active(true);
+            let appendonly_check: gtk::CheckButton =
+                loaded.builder.object("appendonly_check").unwrap();
+            appendonly_check.set_active(false);
+            let collapse_check: gtk::CheckButton = loaded.builder.object("collapse_check").unwrap();
+            collapse_check.set_active(true);
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&explicit.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            files_textview
+                .buffer()
+                .set_text(&format!("{}\n{}\n", a.display(), b.display()));
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(&explicit.to_string_lossy().into_owned())
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Merge\nTables: 2\nKey column: 0\nSeparator: tab\nOutput: {}\n",
+                    explicit.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&explicit).unwrap(),
+                "MergedKey\ta.tsv.V1\ta.tsv.V2\tb.tsv.V1\nMergedKey\tA1\tA2\tB1\nK1\t1\t2\t5\nK2\t3\t4\tNA\nK4\t9\t9\tNA\nK3\tNA\tNA\t6\n"
+            );
+            let log = read_view(&log_view);
+            assert!(log.contains("[Merge] Merging 2 table(s) ..."), "{log:?}");
+            assert!(
+                log.contains(&format!("[Merge] Wrote {}", explicit.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[Merge] Done."), "{log:?}");
+
+            files_textview
+                .buffer()
+                .set_text(&format!("{}\n{}\n", d.display(), e.display()));
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let derived = work_dir.join("MergedTable.tsv");
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(&derived.to_string_lossy().into_owned())
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Merge\nTables: 2\nKey column: 0\nSeparator: tab\nOutput: {}\n",
+                    derived.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&derived).unwrap(),
+                "MergedKey\td.tsv.V1\td.tsv.V2\te.tsv.V1\nMergedKey\tV1\tV2\tW\nK1\ta;b;c\t1;2\tz\nK2\tx\t3\tNA\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[Merge] Collapsed duplicate keys in d.tsv"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[Merge] Wrote {}", derived.display())),
+                "{log:?}"
+            );
+            assert_eq!(log.matches("[Merge] Done.").count(), 2, "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(explicit);
+            let _ = std::fs::remove_dir_all(work_dir);
         }
 
         // Pretty Table: file input with a comma separator and output file,
