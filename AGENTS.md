@@ -749,11 +749,14 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/batch_string_replace.rs`. Text Block Extract is ported
   end-to-end (block-flag regex splitting, header retention, contain/match and
   extract/filter modes, case-sensitive literal vs case-insensitive regex IDs,
-  optional output file) in `rust/src/pages/text_block_extract.rs`; all other
-  tools still open a placeholder. `rust/src/pages/mod.rs` provides the page
-  dispatch and the shared `RunState` background runner (including main-thread
-  delivery of worker log messages). The Python app remains the canonical
-  implementation.
+  optional output file) in `rust/src/pages/text_block_extract.rs`. Expression
+  Calculate (RPKM/FPKM/TPM) is ported end-to-end (counts + gene lengths,
+  RPKM/FPKM/TPM normalisation, missing/zero-length skips, default
+  `Expression_Normalized.tab` output, JDK double formatting) in
+  `rust/src/pages/expression_calculate.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

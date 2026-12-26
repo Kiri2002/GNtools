@@ -8,6 +8,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 pub mod batch_string_replace;
+pub mod expression_calculate;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
@@ -28,6 +29,7 @@ pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
         "Batch String Replace"
+            | "Expression Calculate (RPKM/FPKM/TPM)"
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
@@ -49,6 +51,7 @@ pub fn is_implemented(title: &str) -> bool {
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Result<(), String> {
     match title {
         "Batch String Replace" => batch_string_replace::setup(builder, window),
+        "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
@@ -237,6 +240,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn gtk_pages_run_headlessly() {
         if gtk::init().is_err() {
             eprintln!("skipping GTK test: no display available");
@@ -1252,6 +1256,100 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);
+        }
+
+        // Expression Calculate: default output path with RPKM, then an
+        // explicit output file with TPM.
+        {
+            let loaded = load_page_in(
+                &["Others", "Gene Expression"],
+                "Expression Calculate (RPKM/FPKM/TPM)",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Expression Calculate (RPKM/FPKM/TPM)",
+            )
+            .expect("Expression Calculate setup should find all widgets");
+            let work_dir = temp_path("exprcalc-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let counts = work_dir.join("counts.tsv");
+            let lengths = temp_path("exprcalc-lengths.tsv");
+            let tpm_output = temp_path("exprcalc-tpm.tab");
+            std::fs::write(
+                &counts,
+                "GeneID\tS1\tS2\tS3\nG1\t10\t20\t30\nG2\t5\t0\t15\nG3\t100\t50\t0\n",
+            )
+            .unwrap();
+            std::fs::write(&lengths, "G1\t1000\nG2\t500\nG3\t2000\n").unwrap();
+            let counts_entry: gtk::Entry = loaded.builder.object("counts_entry").unwrap();
+            counts_entry.set_text(&counts.to_string_lossy());
+            let length_entry: gtk::Entry = loaded.builder.object("length_entry").unwrap();
+            length_entry.set_text(&lengths.to_string_lossy());
+            let mode_combo: gtk::ComboBoxText = loaded.builder.object("mode_combo").unwrap();
+            assert_eq!(mode_combo.active(), Some(0));
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let default_output = work_dir.join("Expression_Normalized.tab");
+            assert_eq!(
+                result,
+                format!(
+                    "# Expression Calculate (RPKM)\nGenes: 3\nSamples: 3\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&default_output).unwrap(),
+                "GeneID\tS1\tS2\tS3\nG1\t86956.52173913043\t285714.28571428574\t666666.6666666666\nG2\t86956.52173913043\t0.0\t666666.6666666666\nG3\t434782.60869565216\t357142.85714285716\t0.0\n"
+            );
+            let log = read_view(&log_view);
+            assert!(log.contains("[ExprCalc] Calculating RPKM ..."), "{log:?}");
+            assert!(
+                log.contains("[ExprCalc] RPKM: 3 gene(s), 3 sample(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[ExprCalc] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ExprCalc] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            mode_combo.set_active(Some(1));
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&tpm_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Expression Calculate (TPM)\nGenes: 3\nSamples: 3\nOutput: {}\n",
+                    tpm_output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&tpm_output).unwrap(),
+                "GeneID\tS1\tS2\tS3\nG1\t142857.14285714287\t444444.44444444444\t500000.0\nG2\t142857.14285714287\t0.0\t500000.0\nG3\t714285.7142857143\t555555.5555555555\t0.0\n"
+            );
+            let log = read_view(&log_view);
+            assert!(log.contains("[ExprCalc] Calculating TPM ..."), "{log:?}");
+            assert!(
+                log.contains("[ExprCalc] TPM: 3 gene(s), 3 sample(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[ExprCalc] Wrote {}", tpm_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ExprCalc] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+            let _ = std::fs::remove_file(lengths);
+            let _ = std::fs::remove_file(tpm_output);
         }
     }
 }
