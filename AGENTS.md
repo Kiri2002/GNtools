@@ -798,11 +798,14 @@ on the tree button appears only in that mixed case.
   preview) in `rust/src/pages/merge_and_split.rs`. Fasta Get Representative is
   ported end-to-end (regex grouping with capture/whole-match fallback,
   first-seen order, longest sequence per group, unmatched/no-match warnings,
-  1M preview) in `rust/src/pages/fasta_get_representative.rs`; all other tools
-  still open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch
-  and the shared `RunState` background runner (including main-thread delivery
-  of worker log messages). The Python app remains the canonical
-  implementation.
+  1M preview) in `rust/src/pages/fasta_get_representative.rs`. Sequence
+  Pattern Locate is ported end-to-end (overlap/case options, character-based
+  1-based inclusive coordinates, zero-length skipping, max-pattern filtering,
+  Unicode mapping, TSV output, 1M preview) in
+  `rust/src/pages/sequence_pattern_locate.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

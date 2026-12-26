@@ -25,6 +25,7 @@ pub mod merge_and_split;
 pub mod pretty_table;
 pub mod qpcr_summary;
 pub mod sequence_manipulate;
+pub mod sequence_pattern_locate;
 pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
@@ -58,6 +59,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Merge and Split"
             | "Pretty Table"
             | "Sequence Manipulate (Rev&Comp)"
+            | "Sequence Pattern Locate"
             | "Simple q-PCR Summary"
             | "Table Append"
             | "Table Cast"
@@ -93,6 +95,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Merge and Split" => merge_and_split::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
+        "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
@@ -1782,6 +1785,73 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("Error: Invalid ID Grouping Pattern '(': "),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Sequence Pattern Locate: default overlap/ignore-case options, TSV
+        // output and starting log, then invalid max-pattern validation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "Fasta Tools"],
+                "Sequence Pattern Locate",
+            );
+            super::setup(&loaded.builder, &window, "Sequence Pattern Locate")
+                .expect("Sequence Pattern Locate setup should find all widgets");
+            let work_dir = temp_path("pattern-locate-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("matches.tsv");
+            std::fs::write(&input, ">Seq1 desc\nATATAT\n>Seq2\nGGATCCGG\n>Seq3\nATAT\n").unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let pattern_entry: gtk::Entry = loaded.builder.object("pattern_entry").unwrap();
+            let overlap_check: gtk::CheckButton = loaded.builder.object("overlap_check").unwrap();
+            let ignore_case_check: gtk::CheckButton =
+                loaded.builder.object("ignore_case_check").unwrap();
+            let max_pattern_entry: gtk::Entry = loaded.builder.object("max_pattern_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(overlap_check.is_active());
+            assert!(ignore_case_check.is_active());
+            let expected = "Seq1\t1\t2\tAT\nSeq1\t3\t4\tAT\nSeq1\t5\t6\tAT\nSeq2\t3\t4\tAT\nSeq3\t1\t2\tAT\nSeq3\t3\t4\tAT\n";
+            input_entry.set_text(&input.to_string_lossy());
+            pattern_entry.set_text("AT");
+            output_entry.set_text(&output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, expected);
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[PatternLocate] Starting: {} | pattern='AT', overlap=True, ignore_case=True, max_pattern=2.0 kb -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[PatternLocate] Finished: 6 match(es) in 3 sequence(s).\n[PatternLocate] Output written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            max_pattern_entry.set_text("0");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("Error: Max Sequence Pattern(kb) must be a positive number, got '0'."),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");
