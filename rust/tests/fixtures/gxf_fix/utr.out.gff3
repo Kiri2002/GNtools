@@ -1,0 +1,25 @@
+##gff-version 3
+chr1	src	gene	100	1500	.	+	.	ID=g1
+chr1	src	mRNA	100	500	.	+	.	ID=t1;Parent=g1
+chr1	TBtools	five_prime_UTR	100	199	.	+	.	Parent=t1
+chr1	TBtools	three_prime_UTR	401	500	.	+	.	Parent=t1
+chr1	src	CDS	200	400	.	+	0	ID=c1;Parent=t1
+chr1	src	mRNA	1000	1500	.	+	.	ID=t2;Parent=g1
+chr1	src	exon	1000	1500	.	+	.	ID=e2;Parent=t2
+chr1	TBtools	five_prime_UTR	1000	1099	.	+	.	Parent=t2
+chr1	TBtools	three_prime_UTR	1301	1500	.	+	.	Parent=t2
+chr1	src	CDS	1100	1300	.	+	0	ID=c2;Parent=t2
+chr1	src	mRNA	2000	2500	.	+	.	ID=t3;Parent=g1
+chr1	src	exon	2000	2050	.	+	.	ID=e3a;Parent=t3
+chr1	TBtools	five_prime_UTR	2000	2050	.	+	.	Parent=t3
+chr1	src	CDS	2100	2300	.	+	0	ID=c3;Parent=t3
+chr1	src	exon	2400	2500	.	+	.	ID=e3b;Parent=t3
+chr1	TBtools	three_prime_UTR	2400	2500	.	+	.	Parent=t3
+chr1	src	mRNA	3000	3500	.	+	.	ID=t4;Parent=g1
+chr1	src	exon	3000	3500	.	+	.	ID=e4;Parent=t4
+chr1	src	five_prime_UTR	3000	3099	.	+	.	ID=u4;Parent=t4
+chr1	src	CDS	3100	3300	.	+	0	ID=c4;Parent=t4
+chr1	src	mRNA	4000	4500	.	-	.	ID=t5;Parent=g1
+chr1	TBtools	three_prime_UTR	4000	4099	.	-	.	Parent=t5
+chr1	TBtools	five_prime_UTR	4301	4500	.	-	.	Parent=t5
+chr1	src	CDS	4100	4300	.	-	0	ID=c5;Parent=t5

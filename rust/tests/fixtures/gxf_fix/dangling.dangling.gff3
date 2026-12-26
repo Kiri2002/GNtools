@@ -1,0 +1,5 @@
+##gff-version 3
+chr1	src	gene	1	1000	.	+	.	ID=g1
+chr1	src	mRNA	100	300	.	+	.	ID=t1;Parent=g1
+chr1	src	start_codon	100	102	.	+	0	ID=sc1;Parent=t1
+chr1	src	mRNA	500	700	.	+	.	ID=t2;Parent=g2

@@ -1,0 +1,4 @@
+chr1	src	gene	6000	7000	.	+	.	ID=g4
+chr1	src	mRNA	6100	6300	.	+	.	ID=t4;Parent=g4
+chr1	src	exon	6100	6300	.	+	.	ID=e4;Parent=t4
+chr1	src	CDS	6100	6199	.	+	0	ID=c5;Parent=t4

@@ -1,0 +1,4 @@
+##gff-version 3
+chr1	src	gene	2000	3000	.	+	.	ID=g3
+chr1	src	mRNA	2100	2300	.	+	.	ID=t3;Parent=g3
+chr1	src	exon	2100	2200	.	+	.	ID=e3;Parent=t3

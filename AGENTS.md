@@ -840,7 +840,13 @@ on the tree button appears only in that mixed case.
   end-to-end (strand-aware CDS phase validation/correction, corrected and
   problematic outputs, report and problematic-summary writers, output-directory
   handling, and the no-CDS division-by-zero quirk) in
-  `rust/src/pages/gxf_phase_check.rs`; all other tools still open a placeholder.
+  `rust/src/pages/gxf_phase_check.rs`. GXF Fix is ported end-to-end (full
+  TBtools pipeline: position sorting, circular/duplicate checks, repeated
+  prefix removal, gene cleanup, mRNA recall, UTR/exon/gene completion,
+  duplicate-ID suffixing, dangling split, phase processing, pretty sorting with
+  Java HashSet order emulation, and live stage logs) in
+  `rust/src/pages/gxf_fix.rs`, with parity fixtures under
+  `rust/tests/fixtures/gxf_fix/`; all other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

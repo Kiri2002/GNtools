@@ -1,0 +1,4 @@
+##gff-version 3
+chr1	src	gene	1	100	.	+	.	ID=g1;Name=g1;Note=keep
+chr1	src	mRNA	1	100	.	+	.	ID=g1.t1;Parent=g1
+chr1	src	exon	1	50	.	+	.	ID=g1.t1.e1;Parent=g1.t1

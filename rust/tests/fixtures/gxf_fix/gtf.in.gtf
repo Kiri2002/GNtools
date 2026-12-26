@@ -1,0 +1,4 @@
+chr1	src	gene	100	1000	.	+	.	gene_id "g1"; transcript_id "t1";
+chr1	src	mRNA	100	500	.	+	.	gene_id "g1"; transcript_id "t1";
+chr1	src	exon	100	500	.	+	.	gene_id "g1"; transcript_id "t1";
+chr1	src	CDS	200	400	.	+	0	gene_id "g1"; transcript_id "t1";

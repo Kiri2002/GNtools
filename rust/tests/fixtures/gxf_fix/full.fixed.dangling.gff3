@@ -1,0 +1,3 @@
+##gff-version 3
+chr2	TBtools	gene	100	200	.	+	.	ID=g2
+chr2	src	mRNA	100	200	.	+	.	ID=t2;Parent=g2

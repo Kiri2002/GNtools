@@ -1,0 +1,4 @@
+records=6
+corrected=6
+problematic=0
+dangling_count=1

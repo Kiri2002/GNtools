@@ -19,6 +19,7 @@ pub mod fasta_window_stat;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
+pub mod gxf_fix;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
 pub mod gxf_mrna_feature_re_calc;
@@ -66,6 +67,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "GXF ID Prefix"
+            | "GXF Fix"
             | "GXF mRNA Feature Re-calc"
             | "GXF Phase Check"
             | "GXF Quick Diagnosis"
@@ -112,6 +114,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
+        "GXF Fix" => gxf_fix::setup(builder, window),
         "GXF mRNA Feature Re-calc" => gxf_mrna_feature_re_calc::setup(builder, window),
         "GXF Phase Check" => gxf_phase_check::setup(builder, window),
         "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
@@ -2794,6 +2797,125 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFPhase] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Fix: full pipeline with phase corrections, dangling output,
+        // live stage logs and result-table paths.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "GFF3/GTF Manipulate"], "GXF Fix");
+            super::setup(&loaded.builder, &window, "GXF Fix")
+                .expect("GXF Fix setup should find all widgets");
+            let work_dir = temp_path("gxf-fix-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let output = work_dir.join("input.fixed.gff3");
+            let corrected = work_dir.join("input.fixed_phase_corrected.gff3");
+            let problematic = work_dir.join("input.fixed_phase_problematic.gff3");
+            let dangling = work_dir.join("input.fixed.dangling.gff3");
+            std::fs::write(
+                &input,
+                include_str!("../../tests/fixtures/gxf_fix/full.in.gff3"),
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let fix_prefix_check: gtk::CheckButton =
+                loaded.builder.object("fix_prefix_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(fix_prefix_check.is_active());
+            input_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                include_str!("../../tests/fixtures/gxf_fix/full.fixed.gff3")
+            );
+            assert_eq!(
+                std::fs::read_to_string(&corrected).unwrap(),
+                include_str!("../../tests/fixtures/gxf_fix/full.fixed_phase_corrected.gff3")
+            );
+            assert_eq!(std::fs::read_to_string(&problematic).unwrap(), "");
+            assert_eq!(
+                std::fs::read_to_string(&dangling).unwrap(),
+                include_str!("../../tests/fixtures/gxf_fix/full.fixed.dangling.gff3")
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Fix\nInput: {}\nOutput (GFF3): {}\nRecords: 6\nRemove repeated ID prefix: True\nDangling mRNAs: 1\nDangling output: {}\nPhase-corrected records: 6\nPhase-problematic records: 0\n\nExtra files:\n  {}\n  {}\n  {}\n",
+                    input.display(),
+                    output.display(),
+                    dangling.display(),
+                    corrected.display(),
+                    problematic.display(),
+                    dangling.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFFix] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFFix] Remove repeated ID prefix: True"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("Check Circulized or Duplicated ID-Parent..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "Found 1 dangling mRNA features. Separated to: input.fixed.dangling.gff3"
+                ),
+                "{log:?}"
+            );
+            assert!(log.contains("Sorting GFF3 File..."), "{log:?}");
+            assert!(
+                log.contains("[GXFFix] Finished: 6 record(s) written."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFFix] Output: {}", output.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[GXFFix] Dangling mRNAs (1): {}",
+                    dangling.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[GXFFix] Phase extras: {}, {}",
+                    corrected.display(),
+                    problematic.display()
+                )),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFFix] Error: input GXF file not found: (not set)"),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");

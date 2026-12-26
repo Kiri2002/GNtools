@@ -78,7 +78,7 @@ pub(crate) fn set_attribute(
     }
 }
 
-fn parse_gff3_attributes(attribute: &str) -> Vec<(String, Vec<String>)> {
+pub(crate) fn parse_gff3_attributes(attribute: &str) -> Vec<(String, Vec<String>)> {
     let attribute =
         if attribute.starts_with('"') && attribute.ends_with('"') && attribute.len() >= 2 {
             &attribute[1..attribute.len() - 1]

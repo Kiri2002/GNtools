@@ -1,0 +1,5 @@
+chr1	src	gene	2000	3000	.	+	.	ID=g2
+chr1	src	mRNA	2100	2300	.	+	.	ID=t2;Parent=g2
+chr1	src	exon	2100	2300	.	+	.	ID=e2;Parent=t2
+chr1	src	CDS	2100	2198	.	+	0	ID=c2;Parent=t2
+chr1	src	CDS	2199	2297	.	+	0	ID=c3;Parent=t2
