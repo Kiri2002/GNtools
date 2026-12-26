@@ -63,6 +63,11 @@ reaches parity.
   matrix file input, per-row TAU, preferred-sample selection, invalid-value
   logs, JDK 17 `Double.toString` output, optional output file, and Result/Log
   tabs.
+- **Genbank Info. Extract** is ported end-to-end: plain/gzip GenBank flat
+  files, 18-column metadata rows, source/FEATURES qualifier extraction,
+  TBtools-compatible multi-line and terminator quirks, optional output file,
+  and Result/Log tabs. It uses a direct parser to preserve those quirks rather
+  than Biopython-style record normalization.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -74,9 +79,10 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Column Unique, Table Collapse, Table Column selection,
-Table Row Manipulate and TAU Calc behaviour, plus menu-path mapping. It also
-loads all eleven embedded pages, clicks Run, and checks Result/Log output;
-that GTK test is skipped when no display is available. For a session bus, use:
+Table Row Manipulate, TAU Calc and Genbank Info. Extract behaviour, plus
+menu-path mapping. It also loads all twelve embedded pages, clicks Run, and
+checks Result/Log output; that GTK test is skipped when no display is
+available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

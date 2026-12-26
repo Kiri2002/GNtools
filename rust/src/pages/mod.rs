@@ -9,6 +9,7 @@ use gtk::prelude::*;
 
 pub mod file_line_count;
 pub mod file_md5sum;
+pub mod genbank_info_extract;
 pub mod invalid_char_clean;
 pub mod table_append;
 pub mod table_cast;
@@ -24,6 +25,7 @@ pub fn is_implemented(title: &str) -> bool {
         title,
         "File Line Count"
             | "File MD5Sum"
+            | "Genbank Info. Extract"
             | "Invalid Char Clean"
             | "Table Append"
             | "Table Cast"
@@ -40,6 +42,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
     match title {
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
+        "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
@@ -907,6 +910,52 @@ mod tests {
                 "{log:?}"
             );
             assert!(log.contains("[TAU] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Genbank Info. Extract: a GenBank file and optional output file.
+        {
+            let loaded = load_page("Genbank Info. Extract");
+            super::setup(&loaded.builder, &window, "Genbank Info. Extract")
+                .expect("Genbank Info. Extract setup should find all widgets");
+            let input = temp_path("genbank-input.gb");
+            let output = temp_path("genbank-output.tsv");
+            std::fs::write(
+                &input,
+                "LOCUS       seq1 4 bp DNA linear\nDEFINITION  First record\nACCESSION   ABC123\nFEATURES             Location/Qualifiers\n     source          1..4\n                     /organism=\"Escherichia coli\"\n                     /mol_type=\"genomic DNA\"\n//\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected = "locus\tdefinition\taccession\tversion\tkeyword\tsource\tsource_organism\tfeature_source_organism\tfeature_source_mol_type\tfeature_source_strain\tfeature_source_isolate\tfeature_source_isolation_source\tfeature_source_db_xerf\tfeature_source_lab_host\tfeature_source_country\tfeature_source_collection_date\tfeature_source_collected_by\tfeature_source_identified_by\nseq1\tFirst record\tABC123\t\t\t\t\tEscherichia coli\tgenomic DNA\t\t\t\t\t\t\t\t\t\t\n";
+            assert_eq!(
+                result,
+                format!(
+                    "# Genbank Info. Extract\nOutput: {}\n\n{expected}",
+                    output.display()
+                )
+            );
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[GenbankInfo] Parsing {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[GenbankInfo] seq1"), "{log:?}");
+            assert!(
+                log.contains(&format!("[GenbankInfo] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[GenbankInfo] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);

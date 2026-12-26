@@ -724,10 +724,13 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/table_row_manipulate.rs`. TAU Calc is ported end-to-end
   (expression matrix file input, per-row TAU, preferred sample, invalid-value
   logs, JDK 17 `Double.toString` output, optional output file) in
-  `rust/src/pages/tau_calc.rs`; all other tools still open a placeholder.
-  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
-  background runner (including main-thread delivery of worker log messages).
-  The Python app remains the canonical implementation.
+  `rust/src/pages/tau_calc.rs`. Genbank Info. Extract is ported end-to-end
+  (plain/gzip GenBank files, 18-column metadata rows, source/FEATURES
+  qualifiers, TBtools multi-line/terminator quirks, optional output file) in
+  `rust/src/pages/genbank_info_extract.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
