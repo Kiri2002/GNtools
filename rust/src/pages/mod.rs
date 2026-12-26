@@ -15,6 +15,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod invalid_char_clean;
 pub mod pretty_table;
+pub mod qpcr_summary;
 pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
@@ -37,6 +38,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Genbank Info. Extract"
             | "Invalid Char Clean"
             | "Pretty Table"
+            | "Simple q-PCR Summary"
             | "Table Append"
             | "Table Cast"
             | "Table Column(Batch) Manipulate"
@@ -60,6 +62,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
+        "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
         "Table Column(Batch) Manipulate" => table_column_batch_select::setup(builder, window),
@@ -1426,6 +1429,84 @@ mod tests {
                 "{log:?}"
             );
             assert!(log.contains("[ExprCorr] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+            let _ = std::fs::remove_file(explicit_output);
+        }
+
+        // Simple q-PCR Summary: default output and preview, then an explicit
+        // output file.
+        {
+            let loaded = load_page_in(&["Others", "Web-Lab"], "Simple q-PCR Summary");
+            super::setup(&loaded.builder, &window, "Simple q-PCR Summary")
+                .expect("Simple q-PCR Summary setup should find all widgets");
+            let work_dir = temp_path("qpcr-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let table = work_dir.join("qpcr.tsv");
+            let explicit_output = temp_path("qpcr-explicit.tab");
+            std::fs::write(
+                &table,
+                "A\t20\t25\nA\t20.5\t26\nB\t21\t27\nB\t21.5\t27.5\nC\t22\t28\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&table.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let expected_output = "Sample\tMean\tStdev\nA\t1.0606601717798214\t0.5\nB\t0.6035533905932737\t0.14644660940672627\nC\t0.5946035575013605\t0.0\n";
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let default_output = work_dir.join("qPCR_Summary.tab");
+            assert_eq!(
+                result,
+                format!(
+                    "# Simple q-PCR Summary\nSamples: 3\nOutput: {}\n\n{expected_output}",
+                    default_output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&default_output).unwrap(),
+                expected_output
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[qPCR] Summarising {} ...", table.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[qPCR] 3 sample(s), 5 measurement(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[qPCR] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[qPCR] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            output_entry.set_text(&explicit_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Simple q-PCR Summary\nSamples: 3\nOutput: {}\n\n{expected_output}",
+                    explicit_output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&explicit_output).unwrap(),
+                expected_output
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[qPCR] Wrote {}", explicit_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[qPCR] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
             let _ = std::fs::remove_file(explicit_output);

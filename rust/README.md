@@ -94,6 +94,11 @@ reaches parity.
   matrices of sample columns, Python-compatible NaN handling, Java/TBtools
   four-decimal formatting, default `CorrelationMatrix.tab` output and
   directory fallback, 100k-character result preview, and Result/Log tabs.
+- **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
+  from sample/control Ct/gene Ct rows, skip logs for unusable rows,
+  2^-ddCt mean/Stdev per sample, JDK double formatting, default
+  `qPCR_Summary.tab` output and directory fallback, 100k-character result
+  preview, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -107,10 +112,10 @@ The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Column Unique, Table Collapse, Table Column selection,
 Table Row Manipulate, Table Transposition, Pretty Table, Batch String Replace,
 Text Block Extract, Expression Calculate (RPKM/FPKM/TPM), Expression
-Correlation Calc, TAU Calc and Genbank Info. Extract behaviour, plus menu-path
-mapping. It also loads all eighteen embedded pages, clicks Run, and checks
-Result/Log output; that GTK test is skipped when no display is available. For a
-session bus, use:
+Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info. Extract
+behaviour, plus menu-path mapping. It also loads all nineteen embedded pages,
+clicks Run, and checks Result/Log output; that GTK test is skipped when no
+display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

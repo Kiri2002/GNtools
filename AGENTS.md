@@ -757,7 +757,10 @@ on the tree button appears only in that mixed case.
   ported end-to-end (Pearson sample-column matrix, Python-compatible NaN
   handling, Java/TBtools four-decimal formatting, default
   `CorrelationMatrix.tab` output, 100k-character result preview) in
-  `rust/src/pages/expression_correlation.rs`; all other tools still open a
+  `rust/src/pages/expression_correlation.rs`. Simple q-PCR Summary is ported
+  end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
+  double formatting, default `qPCR_Summary.tab` output, 100k-character result
+  preview) in `rust/src/pages/qpcr_summary.rs`; all other tools still open a
   placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
   shared `RunState` background runner (including main-thread delivery of
   worker log messages). The Python app remains the canonical implementation.
