@@ -22,7 +22,11 @@ change. The human reviews and tests the pushed result.
 6. **Offer next-step choices.** After reporting the commit and push of a
    completed task, offer 2-4 concrete next-step choices so the user can pick
    what to continue with. Put the recommended option first and briefly say why
-   it is recommended. Do not start the next feature until the user chooses.
+   it is recommended. Make the recommended option the default: preselect it
+   when the interface supports a default, and if the user accepts, skips the
+   choice, or simply replies "continue", proceed with the recommended option
+   without asking again. Only start a different option when the user chooses
+   it explicitly.
 7. **If something fails**, ask for the terminal output / Log-tab lines and fix
    it in a follow-up patch. Do not guess silently.
 8. **Verify before committing**: for Python changes, run `python3 -m py_compile`
