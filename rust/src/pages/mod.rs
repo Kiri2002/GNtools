@@ -10,12 +10,13 @@ use gtk::prelude::*;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod invalid_char_clean;
+pub mod table_append;
 pub mod table_cast;
 
 pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
-        "File Line Count" | "File MD5Sum" | "Invalid Char Clean" | "Table Cast"
+        "File Line Count" | "File MD5Sum" | "Invalid Char Clean" | "Table Append" | "Table Cast"
     )
 }
 
@@ -24,6 +25,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
+        "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
@@ -380,6 +382,64 @@ mod tests {
             assert!(log.contains("[TableCast] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Table Append: two files, the TBtools column-skip join quirk and an
+        // optional output file.
+        {
+            let loaded = load_page("Table Append");
+            super::setup(&loaded.builder, &window, "Table Append")
+                .expect("Table Append setup should find all widgets");
+            let first = temp_path("append-first.tsv");
+            let second = temp_path("append-second.tsv");
+            let output = temp_path("append-output.tsv");
+            std::fs::write(&first, "name1\tid1\tA\nname2\tid2\tB\n").unwrap();
+            std::fs::write(&second, "id1\tX\tY\nid1\tZ\tW\nid2\tP\tQ\n").unwrap();
+            let input1: gtk::Entry = loaded.builder.object("input1_entry").unwrap();
+            input1.set_text(&first.to_string_lossy());
+            let input2: gtk::Entry = loaded.builder.object("input2_entry").unwrap();
+            input2.set_text(&second.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let index1: gtk::SpinButton = loaded.builder.object("index1_spin").unwrap();
+            index1.set_value(1.0);
+            let index2: gtk::SpinButton = loaded.builder.object("index2_spin").unwrap();
+            index2.set_value(0.0);
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Append\nOutput: {}\n\nname1\tid1\tA\tid1\tY;id1\tW\nname2\tid2\tB\tid2\tQ\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "name1\tid1\tA\tid1\tY;id1\tW\nname2\tid2\tB\tid2\tQ\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Append] {} (key 1) <- {} (key 0) ...",
+                    first.display(),
+                    second.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[Append] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[Append] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(first);
+            let _ = std::fs::remove_file(second);
             let _ = std::fs::remove_file(output);
         }
     }

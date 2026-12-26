@@ -700,11 +700,13 @@ on the tree button appears only in that mixed case.
   live worker logs) in `rust/src/pages/invalid_char_clean.rs`. Table Cast is
   ported end-to-end (file/paste input, Python-compatible splitlines, tab-field
   trailing-empty trimming, first-seen row/column order, duplicate `;` joins,
-  configurable NA, optional output file) in `rust/src/pages/table_cast.rs`; all
-  other tools still open a placeholder. `rust/src/pages/mod.rs` provides the
-  page dispatch and the shared `RunState` background runner (including
-  main-thread delivery of worker log messages). The Python app remains the
-  canonical implementation.
+  configurable NA, optional output file) in `rust/src/pages/table_cast.rs`.
+  Table Append is ported end-to-end (two-file key-column join, duplicate-key
+  `;` joins, TBtools column-skip quirk, short-row warnings, optional output
+  file) in `rust/src/pages/table_append.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9 and
   `flate2` 1, and `md-5` 0.10.

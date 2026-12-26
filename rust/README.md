@@ -35,6 +35,9 @@ reaches parity.
   text, Python-compatible line splitting, trailing-empty tab-field trimming,
   first-seen row/column order, duplicate-cell `;` joins, configurable NA,
   optional output file, and Result/Log tabs.
+- **Table Append** is ported end-to-end: two tab-separated tables, configurable
+  key-column indices, duplicate-key `;` joins, the TBtools column-skip quirk,
+  short-row/table warnings, optional output file, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -47,9 +50,10 @@ cargo test --manifest-path rust/Cargo.toml
 The suite covers the File Line Count counting/formatting/gzip behaviour, the
 File MD5Sum checksum/path-list/skip behaviour, the Invalid Char Clean
 replacement/blank-line/output behaviour, the Table Cast matrix/duplicate/skip
-behaviour, and menu-path mapping. It also loads all four embedded pages, clicks
-Run, and checks Result/Log output; that GTK test is skipped when no display is
-available. For a session bus, use:
+behaviour, the Table Append key-join/quirk/warning behaviour, and menu-path
+mapping. It also loads all five embedded pages, clicks Run, and checks
+Result/Log output; that GTK test is skipped when no display is available. For a
+session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

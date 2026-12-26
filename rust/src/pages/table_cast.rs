@@ -50,7 +50,7 @@ pub fn py_splitlines(text: &str) -> Vec<&str> {
     lines
 }
 
-fn split_tab(line: &str) -> Vec<&str> {
+pub(crate) fn split_tab(line: &str) -> Vec<&str> {
     let mut parts: Vec<&str> = line.split('\t').collect();
     while parts.last() == Some(&"") {
         parts.pop();
@@ -58,7 +58,7 @@ fn split_tab(line: &str) -> Vec<&str> {
     parts
 }
 
-fn python_repr(value: &str) -> String {
+pub(crate) fn python_repr(value: &str) -> String {
     let quote = if value.contains('\'') && !value.contains('"') {
         '"'
     } else {
