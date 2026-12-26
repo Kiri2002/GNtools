@@ -738,11 +738,14 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/table_transposition.rs`. Pretty Table is ported end-to-end
   (file/paste input, regex input separator, escaped output separators,
   optional column limit and from-last splitting, capture-group `null` cells,
-  optional output file) in `rust/src/pages/pretty_table.rs`; all other tools
-  still open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch
-  and the shared `RunState` background runner (including main-thread delivery
-  of worker log messages). The Python app remains the canonical
-  implementation.
+  optional output file) in `rust/src/pages/pretty_table.rs`. Batch String
+  Replace is ported end-to-end (ordered `pattern<TAB>replacement` rules,
+  full-word wrapping, Java `$0`/`$n` backreferences, backslash escapes,
+  skipped unusable map lines, optional output file) in
+  `rust/src/pages/batch_string_replace.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,

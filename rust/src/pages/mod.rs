@@ -7,6 +7,7 @@ use std::time::Duration;
 use gtk::glib;
 use gtk::prelude::*;
 
+pub mod batch_string_replace;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
@@ -25,7 +26,8 @@ pub mod tau_calc;
 pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
-        "File Line Count"
+        "Batch String Replace"
+            | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "Invalid Char Clean"
@@ -44,6 +46,7 @@ pub fn is_implemented(title: &str) -> bool {
 
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Result<(), String> {
     match title {
+        "Batch String Replace" => batch_string_replace::setup(builder, window),
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
@@ -1087,6 +1090,79 @@ mod tests {
             assert!(log.contains("[PrettyTable] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Batch String Replace: file/map input with an output file, then the
+        // same files with full-word matching disabled.
+        {
+            let loaded = load_page("Batch String Replace");
+            super::setup(&loaded.builder, &window, "Batch String Replace")
+                .expect("Batch String Replace setup should find all widgets");
+            let input = temp_path("replace-input.txt");
+            let map = temp_path("replace-map.txt");
+            let output = temp_path("replace-output.txt");
+            std::fs::write(&input, "abc ab a\n").unwrap();
+            std::fs::write(&map, "a\tX\nab\tY\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let map_entry: gtk::Entry = loaded.builder.object("map_entry").unwrap();
+            map_entry.set_text(&map.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Batch String Replace\nOutput: {}\n\nabc Y X\n",
+                    output.display()
+                )
+            );
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), "abc Y X\n");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Replace] {} with map {} (full word: True) ...",
+                    input.display(),
+                    map.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[Replace] 2 replacement rule(s)."), "{log:?}");
+            assert!(
+                log.contains(&format!(
+                    "[Replace] Wrote 1 line(s) to {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[Replace] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            let fullword_check: gtk::CheckButton = loaded.builder.object("fullword_check").unwrap();
+            fullword_check.set_active(false);
+            output_entry.set_text("");
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, "# Batch String Replace\nXbc Xb X\n");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Replace] {} with map {} (full word: False) ...",
+                    input.display(),
+                    map.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[Replace] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(map);
             let _ = std::fs::remove_file(output);
         }
     }
