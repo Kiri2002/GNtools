@@ -10,6 +10,7 @@ description = "Rust/GTK4 port of GNtools"
 gtk = { package = "gtk4", version = "0.11", features = ["v4_10"] }
 adw = { package = "libadwaita", version = "0.9", features = ["v1_8", "gtk_v4_10"] }
 flate2 = "1"
+md-5 = "0.10"
 
 [profile.release]
 lto = true

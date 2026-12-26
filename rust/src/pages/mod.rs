@@ -8,14 +8,16 @@ use gtk::glib;
 use gtk::prelude::*;
 
 pub mod file_line_count;
+pub mod file_md5sum;
 
 pub fn is_implemented(title: &str) -> bool {
-    matches!(title, "File Line Count")
+    matches!(title, "File Line Count" | "File MD5Sum")
 }
 
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Result<(), String> {
     match title {
         "File Line Count" => file_line_count::setup(builder, window),
+        "File MD5Sum" => file_md5sum::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -47,6 +49,22 @@ impl RunState {
         F: FnOnce() -> Result<T, String> + Send + 'static,
         G: FnOnce(Result<T, String>) + 'static,
     {
+        self.run_with_logs(
+            move |_logs: mpsc::Sender<String>| work(),
+            |_message: String| {},
+            done,
+        );
+    }
+
+    /// Like `run`, but the worker may send log lines through its channel;
+    /// `update` receives them on the GTK main thread before `done` is called.
+    pub fn run_with_logs<T, F, G, U>(&self, work: F, mut update: U, done: G)
+    where
+        T: Send + 'static,
+        F: FnOnce(mpsc::Sender<String>) -> Result<T, String> + Send + 'static,
+        G: FnOnce(Result<T, String>) + 'static,
+        U: FnMut(String) + 'static,
+    {
         if self.busy.replace(true) {
             return;
         }
@@ -61,16 +79,23 @@ impl RunState {
         *self.pulse.borrow_mut() = Some(pulse_id);
 
         let (sender, receiver) = mpsc::channel::<Result<T, String>>();
+        let (log_sender, log_receiver) = mpsc::channel::<String>();
+        let logs_for_worker = log_sender.clone();
         std::thread::spawn(move || {
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
-                .unwrap_or_else(|payload| Err(panic_payload(payload)));
+            let result =
+                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(logs_for_worker)))
+                    .unwrap_or_else(|payload| Err(panic_payload(payload)));
             let _ = sender.send(result);
         });
 
         let state = self.clone();
         let mut done = Some(done);
         glib::timeout_add_local(Duration::from_millis(40), move || {
-            match receiver.try_recv() {
+            let result = receiver.try_recv();
+            while let Ok(message) = log_receiver.try_recv() {
+                update(message);
+            }
+            match result {
                 Ok(result) => {
                     if let Some(done) = done.take() {
                         state.finish();
@@ -107,5 +132,133 @@ fn panic_payload(payload: Box<dyn Any + Send>) -> String {
         message.clone()
     } else {
         "background worker panicked".to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::time::{Duration, Instant};
+
+    use gtk::prelude::*;
+    use gtk::{gio, glib};
+
+    use super::*;
+
+    fn temp_path(name: &str) -> PathBuf {
+        let unique = format!(
+            "gntools-rs-gtk-{}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+            name
+        );
+        std::env::temp_dir().join(unique)
+    }
+
+    fn read_view(view: &gtk::TextView) -> String {
+        let buffer = view.buffer();
+        buffer
+            .text(&buffer.start_iter(), &buffer.end_iter(), true)
+            .to_string()
+    }
+
+    fn wait_for_result(view: &gtk::TextView, done: impl Fn(&str) -> bool) -> String {
+        let context = glib::MainContext::default();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            while context.iteration(false) {}
+            let text = read_view(view);
+            if done(&text) || Instant::now() >= deadline {
+                return text;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn load_page(title: &str) -> crate::page_loader::LoadedPage {
+        let menu_path = vec![
+            "Others".to_string(),
+            "Table/Text File Manipulator".to_string(),
+        ];
+        crate::page_loader::load(&menu_path, title)
+            .unwrap_or_else(|error| panic!("{title} should load from the gresource: {error}"))
+    }
+
+    #[test]
+    fn gtk_pages_run_headlessly() {
+        if gtk::init().is_err() {
+            eprintln!("skipping GTK test: no display available");
+            return;
+        }
+        let resource = gio::Resource::from_data(&glib::Bytes::from_static(include_bytes!(
+            concat!(env!("OUT_DIR"), "/gntools.gresource")
+        )))
+        .expect("failed to load gntools.gresource");
+        gio::resources_register(&resource);
+
+        let window = gtk::Window::new();
+
+        // File Line Count: pasted text with empty and annotation filters.
+        {
+            let loaded = load_page("File Line Count");
+            super::setup(&loaded.builder, &window, "File Line Count")
+                .expect("line count setup should find all widgets");
+            let paste: gtk::TextView = loaded.builder.object("paste_textview").unwrap();
+            paste.buffer().set_text("a\n\n#note\nb\n");
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            input_notebook.set_current_page(Some(1));
+            let remove_empty_check: gtk::CheckButton =
+                loaded.builder.object("remove_empty_check").unwrap();
+            remove_empty_check.set_active(true);
+            let anno_flag_entry: gtk::Entry = loaded.builder.object("anno_flag_entry").unwrap();
+            anno_flag_entry.set_text("#");
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Number of Line:"));
+            assert_eq!(result, "# File Line Count\nNumber of Line:2\n");
+            let log = read_view(&log_view);
+            assert!(log.contains("Counting pasted text"), "{log:?}");
+            assert!(log.contains("Done: 2 line(s)."), "{log:?}");
+            assert!(run_button.is_sensitive());
+        }
+
+        // File MD5Sum: one file with a leading zero nibble in its digest and
+        // live worker log delivery.
+        {
+            let loaded = load_page("File MD5Sum");
+            super::setup(&loaded.builder, &window, "File MD5Sum")
+                .expect("MD5 setup should find all widgets");
+            let path = temp_path("md5.txt");
+            std::fs::write(&path, b"a").unwrap();
+            let input_textview: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            input_textview.buffer().set_text(&path.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# File MD5Sum\n{}\tcc175b9c0f1b6a831c399e269772661\n",
+                    path.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[MD5] {}\n", path.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("Done: 1 file(s)."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(path);
+        }
     }
 }

@@ -691,12 +691,16 @@ on the tree button appears only in that mixed case.
   makes labels/read-only text views selectable. File Line Count is ported
   end-to-end (plain/gzip files or pasted text, empty/annotation filters,
   optional output file, Result/Log, file choosers, path drop targets and the
-  background pulse runner) in `rust/src/pages/file_line_count.rs`; all other
-  tools still open a placeholder. The Python app remains the canonical
-  implementation.
+  background pulse runner) in `rust/src/pages/file_line_count.rs`. File MD5Sum
+  is ported end-to-end (multi-file add/drop, TBtools-compatible MD5 without
+  leading zero nibbles, missing-file skips, live worker log lines and
+  Result/Log tabs) in `rust/src/pages/file_md5sum.rs`; all other tools still
+  open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch and
+  the shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9 and
-  `flate2` 1.
+  `flate2` 1, and `md-5` 0.10.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
   `rust/README.md`). Tests: `cargo test --manifest-path rust/Cargo.toml`
   (GTK page test runs under `dbus-run-session` and skips if no display).

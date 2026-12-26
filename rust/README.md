@@ -21,8 +21,12 @@ reaches parity.
 - **File Line Count** is ported end-to-end: plain and `.gz` files or pasted
   text, empty-line and annotation-prefix filters, optional output file,
   Result/Log tabs, drag-and-drop paths, file choosers, and the same background
-  run/pulse behaviour as the Python page. Other tools still open a placeholder
-  until their controller is ported.
+  run/pulse behaviour as the Python page.
+- **File MD5Sum** is ported end-to-end: multi-file addition/drop into the path
+  list, live per-file/skip log messages from the background worker, the
+  TBtools-compatible checksum that drops leading zero nibbles, and the
+  Result/Log tabs. Other tools still open a placeholder until their controller
+  is ported.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -32,10 +36,10 @@ reaches parity.
 cargo test --manifest-path rust/Cargo.toml
 ```
 
-The suite covers the File Line Count counting/formatting/gzip behaviour and
-menu-path mapping. It also loads the embedded File Line Count page, clicks Run
-on pasted text, and checks Result/Log output; that GTK test is skipped when no
-display is available. For a session bus, use:
+The suite covers the File Line Count counting/formatting/gzip behaviour, the
+File MD5Sum checksum/path-list/skip behaviour, and menu-path mapping. It also
+loads both embedded pages, clicks Run, and checks Result/Log output; that GTK
+test is skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml
