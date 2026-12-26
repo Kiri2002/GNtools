@@ -94,6 +94,12 @@ reaches parity.
   file and `<stem>_table.tsv`/`<stem>_from_table.fasta` directory derivation,
   1,000,000-character preview truncation, and Result/Log tabs. Input is read
   before the output is opened, so same-path output is safe.
+- **Merge and Split** is ported end-to-end: multi-file FASTA merging with
+  empty-file warnings and a 1,000,000-character preview, plus record-per-file,
+  number-of-files and KB-per-file splitting with shared busy state, three
+  split modes, directory-output naming, prefix normalization, and Result/Log
+  tabs. Inputs are read before outputs are opened, so same-path output is
+  safe.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -167,14 +173,13 @@ cargo test --manifest-path rust/Cargo.toml
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Sequence Manipulate (Rev&Comp), Fasta
 Stats, Fasta Subseq (Basic), Fasta to Table Convert, ID Simplify, ID Prefix,
-ID Rename, Table Column Unique, Table Collapse, Table Column selection, Table
-Row Manipulate, Table Transposition, Pretty Table, Batch String Replace, Text
-Block Extract, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation
-Calc, Simple q-PCR Summary, TAU Calc and Genbank Info. Extract behaviour, plus
-menu-path mapping. It also loads all twenty-eight embedded pages, clicks Run,
-and checks
-Result/Log output; that GTK test is skipped when no display is available. For
-a session bus, use:
+ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table Column
+selection, Table Row Manipulate, Table Transposition, Pretty Table, Batch
+String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
+Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
+Extract behaviour, plus menu-path mapping. It also loads all twenty-nine
+embedded pages, clicks Run, and checks Result/Log output; that GTK test is
+skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

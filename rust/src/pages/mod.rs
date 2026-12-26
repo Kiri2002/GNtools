@@ -20,6 +20,7 @@ pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
 pub mod invalid_char_clean;
+pub mod merge_and_split;
 pub mod pretty_table;
 pub mod qpcr_summary;
 pub mod sequence_manipulate;
@@ -52,6 +53,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "ID Rename"
             | "ID Simplify"
             | "Invalid Char Clean"
+            | "Merge and Split"
             | "Pretty Table"
             | "Sequence Manipulate (Rev&Comp)"
             | "Simple q-PCR Summary"
@@ -85,6 +87,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
+        "Merge and Split" => merge_and_split::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
@@ -1584,6 +1587,135 @@ mod tests {
                 "{log:?}"
             );
             assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Merge and Split: merge multiple FASTA files (including an empty
+        // one), reject a missing path, then split records into files.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "Fasta Tools"], "Merge and Split");
+            super::setup(&loaded.builder, &window, "Merge and Split")
+                .expect("Merge and Split setup should find all widgets");
+            let work_dir = temp_path("merge-split-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let first = work_dir.join("a.fa");
+            let second = work_dir.join("b.fa");
+            let empty = work_dir.join("empty.fa");
+            let merged_output = work_dir.join("merged.fa");
+            let missing = work_dir.join("missing.fa");
+            let split_source = work_dir.join("split.fa");
+            std::fs::write(&first, ">A desc\nAC GT\n>B\nTTTT\n").unwrap();
+            std::fs::write(&second, ">C\nGG\n").unwrap();
+            std::fs::write(&empty, "").unwrap();
+            let split_text: String = (1..=5)
+                .map(|index| format!(">S{index} desc\n{}\n", "ACGT".repeat((index % 3) + 1)))
+                .collect();
+            std::fs::write(&split_source, split_text).unwrap();
+
+            let merge_list_textview: gtk::TextView =
+                loaded.builder.object("merge_input_list_textview").unwrap();
+            let merge_output_entry: gtk::Entry =
+                loaded.builder.object("merge_output_entry").unwrap();
+            let merge_run_button: gtk::Button = loaded.builder.object("merge_run_button").unwrap();
+            let split_input_entry: gtk::Entry = loaded.builder.object("split_input_entry").unwrap();
+            let split_prefix_entry: gtk::Entry =
+                loaded.builder.object("split_prefix_entry").unwrap();
+            let split_count_entry: gtk::Entry = loaded.builder.object("split_count_entry").unwrap();
+            let split_mode_dropdown: gtk::DropDown =
+                loaded.builder.object("split_mode_dropdown").unwrap();
+            let split_run_button: gtk::Button = loaded.builder.object("split_run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            merge_list_textview.buffer().set_text(&format!(
+                "{}\n{}\n{}\n",
+                first.display(),
+                second.display(),
+                empty.display()
+            ));
+            merge_output_entry.set_text(&merged_output.to_string_lossy());
+            merge_run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, ">A desc\nACGT\n>B\nTTTT\n>C\nGG\n");
+            assert_eq!(
+                std::fs::read_to_string(&merged_output).unwrap(),
+                ">A desc\nACGT\n>B\nTTTT\n>C\nGG\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Merge] Starting: 3 file(s) -> {}",
+                    merged_output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Merge] Finished: merged 3 file(s), 3 record(s).\n[Merge] Warning: 1 input file(s) contained no FASTA records.\n[Merge] Output written to: {}",
+                    merged_output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(merge_run_button.is_sensitive());
+            assert!(split_run_button.is_sensitive());
+
+            merge_list_textview
+                .buffer()
+                .set_text(&missing.to_string_lossy());
+            merge_run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Merge] Error: line 1 is not a file: {}",
+                    missing.display()
+                )),
+                "{log:?}"
+            );
+
+            split_input_entry.set_text(&split_source.to_string_lossy());
+            let split_prefix = work_dir.join("piece");
+            let prefix_text = split_prefix.to_string_lossy().into_owned();
+            let first_piece = format!("{prefix_text}_1.fasta");
+            let second_piece = format!("{prefix_text}_2.fasta");
+            let third_piece = format!("{prefix_text}_3.fasta");
+            split_prefix_entry.set_text(&prefix_text);
+            split_count_entry.set_text("2");
+            split_mode_dropdown.set_selected(0);
+            result_view.buffer().set_text("");
+            split_run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Split mode:"));
+            assert_eq!(
+                result,
+                format!(
+                    "Split mode: Record Per file\nInput: {}\nRecords split: 5\nFiles created: 3\n\n{first_piece}: 2 record(s)\n{second_piece}: 2 record(s)\n{third_piece}: 1 record(s)\n",
+                    split_source.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&first_piece).unwrap(),
+                ">S1 desc\nACGTACGT\n>S2 desc\nACGTACGTACGT\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(&third_piece).unwrap(),
+                ">S5 desc\nACGTACGTACGT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Split] Starting: {} | mode=Record Per file, value=2, prefix='{}'",
+                    split_source.display(),
+                    prefix_text
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Split] Finished: 5 record(s) -> 3 file(s).\n[Split] First file: {first_piece}"
+                )),
+                "{log:?}"
+            );
+            assert!(merge_run_button.is_sensitive());
+            assert!(split_run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
 
