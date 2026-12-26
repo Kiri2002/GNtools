@@ -16,6 +16,7 @@ pub mod genbank_info_extract;
 pub mod invalid_char_clean;
 pub mod pretty_table;
 pub mod qpcr_summary;
+pub mod sequence_manipulate;
 pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
@@ -40,6 +41,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Genbank Info. Extract"
             | "Invalid Char Clean"
             | "Pretty Table"
+            | "Sequence Manipulate (Rev&Comp)"
             | "Simple q-PCR Summary"
             | "Table Append"
             | "Table Cast"
@@ -66,6 +68,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
+        "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
@@ -1375,6 +1378,138 @@ mod tests {
             assert!(log.contains("[Zip] Unpack done."), "{log:?}");
             assert!(pack_btn.is_sensitive());
             assert!(unpack_run_btn.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Sequence Manipulate: option logic, file input with wrapping and
+        // transforms, then paste input with Only Seqs and Clean.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "Fasta Tools"],
+                "Sequence Manipulate (Rev&Comp)",
+            );
+            super::setup(&loaded.builder, &window, "Sequence Manipulate (Rev&Comp)")
+                .expect("Sequence Manipulate setup should find all widgets");
+            let work_dir = temp_path("manipulate-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("output.fa");
+            std::fs::write(&input, ">seq1 description here\nACGTN\n>seq2\nacgtu\n").unwrap();
+
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let input_textview: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let reverse_check: gtk::CheckButton = loaded.builder.object("reverse_check").unwrap();
+            let complement_check: gtk::CheckButton =
+                loaded.builder.object("complement_check").unwrap();
+            let rna_check: gtk::CheckButton = loaded.builder.object("rna_check").unwrap();
+            let only_ids_check: gtk::CheckButton = loaded.builder.object("only_ids_check").unwrap();
+            let only_seqs_check: gtk::CheckButton =
+                loaded.builder.object("only_seqs_check").unwrap();
+            let uppercase_check: gtk::CheckButton =
+                loaded.builder.object("uppercase_check").unwrap();
+            let lowercase_check: gtk::CheckButton =
+                loaded.builder.object("lowercase_check").unwrap();
+            let one_line_check: gtk::CheckButton = loaded.builder.object("one_line_check").unwrap();
+            let bases_entry: gtk::Entry = loaded.builder.object("bases_per_line_entry").unwrap();
+            let progress_bar: gtk::ProgressBar = loaded.builder.object("progress_bar").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let output_notebook: gtk::Notebook = loaded.builder.object("output_notebook").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let clean_button: gtk::Button = loaded.builder.object("clean_button").unwrap();
+
+            assert!(!bases_entry.is_sensitive());
+            only_ids_check.set_active(true);
+            assert!(!only_seqs_check.is_active());
+            only_seqs_check.set_active(true);
+            assert!(!only_ids_check.is_active());
+            only_seqs_check.set_active(false);
+            uppercase_check.set_active(true);
+            assert!(!lowercase_check.is_active());
+            lowercase_check.set_active(true);
+            assert!(!uppercase_check.is_active());
+            lowercase_check.set_active(false);
+            uppercase_check.set_active(true);
+            one_line_check.set_active(false);
+            assert!(bases_entry.is_sensitive());
+            one_line_check.set_active(true);
+            assert!(!bases_entry.is_sensitive());
+            one_line_check.set_active(false);
+            bases_entry.set_text("4");
+            reverse_check.set_active(true);
+            complement_check.set_active(true);
+            rna_check.set_active(true);
+
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            output_notebook.set_current_page(Some(1));
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains(">seq2"));
+            assert_eq!(result, ">seq1\nNACG\nU\n>seq2\nAACG\nU\n");
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                ">seq1\nNACG\nU\n>seq2\nAACG\nU\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Manipulate] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[Manipulate] Options: reverse=True, complement=True, rna=True, uppercase=True, lowercase=False, only_ids=False, only_seqs=False, one_line=False, bases_per_line=4"
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Manipulate] Finished: 2 sequence(s)."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Manipulate] Output written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert_eq!(output_notebook.current_page(), Some(0));
+            assert!(run_button.is_sensitive());
+            assert!(clean_button.is_sensitive());
+
+            input_notebook.set_current_page(Some(1));
+            input_textview.buffer().set_text("ACGT");
+            output_entry.set_text("");
+            reverse_check.set_active(false);
+            complement_check.set_active(false);
+            rna_check.set_active(false);
+            uppercase_check.set_active(false);
+            lowercase_check.set_active(false);
+            one_line_check.set_active(true);
+            only_seqs_check.set_active(true);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text == "ACGT\n");
+            assert_eq!(result, "ACGT\n");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[Manipulate] Starting: Paste Input (Result only)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Manipulate] Finished: 1 sequence(s)."),
+                "{log:?}"
+            );
+            assert_eq!(log.matches("[Manipulate] Finished:").count(), 2, "{log:?}");
+
+            clean_button.emit_clicked();
+            assert_eq!(read_view(&result_view), "");
+            assert_eq!(read_view(&log_view), "");
+            assert_eq!(progress_bar.fraction(), 0.0);
             let _ = std::fs::remove_dir_all(work_dir);
         }
 

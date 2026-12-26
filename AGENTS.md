@@ -768,10 +768,14 @@ on the tree button appears only in that mixed case.
   ported end-to-end (recursive directory packing, default `<directory>.zip`,
   archive unpacking with the archive directory default, path-traversal and
   absolute-member refusal, stored/deflate/bzip2/LZMA reading) in
-  `rust/src/pages/zip_utils.rs`; all other tools still open a placeholder.
-  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
-  background runner (including main-thread delivery of worker log messages).
-  The Python app remains the canonical implementation.
+  `rust/src/pages/zip_utils.rs`. Sequence Manipulate (Rev&Comp) is ported
+  end-to-end (file/paste FASTA, first-token IDs and Query fallback,
+  reverse/complement/RNA/case transforms, Only IDs/Only Seqs, wrapping,
+  optional output and directory derivation, 1M-character preview) in
+  `rust/src/pages/sequence_manipulate.rs`; all other tools still open a
+  placeholder. `rust/src/pages/mod.rs` provides the page dispatch and the
+  shared `RunState` background runner (including main-thread delivery of
+  worker log messages). The Python app remains the canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
