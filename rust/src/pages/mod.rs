@@ -9,15 +9,20 @@ use gtk::prelude::*;
 
 pub mod file_line_count;
 pub mod file_md5sum;
+pub mod invalid_char_clean;
 
 pub fn is_implemented(title: &str) -> bool {
-    matches!(title, "File Line Count" | "File MD5Sum")
+    matches!(
+        title,
+        "File Line Count" | "File MD5Sum" | "Invalid Char Clean"
+    )
 }
 
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Result<(), String> {
     match title {
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
+        "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -140,7 +145,6 @@ mod tests {
     use std::path::PathBuf;
     use std::time::{Duration, Instant};
 
-    use gtk::prelude::*;
     use gtk::{gio, glib};
 
     use super::*;
@@ -259,6 +263,55 @@ mod tests {
             assert!(log.contains("Done: 1 file(s)."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(path);
+        }
+
+        // Invalid Char Clean: blank-line filtering, non-ASCII replacement,
+        // optional output file, and worker log delivery.
+        {
+            let loaded = load_page("Invalid Char Clean");
+            super::setup(&loaded.builder, &window, "Invalid Char Clean")
+                .expect("Invalid Char Clean setup should find all widgets");
+            let input = temp_path("clean-input.txt");
+            let output = temp_path("clean-output.txt");
+            std::fs::write(&input, "aé\r\n\r\n\t\nok\tline\n😀\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Invalid Char Clean\nOutput: {}\n\na_\nok\tline\n__\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "a_\nok\tline\n__\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[Clean] Invalid Char: [é] at line:1"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Clean] Invalid Char: [😀] at line:5"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[Clean] Wrote 3 line(s) to {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[Clean] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
         }
     }
 }

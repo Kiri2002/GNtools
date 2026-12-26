@@ -694,10 +694,14 @@ on the tree button appears only in that mixed case.
   background pulse runner) in `rust/src/pages/file_line_count.rs`. File MD5Sum
   is ported end-to-end (multi-file add/drop, TBtools-compatible MD5 without
   leading zero nibbles, missing-file skips, live worker log lines and
-  Result/Log tabs) in `rust/src/pages/file_md5sum.rs`; all other tools still
-  open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch and
-  the shared `RunState` background runner (including main-thread delivery of
-  worker log messages). The Python app remains the canonical implementation.
+  Result/Log tabs) in `rust/src/pages/file_md5sum.rs`. Invalid Char Clean is
+  ported end-to-end (ASCII blank-line skip, non-tab/non-ASCII replacement with
+  UTF-16 non-BMP `__`, optional output file, file choosers/drop targets and
+  live worker logs) in `rust/src/pages/invalid_char_clean.rs`; all other tools
+  still open a placeholder. `rust/src/pages/mod.rs` provides the page dispatch
+  and the shared `RunState` background runner (including main-thread delivery
+  of worker log messages). The Python app remains the canonical
+  implementation.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9 and
   `flate2` 1, and `md-5` 0.10.

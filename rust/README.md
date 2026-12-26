@@ -27,6 +27,10 @@ reaches parity.
   TBtools-compatible checksum that drops leading zero nibbles, and the
   Result/Log tabs. Other tools still open a placeholder until their controller
   is ported.
+- **Invalid Char Clean** is ported end-to-end: non-tab/non-ASCII replacement
+  with the UTF-16 non-BMP double-underscore quirk, ASCII blank-line skipping,
+  optional output file, drag-and-drop/file choosers, live worker logs, and
+  Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
 
@@ -37,8 +41,9 @@ cargo test --manifest-path rust/Cargo.toml
 ```
 
 The suite covers the File Line Count counting/formatting/gzip behaviour, the
-File MD5Sum checksum/path-list/skip behaviour, and menu-path mapping. It also
-loads both embedded pages, clicks Run, and checks Result/Log output; that GTK
+File MD5Sum checksum/path-list/skip behaviour, the Invalid Char Clean
+replacement/blank-line/output behaviour, and menu-path mapping. It also loads
+all three embedded pages, clicks Run, and checks Result/Log output; that GTK
 test is skipped when no display is available. For a session bus, use:
 
 ```bash
