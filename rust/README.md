@@ -123,6 +123,13 @@ reaches parity.
   1,000,000-character preview truncation, and Result/Log tabs. Input is read
   before the output is opened, so same-path output is safe. Python's
   backreference regex is reproduced with a manual tandem-repeat scanner.
+- **Fasta Window Stat** is ported end-to-end: file or pasted FASTA input,
+  incremental sliding-window A/C/G/T/N counts, GC ratio, GC skew and N ratio
+  with Python-compatible four-decimal rounding, partial end windows,
+  directory-derived `<stem>.Window.Stat` prefixes with `.GCratio`, `.GCskew`
+  and `.Nratio` files, optional prefix/result-only operation,
+  1,000,000-character preview truncation, and Result/Log tabs. Input is read
+  before outputs are opened, so a matching output suffix is safe.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -196,14 +203,14 @@ cargo test --manifest-path rust/Cargo.toml
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Sequence Manipulate (Rev&Comp), Sequence
 Pattern Locate, SSRminer, Fasta Get Representative, Fasta Stats, Fasta Subseq
-(Basic), Fasta to Table Convert, ID Simplify, ID Prefix, ID Rename, Merge and
-Split, Table Column Unique, Table Collapse, Table Column selection, Table Row
-Manipulate, Table Transposition, Pretty Table, Batch String Replace, Text
-Block Extract, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation
-Calc, Simple q-PCR Summary, TAU Calc and Genbank Info. Extract behaviour, plus
-menu-path mapping. It also loads all thirty-two embedded pages, clicks Run,
-and checks Result/Log output; that GTK test is skipped when no display is
-available. For a session bus, use:
+(Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID Prefix, ID
+Rename, Merge and Split, Table Column Unique, Table Collapse, Table Column
+selection, Table Row Manipulate, Table Transposition, Pretty Table, Batch
+String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
+Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
+Extract behaviour, plus menu-path mapping. It also loads all thirty-three
+embedded pages, clicks Run, and checks Result/Log output; that GTK test is
+skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

@@ -14,6 +14,7 @@ pub mod fasta_get_representative;
 pub mod fasta_stats;
 pub mod fasta_subseq;
 pub mod fasta_to_table;
+pub mod fasta_window_stat;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
@@ -50,6 +51,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Fasta Subseq (Basic)"
             | "Fasta Stats"
             | "Fasta to Table Convert"
+            | "Fasta Window Stat"
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
@@ -87,6 +89,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Fasta Subseq (Basic)" => fasta_subseq::setup(builder, window),
         "Fasta Stats" => fasta_stats::setup(builder, window),
         "Fasta to Table Convert" => fasta_to_table::setup(builder, window),
+        "Fasta Window Stat" => fasta_window_stat::setup(builder, window),
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
@@ -1944,6 +1947,79 @@ mod tests {
                 log.contains("[SSR] Finished: 1 SSR(s) in 1 sequence(s)."),
                 "{log:?}"
             );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Fasta Window Stat: file input, directory-derived prefix and three
+        // ratio files, then overlap validation.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "Fasta Tools"], "Fasta Window Stat");
+            super::setup(&loaded.builder, &window, "Fasta Window Stat")
+                .expect("Fasta Window Stat setup should find all widgets");
+            let work_dir = temp_path("window-stat-work");
+            let output_dir = work_dir.join("out");
+            std::fs::create_dir_all(&output_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            std::fs::write(&input, ">Seq1 desc\nACGTNACGTN\n>Seq2\nACG\n>Seq3\n\n").unwrap();
+            let prefix = output_dir.join("input.Window.Stat");
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let window_size_entry: gtk::Entry = loaded.builder.object("window_size_entry").unwrap();
+            let overlap_entry: gtk::Entry = loaded.builder.object("window_overlap_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(window_size_entry.text().to_string(), "10000");
+            assert_eq!(overlap_entry.text().to_string(), "1000");
+            input_entry.set_text(&input.to_string_lossy());
+            window_size_entry.set_text("5");
+            overlap_entry.set_text("2");
+            output_entry.set_text(&output_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("# Window size: 5"));
+            let expected = "# Window size: 5, overlap: 2, step: 3; coordinates are 0-based and end-exclusive\n#SeqID\tStart\tEnd\tGCratio\tGCskew\tNratio\nSeq1\t0\t5\t0.5000\t0.0000\t0.2000\nSeq1\t3\t8\t0.5000\t0.0000\t0.2000\nSeq1\t6\t10\t0.6667\t0.0000\t0.2500\nSeq2\t0\t3\t0.6667\t0.0000\t0.0000\n";
+            assert_eq!(result, expected);
+            assert_eq!(
+                output_entry.text().to_string(),
+                prefix.to_string_lossy().into_owned()
+            );
+            let prefix_text = prefix.to_string_lossy().into_owned();
+            assert_eq!(
+                std::fs::read_to_string(format!("{prefix_text}.GCratio")).unwrap(),
+                "Seq1\t0\t5\t0.5000\nSeq1\t3\t8\t0.5000\nSeq1\t6\t10\t0.6667\nSeq2\t0\t3\t0.6667\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(format!("{prefix_text}.Nratio")).unwrap(),
+                "Seq1\t0\t5\t0.2000\nSeq1\t3\t8\t0.2000\nSeq1\t6\t10\t0.2500\nSeq2\t0\t3\t0.0000\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[WindowStat] Starting: {} | window=5, overlap=2 -> prefix {prefix_text}",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[WindowStat] Finished: 4 window(s) from 3 sequence(s).\n[WindowStat] Output files:\n  {prefix_text}.GCratio\n  {prefix_text}.GCskew\n  {prefix_text}.Nratio"
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            overlap_entry.set_text("5");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("Error: Window Overlap must be smaller than Window Size."),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

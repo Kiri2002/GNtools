@@ -805,10 +805,13 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/sequence_pattern_locate.rs`. SSRminer is ported end-to-end
   (unit-min pattern parsing, manual tandem-repeat scanner with overlap
   filtering, max-length skipping, 1M preview) in
-  `rust/src/pages/ssrminer.rs`; all other tools still open a placeholder.
-  `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
-  background runner (including main-thread delivery of worker log messages).
-  The Python app remains the canonical implementation.
+  `rust/src/pages/ssrminer.rs`. Fasta Window Stat is ported end-to-end
+  (incremental sliding windows, GC/GC-skew/N ratios, prefix directory output
+  with three files, 1M preview) in `rust/src/pages/fasta_window_stat.rs`; all
+  other tools still open a placeholder. `rust/src/pages/mod.rs` provides the
+  page dispatch and the shared `RunState` background runner (including
+  main-thread delivery of worker log messages). The Python app remains the
+  canonical implementation.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
