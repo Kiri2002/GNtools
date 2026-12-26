@@ -28,6 +28,7 @@ pub mod gxf_quick_diagnosis;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
 pub mod gxf_select;
+pub mod gxf_stat;
 pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
@@ -71,6 +72,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF mRNA Feature Re-calc"
             | "GXF Phase Check"
             | "GXF Quick Diagnosis"
+            | "GXF Stat"
             | "GXF Rename"
             | "GXF Region Overlap"
             | "GXF Select"
@@ -118,6 +120,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF mRNA Feature Re-calc" => gxf_mrna_feature_re_calc::setup(builder, window),
         "GXF Phase Check" => gxf_phase_check::setup(builder, window),
         "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
+        "GXF Stat" => gxf_stat::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
         "GXF Select" => gxf_select::setup(builder, window),
@@ -2916,6 +2919,85 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFFix] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Stat: default output, Fix stage logs, result table and
+        // missing-input validation.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "GFF3/GTF Manipulate"], "GXF Stat");
+            super::setup(&loaded.builder, &window, "GXF Stat")
+                .expect("GXF Stat setup should find all widgets");
+            let work_dir = temp_path("gxf-stat-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let output = work_dir.join("input.stat.xls");
+            std::fs::write(
+                &input,
+                include_str!("../../tests/fixtures/gxf_fix/stat_single.in.gff3"),
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_table_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                include_str!("../../tests/fixtures/gxf_fix/stat_single.out.xls")
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Stat\nInput: {}\nOutput: {}\nChromosomes: 2\nGenes: 2\nmRNAs: 2\nTable rows: 2\n",
+                    input.display(),
+                    output.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFStat] Starting: {} -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFStat] Running GXF Fix first..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("Check Circulized or Duplicated ID-Parent..."),
+                "{log:?}"
+            );
+            assert!(log.contains("Sorting GFF3 File..."), "{log:?}");
+            assert!(
+                log.contains("[GXFStat] Finished: 2 gene(s), 2 mRNA(s) on 2 chromosome(s)."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFStat] Output: {}", output.display())),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFStat] Error: input GXF file not found: (not set)"),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");

@@ -1,0 +1,6 @@
+# Chr  Num:2
+# Gene Num:2
+# mRNA Num:2
+GeneID	Chr ID	Gene Range	Num of mRNA	mRNA ID	mRNA Range	Num of Exon	Exon Range	Num of Intron	Intron Range	Num of CDS	CDS Range	Num of UTR	UTR Range
+g1	chr1	100:400	1	t1	100:400	2	100:200,300:400	1	201:299	2	110:199,300:389	2	100:109,390:400
+g2	chr2	1:110	1	t2	1:110	2	1:50,61:110	1	51:60	2	10:48,61:99	2	1:9,100:110

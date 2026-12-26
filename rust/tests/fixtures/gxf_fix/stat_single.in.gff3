@@ -1,0 +1,17 @@
+##gff-version 3
+chr1	src	gene	1	1000	.	+	.	ID=g1
+chr1	src	mRNA	100	400	.	+	.	ID=t1;Parent=g1
+chr1	src	exon	100	200	.	+	.	ID=e1;Parent=t1
+chr1	src	exon	300	400	.	+	.	ID=e2;Parent=t1
+chr1	src	CDS	110	199	.	+	0	ID=c1;Parent=t1
+chr1	src	CDS	300	389	.	+	0	ID=c2;Parent=t1
+chr1	src	five_prime_UTR	100	109	.	+	.	ID=u1;Parent=t1
+chr1	src	three_prime_UTR	390	400	.	+	.	ID=u2;Parent=t1
+chr2	src	gene	1	200	.	-	.	ID=g2
+chr2	src	mRNA	1	110	.	-	.	ID=t2;Parent=g2
+chr2	src	exon	1	50	.	-	.	ID=e3;Parent=t2
+chr2	src	exon	61	110	.	-	.	ID=e4;Parent=t2
+chr2	src	CDS	10	48	.	-	0	ID=c3;Parent=t2
+chr2	src	CDS	61	99	.	-	0	ID=c4;Parent=t2
+chr2	src	five_prime_UTR	1	9	.	-	.	ID=u3;Parent=t2
+chr2	src	three_prime_UTR	100	110	.	-	.	ID=u4;Parent=t2

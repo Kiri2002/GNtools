@@ -1625,7 +1625,7 @@ fn unique_temp_dir() -> PathBuf {
 }
 
 #[derive(Debug)]
-struct FixStats {
+pub(crate) struct FixStats {
     out_path: String,
     records: usize,
     dangling_path: Option<String>,
@@ -1636,7 +1636,7 @@ struct FixStats {
     phase_problematic_records: usize,
 }
 
-fn fix_gxf<F: FnMut(&str)>(
+pub(crate) fn fix_gxf<F: FnMut(&str)>(
     in_path: &Path,
     out_path: &Path,
     dangling_path: Option<&Path>,

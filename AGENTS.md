@@ -846,7 +846,11 @@ on the tree button appears only in that mixed case.
   duplicate-ID suffixing, dangling split, phase processing, pretty sorting with
   Java HashSet order emulation, and live stage logs) in
   `rust/src/pages/gxf_fix.rs`, with parity fixtures under
-  `rust/tests/fixtures/gxf_fix/`; all other tools still open a placeholder.
+  `rust/tests/fixtures/gxf_fix/`. GXF Stat is ported end-to-end (runs the GXF
+  Fix pipeline, then writes per-mRNA gene/exon/intron/CDS/UTR statistics,
+  deterministic first-seen mRNA order, default/directory output paths and live
+  Fix stage logs) in `rust/src/pages/gxf_stat.rs`; all other tools still open
+  a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.
