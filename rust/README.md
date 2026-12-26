@@ -69,6 +69,12 @@ reaches parity.
   reverse-complement extraction, per-line region diagnostics, missing-scaffold
   warnings, 60-column FASTA output, 20,000-character result preview, required
   distinct output path, output-directory drop naming, and Result/Log tabs.
+- **ID Simplify** is ported end-to-end: FASTA/table input format detection,
+  full-header FASTA parsing, first-token IDs, `remove_from` cut/prefix rules,
+  optional `.version` suffix stripping, duplicate and empty-ID warnings,
+  malformed table-row diagnostics, 60-column FASTA output, 1,000,000-character
+  preview truncation, optional output and directory derivation, and Result/Log
+  tabs. Input is read before the output is opened, so same-path output is safe.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -141,13 +147,13 @@ cargo test --manifest-path rust/Cargo.toml
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Sequence Manipulate (Rev&Comp), Fasta
-Stats, Fasta Subseq (Basic), Table Column Unique, Table Collapse, Table Column
-selection, Table Row Manipulate, Table Transposition, Pretty Table, Batch
-String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
-Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all twenty-four
-embedded pages, clicks Run, and checks Result/Log output; that GTK test is
-skipped when no display is available. For a session bus, use:
+Stats, Fasta Subseq (Basic), ID Simplify, Table Column Unique, Table Collapse,
+Table Column selection, Table Row Manipulate, Table Transposition, Pretty
+Table, Batch String Replace, Text Block Extract, Expression Calculate
+(RPKM/FPKM/TPM), Expression Correlation Calc, Simple q-PCR Summary, TAU Calc
+and Genbank Info. Extract behaviour, plus menu-path mapping. It also loads all
+twenty-five embedded pages, clicks Run, and checks Result/Log output; that GTK
+test is skipped when no display is available. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test --manifest-path rust/Cargo.toml

@@ -779,7 +779,10 @@ on the tree button appears only in that mixed case.
   ported end-to-end (FASTA input, tab/whitespace region tables, 1-based
   forward/reverse-complement extraction, region diagnostics, missing-scaffold
   warnings, 60-column output, 20k preview) in
-  `rust/src/pages/fasta_subseq.rs`; all other tools still open a placeholder.
+  `rust/src/pages/fasta_subseq.rs`. ID Simplify is ported end-to-end
+  (FASTA/table format detection, full-header parsing, first-token IDs,
+  remove-from/version simplification, duplicate/table diagnostics, 1M preview)
+  in `rust/src/pages/id_simplify.rs`; all other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

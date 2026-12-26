@@ -15,6 +15,7 @@ pub mod fasta_subseq;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
+pub mod id_simplify;
 pub mod invalid_char_clean;
 pub mod pretty_table;
 pub mod qpcr_summary;
@@ -43,6 +44,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
+            | "ID Simplify"
             | "Invalid Char Clean"
             | "Pretty Table"
             | "Sequence Manipulate (Rev&Comp)"
@@ -72,6 +74,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
+        "ID Simplify" => id_simplify::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
@@ -1384,6 +1387,119 @@ mod tests {
             assert!(log.contains("[Zip] Unpack done."), "{log:?}");
             assert!(pack_btn.is_sensitive());
             assert!(unpack_run_btn.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // ID Simplify: FASTA input with duplicate warnings, then pasted table
+        // input with a malformed row, remove-from prefix and derived output.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "Fasta Tools"], "ID Simplify");
+            super::setup(&loaded.builder, &window, "ID Simplify")
+                .expect("ID Simplify setup should find all widgets");
+            let work_dir = temp_path("simplify-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let output = work_dir.join("output.fa");
+            let derived = work_dir.join("simplified.fasta");
+            std::fs::write(
+                &input,
+                ">Gene1.2 desc\nAC GT\n>Gene2.3\nTTTT\n>Gene1.4\nGG\n",
+            )
+            .unwrap();
+
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let input_textview: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            let remove_from_entry: gtk::Entry = loaded.builder.object("remove_from_entry").unwrap();
+            let remove_version_check: gtk::CheckButton =
+                loaded.builder.object("remove_version_check").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let progress_bar: gtk::ProgressBar = loaded.builder.object("progress_bar").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_notebook.set_current_page(Some(0));
+            input_entry.set_text(&input.to_string_lossy());
+            remove_from_entry.set_text("");
+            remove_version_check.set_active(true);
+            output_entry.set_text(&output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains(">Gene1"));
+            assert_eq!(result, ">Gene1\nACGT\n>Gene2\nTTTT\n>Gene1\nGG\n");
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                ">Gene1\nACGT\n>Gene2\nTTTT\n>Gene1\nGG\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Simplify] Starting: {} (fasta) -> {}",
+                    input.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Simplify] Options: remove_from='', remove_version=True"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Simplify] Warning: duplicate simplified ID 'Gene1'."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Simplify] Finished: 3 sequence(s).\n[Simplify] Warning: 1 duplicate simplified ID(s).\n[Simplify] Output written to: {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            assert_eq!(progress_bar.fraction(), 0.0);
+
+            input_notebook.set_current_page(Some(1));
+            input_textview
+                .buffer()
+                .set_text("ID\tSeq\nGene1.2 desc\tAC GT\nBAD\nGene2.1\tTTTT\n");
+            remove_from_entry.set_text("Gene");
+            output_entry.set_text(&work_dir.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains(">ID"));
+            assert_eq!(result, ">ID\nSeq\n>1\nACGT\n>2\nTTTT\n");
+            assert_eq!(output_entry.text().to_string(), derived.to_string_lossy());
+            assert_eq!(
+                std::fs::read_to_string(&derived).unwrap(),
+                ">ID\nSeq\n>1\nACGT\n>2\nTTTT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Simplify] Starting: Seq Input (table) -> {}",
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Simplify] Options: remove_from='Gene', remove_version=True"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[Simplify] Line 3: table row needs at least 2 columns (ID ... sequence), got: 'BAD'"
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Simplify] Finished: 3 sequence(s).\n[Simplify] Warning: 1 malformed table row(s) skipped.\n[Simplify] Output written to: {}",
+                    derived.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            assert_eq!(progress_bar.fraction(), 0.0);
             let _ = std::fs::remove_dir_all(work_dir);
         }
 
