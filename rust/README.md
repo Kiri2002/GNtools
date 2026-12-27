@@ -451,6 +451,12 @@ reaches parity.
   150-dpi Cairo PNG rendering, default `VolcanoPlot.png` output, drag-and-drop
   entries, and the same Result/Log text as Python. The complete UI now lives at
   the active `graphics/omic_data_viz/volcano_plot.ui` page path.
+- **DEGs Dist Plot** is ported end-to-end: comparison/up/down table parsing
+  with physical-line short/non-numeric skip logs, Python `%`-format value
+  labels with fallback on invalid formats, grouped red/blue bars, rotated
+  comparison labels, Matplotlib-compatible sticky-zero y limits, variable
+  figure sizing, a collision-aware legend, default `DEGsDistPlot.png` output,
+  drag-and-drop entries, and the same Result/Log totals as Python.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -482,9 +488,9 @@ Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
-Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot,
-Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc, Simple q-PCR
-Summary, TAU Calc and Genbank Info.
+Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
+Dist Plot, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc,
+Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:

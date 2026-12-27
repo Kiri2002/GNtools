@@ -18,6 +18,7 @@ pub mod blast_xml_plots;
 pub mod blast_xml_to_table;
 pub mod blast_zone;
 pub mod blast_zone_core;
+pub mod degs_dist_plot;
 pub mod e_genome_walking;
 pub mod expression_calculate;
 pub mod expression_correlation;
@@ -90,6 +91,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
             | "Blast Zone"
+            | "DEGs Dist Plot"
             | "Remote BLAST (via Web)"
             | "Alignment View"
             | "Dot-plot"
@@ -166,6 +168,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
         "Blast Zone" => blast_zone::setup(builder, window),
+        "DEGs Dist Plot" => degs_dist_plot::setup(builder, window),
         "Remote BLAST (via Web)" => remote_blast::setup(builder, window),
         "Alignment View" | "Dot-plot" | "Imitate NCBI-Web Plot" | "Pileup Graph" => {
             blast_xml_plots::setup(builder, window, title)
@@ -7840,6 +7843,82 @@ mod tests {
             });
             assert!(
                 log.contains("[ExpressionPlot] Gene not in matrix: NOPE"),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // DEGs Dist Plot: default DEGsDistPlot.png output, custom number
+        // formatting, up/down totals, skip logs, missing-input validation and
+        // the no-data error path.
+        {
+            let loaded = load_page_in(&["Graphics", "Omic Data Viz"], "DEGs Dist Plot");
+            super::setup(&loaded.builder, &window, "DEGs Dist Plot")
+                .expect("DEGs Dist Plot setup should find all widgets");
+            let work_dir = temp_path("degs-dist-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let table = work_dir.join("degs.tsv");
+            std::fs::write(&table, "Comp1\t10\t5\nComp2\t20\t7\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let format_entry: gtk::Entry = loaded.builder.object("format_entry").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(format_entry.text(), "%.0f");
+            assert_eq!(title_entry.text(), "DEGs Dist Plot");
+            input_entry.set_text(&table.to_string_lossy());
+            format_entry.set_text("%.1f");
+            title_entry.set_text("GTK DEGs");
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Comparisons: 2"));
+            let output_png = work_dir.join("DEGsDistPlot.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# DEGs Dist Plot\nComparisons: 2\nTotal up: 30\nTotal down: 12\nOutput: {}\n",
+                    output_png.display()
+                )
+            );
+            assert!(output_png.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[DEGsDist] Done."));
+            assert!(
+                log.contains(&format!("[DEGsDist] Drawing {} ...", table.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[DEGsDist] 2 comparison(s)"), "{log:?}");
+            assert!(
+                log.contains(&format!("[DEGsDist] Wrote {}", output_png.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[DEGsDist] Error: select a DEG count table.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let invalid = work_dir.join("invalid.tsv");
+            std::fs::write(&invalid, "# only comments\nshort\t1\n").unwrap();
+            input_entry.set_text(&invalid.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error"));
+            assert_eq!(
+                result,
+                "# DEGs Dist Plot\n\nError:\nNo data rows found (need group<TAB>up<TAB>down).\n"
+            );
+            let log = read_view(&log_view);
+            assert!(log.contains("[DEGsDist] Skip short line 2"), "{log:?}");
+            assert!(
+                log.contains("[DEGsDist] Error: No data rows found (need group<TAB>up<TAB>down)."),
                 "{log:?}"
             );
             assert!(run_button.is_sensitive());

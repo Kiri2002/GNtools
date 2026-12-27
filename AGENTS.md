@@ -773,7 +773,12 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/volcano_plot.rs`. Its full UI was moved from the obsolete
   `graphics/volcano_plot.ui` path to the active
   `graphics/omic_data_viz/volcano_plot.ui` path so both apps can load it.
-  Simple q-PCR Summary is ported
+  DEGs Dist Plot is ported end-to-end (comparison/up/down table with
+  physical-line skip logs, Python `%`-format value labels with fallback,
+  grouped red/blue bars, 45-degree comparison labels, Matplotlib-compatible
+  sticky-zero limits, variable figure sizing, collision-aware legend, default
+  `DEGsDistPlot.png` output, Result/Log totals) in
+  `rust/src/pages/degs_dist_plot.rs`. Simple q-PCR Summary is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
   preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported
