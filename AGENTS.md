@@ -976,7 +976,11 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/blast_tree.rs` renders the Newick
   tree as a 300-dpi Cairo PNG with midpoint rooting, ladderize, support
   colours/legend and a title. The headless page test uses a temporary
-  database/group config and runs an in-process LOSAT search.
+  database/group config and runs an in-process LOSAT search. The ignored
+  `pages::blast_zone::tests::live_tree_pipeline_uses_mmft_mafft_modeltest_raxml`
+  test (run with `--ignored`) builds synthetic sequences through the full
+  database → BLAST XML → mmft → mafft-rs → Modeltest-NG → RAxML-NG pipeline
+  when those external tools are available.
   All other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).

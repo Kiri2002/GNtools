@@ -3174,4 +3174,155 @@ mod tests {
         assert!(protein_lengths[0] >= 9);
         let _ = fs::remove_dir_all(work);
     }
+
+    fn tool_available(name: &str) -> bool {
+        Command::new(name)
+            .arg("--version")
+            .output()
+            .map(|output| output.status.success())
+            .unwrap_or(false)
+    }
+
+    fn synthetic_tree_fastas(length: usize, records: usize) -> (String, String) {
+        let bases = [b'A', b'C', b'G', b'T'];
+        let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+        let mut ancestor = Vec::with_capacity(length);
+        for _ in 0..length {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ancestor.push(bases[((state >> 33) & 3) as usize]);
+        }
+        let mut database = String::new();
+        for record in 0..records {
+            let mut sequence = ancestor.clone();
+            for (index, base) in sequence.iter_mut().enumerate() {
+                if (index * 7 + record * 13 + 3) % 29 == 0 {
+                    let current = bases.iter().position(|value| *value == *base).unwrap();
+                    *base = bases[(current + 1 + record) % 4];
+                }
+            }
+            database.push_str(&format!(">ref{}\n", record + 1));
+            for chunk in sequence.chunks(60) {
+                database.push_str(&String::from_utf8_lossy(chunk));
+                database.push('\n');
+            }
+        }
+        let query = format!(
+            ">query1\n{}\n",
+            ancestor
+                .chunks(60)
+                .map(|chunk| String::from_utf8_lossy(chunk).into_owned())
+                .collect::<Vec<_>>()
+                .join("\n")
+        );
+        (database, query)
+    }
+
+    fn channel_logs(receiver: &mpsc::Receiver<ZoneEvent>) -> String {
+        let mut lines = Vec::new();
+        while let Ok(event) = receiver.try_recv() {
+            match event {
+                ZoneEvent::Log(text)
+                | ZoneEvent::ResultSet(text)
+                | ZoneEvent::ResultAppend(text) => lines.push(text),
+                ZoneEvent::TreeProgress { fraction, text } => {
+                    lines.push(format!("[{fraction:.2}] {text}"))
+                }
+                _ => {}
+            }
+        }
+        lines.join("\n")
+    }
+
+    #[test]
+    #[ignore = "requires modeltest-ng and raxml-ng on PATH"]
+    fn live_tree_pipeline_uses_mmft_mafft_modeltest_raxml() {
+        for tool in ["modeltest-ng", "raxml-ng"] {
+            if !tool_available(tool) {
+                eprintln!("skipping live tree pipeline test: {tool} is not available");
+                return;
+            }
+        }
+        let work = create_temp_dir("zone_live_tree").unwrap();
+        let db_dir = work.join("dbs");
+        fs::create_dir_all(&db_dir).unwrap();
+        let (database, query) = synthetic_tree_fastas(600, 6);
+        let db_input = work.join("tree_db.fasta");
+        fs::write(&db_input, database).unwrap();
+        let query_file = work.join("query.fa");
+        fs::write(&query_file, query).unwrap();
+        let (success, output) = crate::pages::blast_zone_core::build_blast_database(
+            &db_input,
+            "tree_db",
+            &db_dir,
+            &mut |_| {},
+        );
+        assert!(success, "database build failed: {output}");
+
+        let (blast_tx, blast_rx) = mpsc::channel();
+        let base_path = work.join("query_blast").to_string_lossy().into_owned();
+        let blast_job = BlastJob {
+            db_dir: db_dir.clone(),
+            selected: vec![("tree_db".to_string(), "DNA".to_string())],
+            query_file,
+            query_temp: None,
+            hits: "500".to_string(),
+            evalue: "1e-5".to_string(),
+            formats: vec!["xml".to_string()],
+            xml_selected: true,
+            merge: true,
+            suffix_map: HashMap::from([("xml".to_string(), ".xml".to_string())]),
+            base_path,
+            run_dir: create_temp_dir("zone_live_blast").unwrap(),
+            cache_dir: None,
+        };
+        let (success, message, info) = run_blast_job(&blast_job, &blast_tx);
+        drop(blast_tx);
+        let blast_logs = channel_logs(&blast_rx);
+        assert!(success, "BLAST failed: {message}\n{blast_logs}");
+        let info = info.expect("BLAST returned no information");
+        assert!(
+            info.hits >= 6,
+            "expected at least 6 hits, got {}\n{blast_logs}",
+            info.hits
+        );
+        let output_file = PathBuf::from(&info.primary);
+        assert!(output_file.is_file(), "BLAST XML output missing");
+
+        let (tree_tx, tree_rx) = mpsc::channel();
+        let tree_job = TreeJob {
+            xml_paths: info.xmls.iter().map(PathBuf::from).collect(),
+            db_names: info.db_names.clone(),
+            db_types: info.db_types.clone(),
+            output_file: output_file.clone(),
+            top_n: "6".to_string(),
+            db_dir: db_dir.clone(),
+            pid: Arc::new(Mutex::new(None)),
+        };
+        let started = std::time::Instant::now();
+        let message = run_tree_job(&tree_job, &tree_tx);
+        drop(tree_tx);
+        let tree_logs = channel_logs(&tree_rx);
+        let elapsed = started.elapsed();
+        assert_eq!(
+            message, "[Tree] Done.",
+            "tree pipeline failed after {elapsed:?}:\n{tree_logs}"
+        );
+        let workspace = tree_work_dir(&output_file);
+        assert!(workspace.join("top_sequences.fa").is_file());
+        assert!(workspace.join("aligned.fa").is_file());
+        let support = workspace.join("output_tree.raxml.support");
+        assert!(support.is_file(), "support tree missing");
+        let tree = fs::read_to_string(&support).unwrap();
+        for index in 1..=6 {
+            assert!(
+                tree.contains(&format!("ref{index}")),
+                "missing ref{index} in support tree: {tree}"
+            );
+        }
+        assert!(workspace.join("final_model.txt").is_file());
+        eprintln!("live tree pipeline finished in {elapsed:?}:\n{tree_logs}");
+        let _ = fs::remove_dir_all(work);
+    }
 }

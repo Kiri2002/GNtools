@@ -372,6 +372,10 @@ reaches parity.
   progress and unlocks visualization from the
   `.raxml.support` file. `blast_tree.rs` renders the Newick tree as a 300-dpi
   Cairo PNG with midpoint rooting, ladderize and bootstrap colours/legend.
+  An ignored live test
+  (`pages::blast_zone::tests::live_tree_pipeline_uses_mmft_mafft_modeltest_raxml`,
+  run with `--ignored`) exercises the full synthetic database/BLAST/tree
+  pipeline with real Modeltest-NG and RAxML-NG when installed.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
