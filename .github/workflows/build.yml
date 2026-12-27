@@ -56,7 +56,17 @@ jobs:
         env:
           CARGO_HOME: ${{ github.workspace }}/build/cargo-home
           CARGO_TARGET_DIR: ${{ github.workspace }}/build/src
-        run: cargo test --release
+        run: |
+          set -o pipefail
+          cargo test --release 2>&1 | tee cargo-test.log
+
+      - name: Report Linux test failure
+        if: failure()
+        run: |
+          if [ -f cargo-test.log ]; then
+            message=$(tail -n 150 cargo-test.log | tr '\n' '|' | sed 's/%/%25/g')
+            echo "::error title=Linux test failure::${message:0:3500}"
+          fi
 
       - name: Upload Linux binary
         uses: actions/upload-artifact@v4
