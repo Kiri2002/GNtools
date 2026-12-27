@@ -1,0 +1,10 @@
+# Gene Density Profile
+Input: gtf.input.gtf
+Output: out.tab
+Input format: GTF
+Target feature: CDS
+Bin size: 100
+Chromosome length file: (from the GXF)
+Representative genes: 3
+Chromosomes: 2
+Bins: 3

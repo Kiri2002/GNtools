@@ -18,7 +18,7 @@ use super::table_cast::{py_splitlines, python_repr};
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Debug)]
-struct RepGxfStats {
+pub(crate) struct RepGxfStats {
     file_type: GxfType,
     kept: usize,
     total: usize,
@@ -67,7 +67,7 @@ fn read_representative_sets(
     Ok((mrna_ids, gene_ids))
 }
 
-fn representative_gxf(
+pub(crate) fn representative_gxf(
     in_path: &Path,
     out_path: &Path,
     feature_pattern: &str,

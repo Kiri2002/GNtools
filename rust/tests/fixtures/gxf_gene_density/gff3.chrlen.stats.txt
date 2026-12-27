@@ -1,0 +1,4 @@
+type=GFF3
+genes=5
+bins=22
+chr=3

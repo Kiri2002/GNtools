@@ -21,6 +21,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod gxf_cat;
 pub mod gxf_fix;
+pub mod gxf_gene_density;
 pub mod gxf_gene_pos;
 pub mod gxf_genome_match;
 pub mod gxf_id_prefix;
@@ -86,6 +87,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Phase Check"
             | "GXF Quick Diagnosis"
             | "GXF Re-build from Sequences"
+            | "Gene Density Profile"
             | "GXF Stat"
             | "GXF Split"
             | "GXF Rename"
@@ -143,6 +145,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Phase Check" => gxf_phase_check::setup(builder, window),
         "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
         "GXF Re-build from Sequences" => gxf_rebuild::setup(builder, window),
+        "Gene Density Profile" => gxf_gene_density::setup(builder, window),
         "GXF Stat" => gxf_stat::setup(builder, window),
         "GXF Split" => gxf_split::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
@@ -4563,6 +4566,239 @@ mod tests {
             });
             assert!(log.contains(
                 "[GXFRepGXF] Error: Cannot decide whether the input file is GFF3 or GTF format."
+            ));
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Gene Density Profile: validation, default/directory/explicit outputs,
+        // optional chromosome length file and worker pattern errors.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "Gene Density Profile",
+            );
+            super::setup(&loaded.builder, &window, "Gene Density Profile")
+                .expect("Gene Density Profile setup should find all widgets");
+            let work_dir = temp_path("gxf-gene-density-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let gff3 = work_dir.join("gff3.input.gff3");
+            let gtf = work_dir.join("gtf.input.gtf");
+            let chr_lengths = work_dir.join("chr_lengths.txt");
+            std::fs::write(
+                &gff3,
+                include_str!("../../tests/fixtures/gxf_gene_density/gff3.input.gff3"),
+            )
+            .unwrap();
+            std::fs::write(
+                &gtf,
+                include_str!("../../tests/fixtures/gxf_gene_density/gtf.input.gtf"),
+            )
+            .unwrap();
+            std::fs::write(
+                &chr_lengths,
+                include_str!("../../tests/fixtures/gxf_gene_density/chr_lengths.txt"),
+            )
+            .unwrap();
+            let gff3_output =
+                include_str!("../../tests/fixtures/gxf_gene_density/gff3.bins100.tab");
+            let gtf_output = include_str!("../../tests/fixtures/gxf_gene_density/gtf.bins100.tab");
+            let chrlen_output =
+                include_str!("../../tests/fixtures/gxf_gene_density/gff3.chrlen.tab");
+            let gff3_result =
+                include_str!("../../tests/fixtures/gxf_gene_density/gff3.bins100.result.txt");
+            let gtf_result =
+                include_str!("../../tests/fixtures/gxf_gene_density/gtf.bins100.result.txt");
+            let chrlen_result =
+                include_str!("../../tests/fixtures/gxf_gene_density/gff3.chrlen.result.txt");
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let feature_entry: gtk::Entry = loaded.builder.object("feature_entry").unwrap();
+            let bin_entry: gtk::Entry = loaded.builder.object("bin_size_entry").unwrap();
+            let chr_entry: gtk::Entry = loaded.builder.object("chr_length_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_table_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text("");
+            feature_entry.set_text("CDS");
+            bin_entry.set_text("100");
+            chr_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFDensity] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            let missing = work_dir.join("missing.gff3");
+            input_entry.set_text(&missing.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFDensity] Error: input GXF file not found: {}",
+                    missing.display()
+                )),
+                "{log:?}"
+            );
+
+            input_entry.set_text(&gff3.to_string_lossy());
+            bin_entry.set_text("0");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFDensity] Error: Bin Size must be a positive integer."),
+                "{log:?}"
+            );
+            bin_entry.set_text("abc");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(log.contains("[GXFDensity] Error: Bin Size must be a positive integer."));
+            bin_entry.set_text("100");
+            let missing_chr = work_dir.join("missing_lengths.txt");
+            chr_entry.set_text(&missing_chr.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFDensity] Error: chromosome length file not found: {}",
+                    missing_chr.display()
+                )),
+                "{log:?}"
+            );
+            chr_entry.set_text("");
+            assert!(run_button.is_sensitive());
+
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let derived_gff3 = work_dir.join("gff3.input.geneDensity.tab.xls");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFDensity] Finished: 4 bin(s) for 5 representative gene(s) on 2 chromosome(s).",
+                )
+            });
+            assert!(log.contains(&format!(
+                "[GXFDensity] Starting: {} -> {}",
+                gff3.display(),
+                derived_gff3.display()
+            )));
+            assert!(log.contains(
+                "[GXFDensity] Target feature: 'CDS', bin size: 100, chromosome lengths: (from the GXF)"
+            ));
+            assert!(log.contains(&format!("[GXFDensity] Output: {}", derived_gff3.display())));
+            assert_eq!(output_entry.text().as_str(), "");
+            assert_eq!(std::fs::read_to_string(&derived_gff3).unwrap(), gff3_output);
+            let expected_gff3_result = gff3_result
+                .replace(
+                    "Input: gff3.input.gff3",
+                    &format!("Input: {}", gff3.display()),
+                )
+                .replace(
+                    "Output: out.tab",
+                    &format!("Output: {}", derived_gff3.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_gff3_result);
+            assert!(run_button.is_sensitive());
+
+            input_entry.set_text(&gtf.to_string_lossy());
+            feature_entry.set_text("");
+            output_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let derived_gtf = work_dir.join("gtf.input.geneDensity.tab.xls");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFDensity] Finished: 3 bin(s) for 3 representative gene(s) on 2 chromosome(s).",
+                )
+            });
+            assert!(log.contains(&format!(
+                "[GXFDensity] Starting: {} -> {}",
+                gtf.display(),
+                derived_gtf.display()
+            )));
+            assert!(log.contains(
+                "[GXFDensity] Target feature: 'CDS', bin size: 100, chromosome lengths: (from the GXF)"
+            ));
+            assert_eq!(output_entry.text().as_str(), work_dir.to_string_lossy());
+            assert_eq!(std::fs::read_to_string(&derived_gtf).unwrap(), gtf_output);
+            let expected_gtf_result = gtf_result
+                .replace("Input: gtf.input.gtf", &format!("Input: {}", gtf.display()))
+                .replace(
+                    "Output: out.tab",
+                    &format!("Output: {}", derived_gtf.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_gtf_result);
+            assert!(run_button.is_sensitive());
+
+            let explicit_output = work_dir.join("chr.tab");
+            input_entry.set_text(&gff3.to_string_lossy());
+            feature_entry.set_text("CDS");
+            chr_entry.set_text(&chr_lengths.to_string_lossy());
+            output_entry.set_text(&explicit_output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFDensity] Output: {}",
+                    explicit_output.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[GXFDensity] Target feature: 'CDS', bin size: 100, chromosome lengths: {}",
+                chr_lengths.display()
+            )));
+            assert!(log.contains(
+                "[GXFDensity] Finished: 22 bin(s) for 5 representative gene(s) on 3 chromosome(s)."
+            ));
+            assert_eq!(
+                std::fs::read_to_string(&explicit_output).unwrap(),
+                chrlen_output
+            );
+            let expected_chrlen_result = chrlen_result
+                .replace(
+                    "Input: gff3.input.gff3",
+                    &format!("Input: {}", gff3.display()),
+                )
+                .replace(
+                    "Output: out.tab",
+                    &format!("Output: {}", explicit_output.display()),
+                )
+                .replace(
+                    "Chromosome length file: chr_lengths.txt",
+                    &format!("Chromosome length file: {}", chr_lengths.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_chrlen_result);
+            assert!(run_button.is_sensitive());
+
+            chr_entry.set_text("");
+            feature_entry.set_text("(");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GXFDensity] Error: Invalid target feature pattern:")
+            });
+            assert!(log.contains("[GXFDensity] Error: Invalid target feature pattern:"));
+            let result = read_view(&result_view);
+            assert!(
+                result.starts_with(
+                    "# Gene Density Profile\n\nError:\nInvalid target feature pattern:"
+                ),
+                "{result:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            let comments = work_dir.join("comments.gff3");
+            std::fs::write(&comments, "##gff-version 3\n# no records\n").unwrap();
+            feature_entry.set_text("CDS");
+            input_entry.set_text(&comments.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFDensity] Error: Cannot decide whether the input file is GFF3 or GTF format.",
+                )
+            });
+            assert!(log.contains(
+                "[GXFDensity] Error: Cannot decide whether the input file is GFF3 or GTF format."
             ));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);

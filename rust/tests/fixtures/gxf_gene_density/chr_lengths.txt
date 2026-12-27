@@ -1,0 +1,4 @@
+chr1	500	first
+chr2	600
+chr1	1000
+chr3	300

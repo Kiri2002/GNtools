@@ -885,7 +885,11 @@ on the tree button appears only in that mixed case.
   original-line filtering for representative mRNAs, target/attaching features
   and gene records, attach-pattern disabling, GFF3/GTF support and
   default/directory/explicit outputs) in
-  `rust/src/pages/gxf_representative_gxf.rs`; all other tools still open a
+  `rust/src/pages/gxf_representative_gxf.rs`. Gene Density Profile is ported
+  end-to-end (representative-GXF selection, midpoint binning, first-seen
+  no-length-file bins, optional chromosome-length files with max lengths and
+  ascending extra-end bins, float count formatting and output/log summaries)
+  in `rust/src/pages/gxf_gene_density.rs`; all other tools still open a
   placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
