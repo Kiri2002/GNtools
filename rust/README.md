@@ -344,6 +344,16 @@ reaches parity.
   worker errors. The shared `alignment_view` text helper is also ported with
   Python's 60-column blocks. The UI pages have no Query/Hit filter entries, so
   the first query/hit is used exactly like the Python controller.
+- **Remote BLAST (via Web)** is ported end-to-end: FASTA parsing and
+  per-record sequence-type detection, automatic program/database fixing and
+  mode locking (blastn/nt, blastp/nr, blastx/nr, tblastn/nt, tblastx/nt),
+  NCBI URL API submit/poll/fetch with retries, HTML/JSON/XML error-page checks,
+  per-record result concatenation plus `<output>.log`, unique default output
+  names, a queued task list with live per-task logs, task result previews,
+  duplicate-output refusal, queued/finished task removal and context-menu
+  cancel/remove/show actions. HTTPS calls use the system `curl` executable;
+  `GNTOOLS_REMOTE_BLAST_CURL` can point the app at an alternate curl binary
+  (the headless test uses a stub script).
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -424,7 +434,8 @@ Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
 Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
 ID Converter, Regions Between Two Genomes, Quick Protein Anno, Quick Gene
 Family Identification, e-Genome Walking / e-RACE, BLASTXML Visualization,
-Sequence Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer,
+Remote BLAST (via Web), Sequence Manipulate (Rev&Comp), Sequence Pattern
+Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID

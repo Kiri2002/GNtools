@@ -60,6 +60,7 @@ pub mod qpcr_summary;
 pub mod quick_gene_family;
 pub mod quick_protein_anno;
 pub mod regions_between_two_genomes;
+pub mod remote_blast;
 pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
 pub mod ssrminer;
@@ -82,6 +83,7 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
+            | "Remote BLAST (via Web)"
             | "Alignment View"
             | "Dot-plot"
             | "Imitate NCBI-Web Plot"
@@ -153,6 +155,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
+        "Remote BLAST (via Web)" => remote_blast::setup(builder, window),
         "Alignment View" | "Dot-plot" | "Imitate NCBI-Web Plot" | "Pileup Graph" => {
             blast_xml_plots::setup(builder, window, title)
         }
@@ -371,6 +374,47 @@ mod tests {
                 return text;
             }
             std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    fn wait_until(mut done: impl FnMut() -> bool) -> bool {
+        let context = glib::MainContext::default();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            while context.iteration(false) {}
+            if done() {
+                return true;
+            }
+            if Instant::now() >= deadline {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    struct TestEnvGuard {
+        key: &'static str,
+        previous: Option<std::ffi::OsString>,
+    }
+
+    impl TestEnvGuard {
+        fn set(key: &'static str, value: &std::ffi::OsStr) -> Self {
+            let previous = std::env::var_os(key);
+            unsafe {
+                std::env::set_var(key, value);
+            }
+            Self { key, previous }
+        }
+    }
+
+    impl Drop for TestEnvGuard {
+        fn drop(&mut self) {
+            unsafe {
+                match &self.previous {
+                    Some(value) => std::env::set_var(self.key, value),
+                    None => std::env::remove_var(self.key),
+                }
+            }
         }
     }
 
@@ -6594,6 +6638,255 @@ mod tests {
                 )),
                 "{log:?}"
             );
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Remote BLAST (via Web): initial mode state, FASTA type detection,
+        // automatic program/database fixing, mode locking, output checks, and
+        // a stubbed NCBI task run with live logs, result preview, duplicate
+        // output refusal and task removal.
+        {
+            let loaded = load_page_in(&["BLAST", "BLAST GUI Wrapper"], "Remote BLAST (via Web)");
+            super::setup(&loaded.builder, &window, "Remote BLAST (via Web)")
+                .expect("Remote BLAST setup should find all widgets");
+            let work_dir = temp_path("remote-blast-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/remote_blast");
+            let dna = std::fs::read_to_string(fixture_dir.join("query.fa")).unwrap();
+            let protein = std::fs::read_to_string(fixture_dir.join("protein.fa")).unwrap();
+            let input_view: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let program_combo: gtk::ComboBoxText = loaded.builder.object("program_combo").unwrap();
+            let database_combo: gtk::ComboBoxText =
+                loaded.builder.object("database_combo").unwrap();
+            let mode_query_label: gtk::Label = loaded.builder.object("mode_query_label").unwrap();
+            let mode_program_label: gtk::Label =
+                loaded.builder.object("mode_program_label").unwrap();
+            let mode_database_label: gtk::Label =
+                loaded.builder.object("mode_database_label").unwrap();
+            let mode_warning_label: gtk::Label =
+                loaded.builder.object("mode_warning_label").unwrap();
+            let task_count_label: gtk::Label = loaded.builder.object("task_count_label").unwrap();
+            let notebook: gtk::Notebook = loaded.builder.object("output_notebook").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let remove_finished_button: gtk::Button =
+                loaded.builder.object("remove_finished_btn").unwrap();
+            let remove_queued_button: gtk::Button =
+                loaded.builder.object("remove_queued_btn").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            let current_program = || {
+                program_combo
+                    .active_id()
+                    .map(|value| value.to_string())
+                    .unwrap_or_default()
+            };
+            let current_database = || {
+                database_combo
+                    .active_id()
+                    .map(|value| value.to_string())
+                    .unwrap_or_default()
+            };
+            assert_eq!(mode_query_label.text().to_string(), "—");
+            assert_eq!(mode_program_label.text().to_string(), "blastn");
+            assert_eq!(mode_database_label.text().to_string(), "Nucleotide (nt)");
+            assert!(mode_warning_label.is_visible());
+            assert_eq!(
+                mode_warning_label.text().to_string(),
+                "Paste or load a FASTA sequence."
+            );
+            assert!(!run_button.is_sensitive());
+
+            input_view.buffer().set_text(&protein);
+            assert!(
+                wait_until(|| {
+                    mode_query_label.text().to_string() == "Protein"
+                        && current_program() == "blastp"
+                        && current_database() == "nr"
+                }),
+                "protein detection did not auto-select blastp/nr"
+            );
+            assert!(!mode_warning_label.is_visible());
+            assert!(run_button.is_sensitive());
+            program_combo.set_active_id(Some("blastn"));
+            assert_eq!(
+                mode_warning_label.text().to_string(),
+                "Protein query: use blastp with nr, or tblastn with nt."
+            );
+            assert!(mode_warning_label.is_visible());
+            assert!(!run_button.is_sensitive());
+            program_combo.set_active_id(Some("blastp"));
+            assert!(!mode_warning_label.is_visible());
+            assert!(run_button.is_sensitive());
+
+            input_view.buffer().set_text(">p\nMKTAYIAK\n>d\nACGT\n");
+            assert!(
+                wait_until(|| mode_query_label.text().to_string() == "Mixed"),
+                "mixed input was not detected"
+            );
+            assert_eq!(
+                mode_warning_label.text().to_string(),
+                "Mixed protein/nucleotide records detected; submit the protein records and the nucleotide records as separate tasks."
+            );
+            assert!(!run_button.is_sensitive());
+
+            input_view.buffer().set_text(&dna);
+            assert!(
+                wait_until(|| {
+                    mode_query_label.text().to_string() == "DNA"
+                        && current_program() == "blastn"
+                        && current_database() == "nt"
+                }),
+                "DNA detection did not auto-select blastn/nt"
+            );
+            assert!(!mode_warning_label.is_visible());
+            assert!(run_button.is_sensitive());
+
+            let missing_dir = work_dir.join("missing");
+            let missing_output = missing_dir.join("out.txt");
+            output_entry.set_text(&missing_output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Output directory does not exist:")
+            });
+            assert!(
+                log.contains(&format!(
+                    "[RemoteBlast] Output directory does not exist: {}",
+                    missing_dir.display()
+                )),
+                "{log:?}"
+            );
+            assert_eq!(notebook.current_page(), Some(1));
+            assert_eq!(read_view(&result_view), "");
+            assert_eq!(task_count_label.text().to_string(), "No submitted tasks");
+
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+
+                let stub = work_dir.join("curl-stub");
+                let marker = work_dir.join("slow-marker");
+                let stub_script = format!(
+                    "#!/bin/sh\nurl=\"\"\nfor arg in \"$@\"; do\n  url=\"$arg\"\ndone\ncase \"$url\" in\n  *CMD=Put*)\n    if [ -f '{}' ]; then sleep 3; rm -f '{}'; fi\n    printf 'RID = TEST123\\n' ;;\n  *FORMAT_OBJECT=SearchInfo*) printf 'Status=READY\\n' ;;\n  *FORMAT_OBJECT=Alignment*) printf 'RESULT_FOR_TEST' ;;\n  *) printf 'unexpected\\n' >&2; exit 1 ;;\nesac\n",
+                    marker.display(),
+                    marker.display(),
+                );
+                std::fs::write(&stub, stub_script).unwrap();
+                std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+                let _env_guard = TestEnvGuard::set("GNTOOLS_REMOTE_BLAST_CURL", stub.as_os_str());
+                let output = work_dir.join("result.txt");
+                output_entry.set_text(&output.to_string_lossy());
+                run_button.emit_clicked();
+                let result =
+                    wait_for_result(&result_view, |text| text.contains("Status: finished"));
+                let expected = format!(
+                    "# Task 1: query1 +1 more\nStatus: finished\nOutput file: {}\nLocal path: {}\nRecords: 2\nSucceeded: 2\nFailed: 0\n\nResult preview (first 500 lines):\nRESULT_FOR_TEST\nRESULT_FOR_TEST\n",
+                    gio::File::for_path(&output).uri(),
+                    output.display(),
+                );
+                assert_eq!(
+                    result,
+                    expected,
+                    "log={:?} task_count={:?}",
+                    read_view(&log_view),
+                    task_count_label.text().to_string()
+                );
+                assert_eq!(
+                    std::fs::read_to_string(&output).unwrap(),
+                    "RESULT_FOR_TEST\nRESULT_FOR_TEST\n"
+                );
+                assert!(
+                    std::fs::read_to_string(work_dir.join("result.txt.log"))
+                        .unwrap()
+                        .is_empty()
+                );
+                assert_eq!(
+                    task_count_label.text().to_string(),
+                    "1 task(s) · 0 running · 0 queued"
+                );
+                assert!(remove_finished_button.is_sensitive());
+                assert!(!remove_queued_button.is_sensitive());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[RemoteBlast] 1/2 query1 (12 bp) -> blastn/nt"),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains("[RemoteBlast] 2/2 query2 (16 bp) -> blastn/nt"),
+                    "{log:?}"
+                );
+                assert!(log.contains("[RemoteBlast] RID TEST123"), "{log:?}");
+                assert!(
+                    log.contains(
+                        "[RemoteBlast] Check status: https://blast.ncbi.nlm.nih.gov/Blast.cgi?CMD=Get&RID=TEST123"
+                    ),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains("[RemoteBlast] Finished: 2 result(s), 0 failure(s)."),
+                    "{log:?}"
+                );
+
+                run_button.emit_clicked();
+                let log = wait_for_result(&log_view, |text| {
+                    text.contains("Output file is already used by task #1")
+                });
+                assert!(
+                    log.contains(&format!(
+                        "[RemoteBlast] Output file is already used by task #1: {} — choose another file name.",
+                        output.display()
+                    )),
+                    "{log:?}"
+                );
+                assert_eq!(notebook.current_page(), Some(1));
+                assert_eq!(
+                    task_count_label.text().to_string(),
+                    "1 task(s) · 0 running · 0 queued"
+                );
+
+                let second = work_dir.join("second.txt");
+                let third = work_dir.join("third.txt");
+                std::fs::write(&marker, "").unwrap();
+                output_entry.set_text(&second.to_string_lossy());
+                run_button.emit_clicked();
+                output_entry.set_text(&third.to_string_lossy());
+                run_button.emit_clicked();
+                assert!(
+                    wait_until(|| {
+                        task_count_label.text().to_string() == "3 task(s) · 1 running · 1 queued"
+                    }),
+                    "queued task did not appear: log={:?} count={:?}",
+                    read_view(&log_view),
+                    task_count_label.text().to_string()
+                );
+                assert!(remove_queued_button.is_sensitive());
+                remove_queued_button.emit_clicked();
+                let count = task_count_label.text().to_string();
+                assert!(
+                    count.starts_with("2 task(s)") && count.contains("0 queued"),
+                    "{count:?}"
+                );
+                assert!(!remove_queued_button.is_sensitive());
+                assert_eq!(
+                    std::fs::metadata(&third).unwrap().len(),
+                    0,
+                    "removing a queued task keeps its empty output file"
+                );
+                assert!(
+                    wait_until(|| {
+                        task_count_label.text().to_string() == "2 task(s) · 0 running · 0 queued"
+                    }),
+                    "running task did not finish: log={:?}",
+                    read_view(&log_view)
+                );
+
+                remove_finished_button.emit_clicked();
+                assert_eq!(task_count_label.text().to_string(), "No submitted tasks");
+                assert!(!remove_finished_button.is_sensitive());
+                assert!(!remove_queued_button.is_sensitive());
+            }
             let _ = std::fs::remove_dir_all(work_dir);
         }
 

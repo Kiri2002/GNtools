@@ -1,0 +1,12 @@
+[RemoteBlast] 1/2 query1 (12 bp) -> blastn/nt
+[RemoteBlast] RID TEST1
+[RemoteBlast] Check status: https://blast.ncbi.nlm.nih.gov/Blast.cgi?CMD=Get&RID=TEST1
+[RemoteBlast] Waiting for results...
+[RemoteBlast] 2/2 query2 (16 bp) -> blastn/nt
+[RemoteBlast] Submit error: boom
+[RemoteBlast] Submit error: boom
+[RemoteBlast] Submit error: boom
+[RemoteBlast] Submit error: boom
+[RemoteBlast] Submit error: boom
+[RemoteBlast] Warning, Blast Failed for query2
+[RemoteBlast] Finished: 1 result(s), 1 failure(s).

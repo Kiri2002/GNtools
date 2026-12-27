@@ -1,0 +1,1 @@
+https://www.ncbi.nlm.nih.gov/blast/Blast.cgi?CMD=Get&RID=TEST1&FORMAT_OBJECT=SearchInfo

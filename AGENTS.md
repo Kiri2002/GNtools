@@ -943,6 +943,14 @@ on the tree button appears only in that mixed case.
   matches Python. The pages have no Query/Hit filter entries, so the first
   query/hit is used like Python. BLAST plots use Cairo through the direct
   `cairo-rs` 0.22 dependency with `png`, `pdf` and `svg` features.
+  Remote BLAST (via Web) is ported end-to-end with FASTA parsing and type
+  detection, mode auto-fix/locking, the NCBI URL API submit/poll/fetch loop
+  through the system `curl` executable (override with
+  `GNTOOLS_REMOTE_BLAST_CURL`), retries, result/log files, unique default
+  outputs and a queued task list with live logs, result previews, duplicate
+  output refusal, queued/finished removal and context-menu actions in
+  `rust/src/pages/remote_blast.rs`. The headless test uses a stub curl script,
+  so the actual NCBI service is not contacted by tests.
   All other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
@@ -954,6 +962,8 @@ on the tree button appears only in that mixed case.
   `cairo-rs` 0.22 (png, pdf and svg), `losat` 0.2 (in-process BLAST+
   reimplementation), `md-5` 0.10, `regex` 1 and `zip` 9 (deflate, bzip2 and
   lzma features).
+  Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests
+  (`GNTOOLS_REMOTE_BLAST_CURL` overrides the executable path).
   For HMMER-based workflows, use the `hmmer-pure-rs` crate in-process instead of
   invoking external `hmmer` executables.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
