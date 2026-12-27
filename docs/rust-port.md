@@ -1,0 +1,775 @@
+# GNtools Rust port notes
+
+Detailed port status, per-tool behavior, intentional differences from the
+Python app and test coverage. See the [README](../README.md) for the
+user-facing overview, dependencies, build instructions and credits.
+
+GNtools is a GTK4/libadwaita toolkit for biological data analysis. The Rust
+application is the top-level project and is built with Meson using the standard
+GNOME Builder Rust layout.
+
+The former Python implementation is kept locally in the ignored `python/`
+directory and as `python-archive.tar.gz`; it is no longer tracked, required, or
+built. It remains available as a reference for tool intent and expected
+behavior, but the Rust port's goal is **functional correctness**, not
+byte-for-byte parity with Python or TBtools. Use established Rust crates and
+standard algorithms when they are correct and maintainable; do not reimplement
+complex algorithms or preserve Python quirks solely to mirror its implementation
+details. Document intentional behavioral differences and cover correct behavior
+with tests.
+
+## External tool overrides
+
+The optional external programs are looked up on `PATH` by default. These
+environment variables point the relevant pages at non-default installations:
+
+- `GNTOOLS_GENE_FAMILY_DIAMOND` — `diamond` executable
+- `GNTOOLS_ML_TREE_TOOL_DIR` — directory containing `trimal` and `iqtree`
+- `GNTOOLS_ZONE_TREE_TOOL_DIR` — directory containing `modeltest-ng` and
+  `raxml-ng`
+- `GNTOOLS_NCBI_CURL` and `GNTOOLS_REMOTE_BLAST_CURL` — `curl` executable
+- `GNTOOLS_BLAST_DB_DIR` — BLAST database directory
+
+## Current state
+
+- Uses the GTK template `src/window.ui`, `src/shortcuts-dialog.ui` and
+  `src/style.css`, plus every `.ui` file below `src/ui/pages` under
+  `/io/github/Kiri2002/GNtools/pages/`, through a compiled GResource. Meson
+  installs the bundle from `src/gntools.gresource.xml`; `build.rs` compiles the
+  same manifest into the binary as a fallback for direct Cargo runs and tests.
+- Builds the full sidebar tree from `src/menu.rs`, which mirrors the archived
+  Python menu definition.
+- Sidebar search and tool tabs work.
+- Restores the Python shell shortcuts (`Ctrl+W` close tab, `Ctrl+Shift+T`
+  restore the last closed tab, `Ctrl+B` sidebar, `Ctrl+J` Result/Log panel,
+  `Ctrl+Q` quit). Pages are cached and reused instead of opening duplicate
+  tabs, the Result/Log toggle follows the active page, and sidebar search
+  expands and focuses the matching tool.
+- `src/page_loader.rs` maps a menu path/title to the same snake_case `.ui`
+  path as the Python loader, loads the real page from the GResource,
+  applies the page title/description, and makes labels and read-only text
+  views selectable.
+- **File Line Count** is ported end-to-end: plain and `.gz` files or pasted
+  text, empty-line and annotation-prefix filters, optional output file,
+  Result/Log tabs, drag-and-drop paths, file choosers, and the same background
+  run/pulse behaviour as the Python page.
+- **File MD5Sum** is ported end-to-end: multi-file addition/drop into the path
+  list, live per-file/skip log messages from the background worker, the
+  TBtools-compatible checksum that drops leading zero nibbles, and the
+  Result/Log tabs. Other tools still open a placeholder until their controller
+  is ported.
+- **Invalid Char Clean** is ported end-to-end: non-tab/non-ASCII replacement
+  with the UTF-16 non-BMP double-underscore quirk, ASCII blank-line skipping,
+  optional output file, drag-and-drop/file choosers, live worker logs, and
+  Result/Log tabs.
+- **Table Cast** is ported end-to-end: three-column input from a file or pasted
+  text, Python-compatible line splitting, trailing-empty tab-field trimming,
+  first-seen row/column order, duplicate-cell `;` joins, configurable NA,
+  optional output file, and Result/Log tabs.
+- **Table Append** is ported end-to-end: two tab-separated tables, configurable
+  key-column indices, duplicate-key `;` joins, the TBtools column-skip quirk,
+  short-row/table warnings, optional output file, and Result/Log tabs.
+- **Table Merge** is ported end-to-end: multi-file key joins with first-seen
+  key order, NA padding, merged-key and file-name rows, duplicate-file
+  de-duplication, append-only filtering, optional key-column removal,
+  auto-collapse of duplicate keys, tab/comma/space separators, default
+  `MergedTable.tsv` output and directory fallback, and Result/Log tabs.
+- **Zip Utils** is ported end-to-end: recursive directory packing with a
+  default `<directory>.zip`, archive unpacking with the archive directory as
+  the default destination, optional paths, path-traversal/absolute-member
+  refusal, stored/deflate/bzip2/LZMA read support, and Result/Log tabs.
+  Packing writes deflate entries. An archive written inside the source
+  directory is excluded from its own contents (avoiding Python's
+  self-inclusion quirk).
+- **Sequence Manipulate (Rev&Comp)** is ported end-to-end: file or pasted
+  FASTA input, first-token record IDs and raw-sequence `Query` fallback,
+  reverse/complement/RNA/case transforms, Only IDs/Only Seqs, one-line or
+  configurable wrapping, optional output file and directory-output
+  derivation, 1,000,000-character Result preview truncation, exclusive-option
+  and drop/file-chooser UI, and Result/Log tabs. Input is read before an
+  output path is opened, so using the same path is safe (Python truncates the
+  input first).
+- **Fasta Stats** is ported end-to-end: file or pasted FASTA input, per-record
+  length/GC/N/ATGC/lowercase counts, DNA/RNA/Protein/Unknown typing,
+  min/max/mean/median lengths, N50, optional per-record output with
+  keep-only-length mode, `<stem>.stat.tsv` and `pasted_sequences.stat.tsv`
+  directory derivation, and Result/Log tabs. Input is read before the output
+  is opened, so same-path output is safe.
+- **Fasta Subseq (Basic)** is ported end-to-end: FASTA file input, tabbed or
+  whitespace region tables with comments, 1-based inclusive forward and
+  reverse-complement extraction, per-line region diagnostics, missing-scaffold
+  warnings, 60-column FASTA output, 20,000-character result preview, required
+  distinct output path, output-directory drop naming, and Result/Log tabs.
+- **ID Simplify** is ported end-to-end: FASTA/table input format detection,
+  full-header FASTA parsing, first-token IDs, `remove_from` cut/prefix rules,
+  optional `.version` suffix stripping, duplicate and empty-ID warnings,
+  malformed table-row diagnostics, 60-column FASTA output, 1,000,000-character
+  preview truncation, optional output and directory derivation, and Result/Log
+  tabs. Input is read before the output is opened, so same-path output is safe.
+- **ID Prefix** is ported end-to-end: FASTA file input, required and
+  whitespace-checked prefixes, full-header splitting that preserves
+  descriptions, `Query`/`Unnamed` fallbacks, 60-column FASTA output, optional
+  output and `_prefixed.fasta` directory derivation, 1,000,000-character
+  preview truncation, and Result/Log tabs. Input is read before the output is
+  opened, so same-path output is safe.
+- **ID Rename** is ported end-to-end: rename-map text or loaded map files,
+  tab/whitespace map parsing, last-key-wins duplicates, malformed-map
+  diagnostics, mapped/unmapped/duplicate-output counts, unused-map warnings,
+  header description preservation, 60-column FASTA output, optional output and
+  `_renamed.fasta` directory derivation, 1,000,000-character preview
+  truncation, map drag-and-drop, and Result/Log tabs. Input is read before the
+  output is opened, so same-path output is safe.
+- **Fasta to Table Convert** is ported end-to-end: FASTA→table and table→FASTA
+  directions with automatic input-format checks, file or pasted input,
+  malformed table-row diagnostics, 60-column FASTA output, optional output
+  file and `<stem>_table.tsv`/`<stem>_from_table.fasta` directory derivation,
+  1,000,000-character preview truncation, and Result/Log tabs. Input is read
+  before the output is opened, so same-path output is safe.
+- **Merge and Split** is ported end-to-end: multi-file FASTA merging with
+  empty-file warnings and a 1,000,000-character preview, plus record-per-file,
+  number-of-files and KB-per-file splitting with shared busy state, three
+  split modes, directory-output naming, prefix normalization, and Result/Log
+  tabs. Inputs are read before outputs are opened, so same-path output is
+  safe.
+- **Fasta Get Representative** is ported end-to-end: regex grouping with
+  capture-group/whole-match fallback, first-seen group order, longest-sequence
+  retention (first wins ties), unmatched and no-match warnings, output file
+  and `<stem>_representative.fasta` directory derivation, 1,000,000-character
+  preview truncation, and Result/Log tabs. Input is read before the output is
+  opened, so same-path output is safe. Grouping regexes use the shared
+  Python-compatible wrapper (Rust `regex` fast path with a `fancy-regex`
+  fallback).
+- **Sequence Pattern Locate** is ported end-to-end: regex sequence search with
+  overlapping and case-insensitive options, character-based 1-based inclusive
+  coordinates, zero-length-match skipping, max-pattern KB filtering, Unicode
+  position mapping, TSV output with optional file and
+  `<stem>_pattern_locate.tsv` directory derivation, 1,000,000-character
+  preview truncation, and Result/Log tabs. Input is read before the output is
+  opened, so same-path output is safe. Patterns use the shared
+  Python-compatible wrapper (Rust `regex` fast path with a `fancy-regex`
+  fallback for look-around, backreferences, conditionals and `\Z`).
+- **SSRminer** is ported end-to-end: `unit-min_repeats` pattern parsing with
+  `;`/`:` separators and malformed/duplicate/positive diagnostics, file or
+  pasted FASTA input, smallest-period tandem-repeat detection with overlap
+  filtering, max-SSR KB filtering, 1-based inclusive coordinates, TSV output
+  with optional file and `<stem>_SSR.txt` directory derivation,
+  1,000,000-character preview truncation, and Result/Log tabs. Input is read
+  before the output is opened, so same-path output is safe. Python's
+  backreference regex is reproduced with a manual tandem-repeat scanner.
+- **Fasta Window Stat** is ported end-to-end: file or pasted FASTA input,
+  incremental sliding-window A/C/G/T/N counts, GC ratio, GC skew and N ratio
+  with Python-compatible four-decimal rounding, partial end windows,
+  directory-derived `<stem>.Window.Stat` prefixes with `.GCratio`, `.GCskew`
+  and `.Nratio` files, optional prefix/result-only operation,
+  1,000,000-character preview truncation, and Result/Log tabs. Input is read
+  before outputs are opened, so a matching output suffix is safe.
+- **Fasta Extract (Recommended)** is ported end-to-end with in-process `mmft`
+  extraction of plain, gzip, BGZF, zstd, bzip2 and xz inputs: ID-list
+  sanitization (header prefixes, `sp|`/`tr|` accession
+  extraction, comma/range pass-through), loaded ID files truncated at 10,000
+  lines, Extract/Filter and Match/Contain options, case-insensitive support,
+  same-path input/output refusal, seqkit-style FASTA output (spaces/tabs kept,
+  empty records keep a blank sequence line, 60-column wrapping), FASTQ record
+  normalization, blank pattern IDs ignored, success/error log output, and the
+  optional 50,000-character result dialog. The Full Word Search checkbox is
+  retained and enabled but intentionally not used, matching the Python
+  controller; the Result tab remains unchanged for the same reason.
+- **GXF ID Prefix** is ported end-to-end: GFF3/GTF detection, ordered
+  attribute parsing/writing, chromosome and ID/Parent (GFF3) or
+  gene_id/transcript_id (GTF) prefixing, start/end coordinate normalization,
+  quoted GTF attribute output, default `<stem>.prefixed.gxf` and
+  directory-derived outputs, Result/Log reporting, file choosers, drop
+  targets, and Result/Log tabs. The shared `src/pages/gxf_io.rs` module
+  mirrors the Python GXF parser/writer semantics for future GXF pages.
+- **GXF Rename** is ported end-to-end: GFF3/GTF detection, an
+  `OldName<TAB>NewName` map that may be pasted or loaded from a file with
+  paste precedence, ordered rewriting of `ID`, `Parent`, `gene_id`,
+  `transcript_id` and `name` values, per-occurrence rename counts, malformed
+  map diagnostics, quoted GTF output, default `<stem>.renamed.gxf` and
+  directory-derived outputs, Result/Log reporting, file choosers, drop targets
+  and Result/Log tabs.
+- **GXF Select** is ported end-to-end: GFF3/GTF detection, whole-line ID lists
+  (whitespace preserved, blank lines ignored, paste precedence over file
+  input), matching of `ID`/`Parent` or `transcript_id`/`gene_id`, GFF3 output
+  with a `##gff-version 3` header, unquoted GTF output without a header,
+  default `<stem>.selected.gxf` and directory-derived outputs, Result/Log
+  reporting, file choosers, drop targets and Result/Log tabs. Repeated Run
+  clicks while a job is running are ignored like Python's `_busy` guard.
+- **GXF Region Overlap** is ported end-to-end: tab-separated region parsing
+  with coordinate extension and optional strand ignoring, original-line output
+  in TBtools hierarchy order, GTF grouping conversion, duplicate-ID suffixes,
+  fake IDs for ID-less records, descendant inclusion and deduplication, `#`
+  region markers, `chromosome`/`polypeptide` exclusion, default
+  `<stem>.overlapping.gxf` and directory-derived outputs, Result/Log
+  reporting, file choosers, drop targets and Result/Log tabs.
+- **GXF Quick Diagnosis** is ported end-to-end: GFF3/GTF detection, GTF
+  grouping conversion, CDS phase validation with forward/reverse coordinate
+  ordering, CDS length and UTR-fraction checks with the 50% relaxation rule,
+  short problem labels, stable issue ordering, a `#Found totally N ...`
+  diagnosis table, default `<stem>.diagnosis.xls` and directory-derived
+  outputs, Result/Log reporting, file choosers, drop targets and Result/Log
+  tabs. The optional CPC2 coding-potential step remains unavailable, matching
+  the Python page.
+- **GXF mRNA Feature Re-calc** is ported end-to-end: GFF3/GTF detection, GTF
+  grouping conversion, exon-like feature detection, synthesized `Recall` mRNA
+  records spanning each group, copied/merged `gene_id`/`gene_name` attributes,
+  self-parent `-mRNA` IDs, existing-ID collision filtering, skipped ID-less
+  record warnings, normalized GFF3 output with a header, default
+  `<stem>.recalled.gff3` and directory-derived outputs, Result/Log reporting,
+  file choosers, drop targets and Result/Log tabs.
+- **GXF Phase Check** is ported end-to-end: GFF3/GTF detection and grouping
+  conversion, strand-aware CDS phase validation/correction, valid/corrected/
+  invalid-length partitioning, corrected and problematic GFF3/GTF outputs,
+  generated reports with summary statistics and details, problematic-ID
+  summary files, output-directory selection/defaulting, Result/Log reporting,
+  file choosers, drop targets and Result/Log tabs. It also reproduces the
+  Python no-CDS `division by zero` behavior. The report timestamp is captured
+  when the report is written, like Python.
+- **GXF Fix** is ported end-to-end: the full staged TBtools GXF Fix pipeline
+  (position sorting, circular/duplicate ID checks, repeated-prefix removal,
+  gene-feature cleanup, mRNA recall, UTR/exon/gene completion, duplicate-ID
+  suffixing, dangling-mRNA split files, CDS phase correction/problem files, and
+  pretty sorting with Java HashSet bucket-order emulation). It writes
+  `<stem>.fixed.gff3`, phase extra files, optional dangling output, live stage
+  logs, Result/Log reporting, file choosers, drop targets and Result/Log tabs.
+- **GXF Stat** is ported end-to-end: it runs the GXF Fix pipeline and writes
+  the per-mRNA 14-column statistics table (gene/mRNA/exon/intron/CDS/UTR ranges
+  and counts), chromosome/gene/mRNA summary counts, default and
+  directory-derived output paths, live Fix stage logs, Result/Log reporting,
+  file choosers, drop targets and Result/Log tabs. Per-gene mRNA rows use
+  deterministic first-seen order because the Python `set` iteration order
+  varies with the process hash seed.
+- **GXF Cat** is ported end-to-end: it Fixes each input, suffixes duplicate
+  IDs per file with `.dupflag.N`, merges non-conflicting records, detects
+  cross-file overlapping regions on each chromosome, and writes each conflict
+  region to `<prefix>.<chr>.<start>.<end>` with `DupSource` attributes. It
+  supports default/directory output and conflict-prefix handling, add/drop
+  input lists, Result/Log reporting and live stage logs.
+- **GXF Split** is ported end-to-end: Fix the input, keep transcript/exon/CDS
+  features, drop `TBtools`-sourced records, emit attributes in original input
+  order, expand multi-`Parent` records, group overlapping regions, and roll
+  groups into `<prefix>.split.N.gxf` files. It reproduces the Python
+  original-order reader, the dropped final record, the empty trailing
+  file/rollover behavior, GTF conversion, and the UI default `<stem>.split`
+  prefix (so default files are `<stem>.split.split.N.gxf`), and normalizes
+  coordinate integers with Python `int()` semantics.
+- **GXF Patch** is ported end-to-end: Fix both inputs, merge their overlap
+  groups, emit novel/delete/patch markers with local timestamps, write
+  conflict-patch blocks with the TBtools glued-marker quirk, and run the
+  duplicate-ID conflict pass with parent propagation. It produces the main
+  headerless output plus `.region.deleted.gff3`,
+  `.region.conflict.patch.gff3` and `.region.conflict.ID.gff3`, plus the
+  dropped-final-record quirks, GTF support, default output paths, live logs,
+  Result/Log tabs, choosers, and drop targets. Coordinates are normalized with
+  Python `int()` semantics before output.
+- **GXF Genome Match Test** is ported end-to-end: file/paste inputs for both
+  GXF and genome FASTA, automatic field-order detection/swapping, exact match
+  verdicts, normalized-ID examples, genome-only/GXF-only differences,
+  coordinate overrun and malformed/invalid line diagnostics, duplicate genome
+  IDs, and the exact Python report text. Unicode decimal digit IDs are
+  normalized through their integer value.
+- **GXF Gene Position & Info. Extract** is ported end-to-end: the
+  `gxf_sequences_extract`-style local GFF3/GTF reader and GTF conversion,
+  case-insensitive full-feature target matching, mRNA/transcript rows with
+  `;;;` attribute joins and `<ID>-NA` fillers, target-parent fallback rows,
+  chromosome maximum-endpoint tables, preview-buffer truncation behavior,
+  optional output files, directory-derived names, overwrite/same-path
+  validation, default target output, and warnings/notes. Target Feature uses
+  the shared Python-compatible regex wrapper.
+- **GXF Sequences Extract** is ported end-to-end: the native GFF3/GTF reader
+  and feature/attribute discovery, the Initialize step with dynamic Feature
+  Tag/Feature ID dropdowns and annotation-change invalidation, feature grouping
+  by ID, max/min feature-count filters, upstream/downstream flanks with
+  lowercase and N padding, reverse-strand ordering and reverse complementation,
+  TBtools headers with interval/attribute/Location fields, optional output
+  files, directory-derived names, overwrite protection, and the 1,000,000
+  character Result-preview truncation warning. Invalid UTF-8 bytes in the
+  genome FASTA are ignored like Python's `errors="ignore"`, and the save
+  dialog title matches Python.
+- **GXF Re-build from Sequences** is ported end-to-end: the TBtools
+  `BatchGffReconstructor` chaining/extension algorithm over LOSAT's in-process
+  `blastn` API and typed HSPs (no BLAST+ executables or `makeblastdb`),
+  including first-hit strand voting, search-range grouping, internal-gap
+  search, 5'/3' extension behavior and its quirks, TBtools-format exon records,
+  no-good ID reporting, inline or file outputs, directory-derived names,
+  validation and live worker logs. Startup log lines mirror Python's wording
+  even though the search runs in-process.
+- **GXF Representative mRNA ID Select** is ported end-to-end: GFF3/GTF
+  detection and GTF-to-GFF attribute conversion, case-insensitive full-feature
+  target patterns, per-gene summed target-length comparison with stable
+  first-seen tie handling, `#TBtools#` ID stripping, parent-key fallback with
+  first-warning reporting, no-valid-parent rows, default/directory/explicit
+  output paths, and the exact result/log summaries. Target patterns use the
+  shared Python-compatible regex wrapper.
+- **Representative GXF Obtain** is ported end-to-end: it reuses the
+  representative-ID selection, keeps original GFF3/GTF lines for representative
+  mRNAs, target-feature records, attaching-feature records (disabled when the
+  pattern is blank or equals the target pattern), and representative gene
+  records, with default/directory/explicit output paths, exact result/log
+  summaries, and target/attach pattern validation. Patterns use the shared
+  Python-compatible regex wrapper.
+- **Gene Density Profile** is ported end-to-end: representative-GXF selection
+  followed by midpoint floor-binning of representative mRNAs, no-length-file
+  first-seen unsorted bin output and chromosome span tracking, optional
+  chromosome-length files with per-chromosome maximum lengths and ascending
+  bins (including the extra end bin), zero-valued bins, Python float count
+  formatting, default/directory/explicit outputs, and exact result/log
+  summaries. CR-only and mixed line endings are accepted.
+- **GXF Struct. Anno. Compare** is ported end-to-end: GFF3/gzip inputs,
+  gene-scope and overlap-mode filtering, interval overlap metrics, gene
+  pairing with bridge pruning and locus resolution, split/merge/complex/novel/
+  deleted events, structural-change classification, change-log/summary/BED/
+  curation CSV outputs, default/directory output paths, run-name inference,
+  numeric validation and exact result/log summaries. Visualization figures
+  are intentionally omitted. CR-only and mixed line endings are accepted.
+- **BLAST Query vs Subject** is ported end-to-end through LOSAT's in-process
+  database and search API (no BLAST+ command execution): FASTA/FastQ files or
+  pasted sequences, record-wise type detection and `blastn`/`blastp`/`blastx`/
+  `tblastn` selection, all-CPU threads capped at 16, shared 1e-5/500/250
+  defaults, output base/suffix handling, XML-to-tabular and XML-to-JSON
+  conversion, FASTA extraction, 500-line result previews and exact
+  logging/error paths. LOSAT's XML carries its own version string and the
+  Result text omits the BLAST+ command list. The Stop button remains disabled
+  because the LOSAT search call cannot be cancelled mid-search.
+- **BLASTXML to Table** is ported end-to-end: input file/drop handling,
+  automatic `<input_stem>_blast.tsv` output next to the input, explicit and
+  directory output fallbacks, the 14-column BLAST tabular conversion, exact
+  log/result/preview text and worker error handling. The shared BLAST XML
+  converter also implements the backend's TBtools self-defined (`tb`) and
+  summary modes, including Java double formatting and Java HashMap word order.
+- **Reciprocal BLAST** is ported end-to-end through LOSAT's in-process
+  database/search API: forward and reverse searches with `-parse_seqids`
+  database IDs, TBtools self-defined tables, reciprocal filtering by minimum
+  identity, minimum weighted coverage and retained best hits, the five output
+  files, default `.reciprocal` prefix, exact result/log summaries and the
+  no-hit failure message. The Stop button and DIAMOND checkbox are disabled:
+  LOSAT cannot cancel a running search, and DIAMOND remains outside the
+  LOSAT-only BLAST path.
+- **The Best ID Converter** is ported end-to-end: the fixed reciprocal run
+  with five retained hits, mapping-table quality classification
+  (Excellent/Good/Average/Fair/Poor), header-ordered ID-converted output,
+  default `.bestID` prefix and exact result/log text. It shares the Reciprocal
+  BLAST backend; Stop and DIAMOND remain disabled.
+- **Regions Between Two Genomes** is ported end-to-end with LOSAT's in-process
+  per-region searches: TBtools-compatible `.TBtools.fa`/`.fai` genome indexes,
+  indexed 0-based end-exclusive extraction (reverse complements when start >
+  end), `blastn`/`tblastx` selection, tab6 rows with region offsets added to
+  columns 7-10, short-region warnings, default `<genome_a_stem>.regions.blast.txt`
+  output, exact result/log text and the 500-line preview.
+- **Quick Protein Anno** is ported end-to-end with LOSAT's in-process `blastp`
+  instead of the Python page's DIAMOND call: the intermediate
+  `<output>.xml` is retained, the summary table uses DIAMOND-compatible hit
+  definitions (the record ID is removed from each definition), and the
+  e-value 0.001, user hit limit, default `.proteinAnno.xls` output,
+  result/log text and 500-line preview are preserved.
+- **Quick Gene Family Identification** is ported end-to-end with LOSAT's
+  in-process `blastp`: `<db>.s2s` self-BLAST cache and `.finished` marker,
+  FASTA ID simplification, auto-fill membership expansion with standard global
+  BLOSUM62 affine-gap alignment via `bio` 4.2.2 and rounded percentages,
+  `<prefix>.q2s.tab.xls`/`.final.IDset.txt`/`.final.Seq.fasta` outputs,
+  default `.geneFamily` prefix, result/log text and 500-line preview. The
+  shared FASTA index helpers live in `src/pages/fasta_index.rs` and the
+  protein-alignment helpers in `src/pages/protein_align.rs`; the DIAMOND
+  checkbox is disabled.
+- **e-Genome Walking / e-RACE** is ported end-to-end with LOSAT's in-process
+  `blastn` and `makeblastdb`: reads-database creation/reuse (`.nhr` detection),
+  FASTA/FASTQ read handling and FASTQ conversion, deterministic longest-extension
+  selection with the Python identity/coverage/mismatch filters, default
+  `<reads_stem>.walkDB` directory and `extended_sequence.fa` output, exact
+  result step list/final sequence/preview text and worker errors.
+- **BLASTXML Visualization** (Alignment View, Dot-plot, Imitate NCBI-Web Plot
+  and Pileup Graph) is ported end-to-end with Cairo rendering instead of
+  matplotlib: PNG/SVG/PDF checkboxes, the split output base with live suffix
+  validation and `<input>_alignment`/`<input>_plot` defaults, non-negative
+  Hits-per-query/Max-HSPs validation, all four figures, separate files under
+  `<base>_separated/` (per query, query-target pair or first-query hit),
+  merged/separated output logs and result text, system-viewer opening and
+  worker errors. The shared `alignment_view` text helper is also ported with
+  Python's 60-column blocks. The UI pages have no Query/Hit filter entries, so
+  the first query/hit is used exactly like the Python controller.
+- **Remote BLAST (via Web)** is ported end-to-end: FASTA parsing and
+  per-record sequence-type detection, automatic program/database fixing and
+  mode locking (blastn/nt, blastp/nr, blastx/nr, tblastn/nt, tblastx/nt),
+  NCBI URL API submit/poll/fetch with retries, HTML/JSON/XML error-page checks,
+  per-record result concatenation plus `<output>.log`, unique default output
+  names, a queued task list with live per-task logs, task result previews,
+  duplicate-output refusal, queued/finished task removal and context-menu
+  cancel/remove/show actions. HTTPS calls use the system `curl` executable;
+  `GNTOOLS_REMOTE_BLAST_CURL` can point the app at an alternate curl binary
+  (the headless test uses a stub script).
+- **Blast Zone** is ported end-to-end: flat `db_groups.json` config and
+  `config.json` `blast_db_dir` (default `~/.config/tbtools/blast_dbs`,
+  `GNTOOLS_BLAST_DB_DIR` override), grouped database tree with checkbox
+  selection, context menus and group drag-and-drop, FASTA/FastQ
+  creation/rename/delete, auto BLAST mode detection, default
+  output naming, suffix and per-database suffix previews, merged or
+  per-database Tabular/XML/JSON/Fasta-extract outputs, a tree-pipeline Stop
+  control for the external Modeltest-NG/RAxML-NG stages and live logs/results.
+  Database creation and searches run in-process
+  through LOSAT (`run_makeblastdb`/`run_collect`); the BLAST Stop button is
+  disabled because that call cannot be cancelled. The tree pipeline uses the
+  in-process `mmft` and `mafft-rs` crates for sequence extraction and
+  alignment, then runs `modeltest-ng` and `raxml-ng`
+  (`GNTOOLS_ZONE_TREE_TOOL_DIR` override), picks the best model,
+  deduplicates/translate reference sequences, streams RAxML logs/bootstrap
+  progress and unlocks visualization from the
+  `.raxml.support` file. `blast_tree.rs` renders the Newick tree as a 300-dpi
+  Cairo PNG with midpoint rooting, ladderize and bootstrap colours/legend.
+  An ignored live test
+  (`pages::blast_zone::tests::live_tree_pipeline_uses_mmft_mafft_modeltest_raxml`,
+  run with `--ignored`) exercises the full synthetic database/BLAST/tree
+  pipeline with real Modeltest-NG and RAxML-NG when installed.
+- **Simple MSA Viewer** is ported end-to-end: equal-length aligned FASTA
+  parsing with Python's empty-header fallback and error messages, automatic
+  DNA/protein detection, 150-dpi Cairo block rendering with colour/fill/ID and
+  title controls, default `MSAView.png` behaviour (plus `.png` suffix
+  completion), drag-and-drop file entries, background logs, and the same
+  Result/Error text as Python.
+- **Table Column Unique** is ported end-to-end: file/paste input, configurable
+  regex separator, header/comment handling, stable frequency sorting, optional
+  frequency counts, short-line logs, optional output file, and Result/Log tabs.
+  Regex separators use the shared Python-compatible regex wrapper.
+- **Table Collapse** is ported end-to-end: file input, regex separator,
+  header/comment handling, duplicate-row merging with `;` joins, remove
+  empty/duplicate and retain-first options, NA filling, short-line logs,
+  optional output file, and Result/Log tabs.
+- **Table Column(Simple) Manipulate** is ported end-to-end: header-name or
+  `Column N` selection, Python-style negative indices, tab/comma/space
+  separators, plain or `.gz` input, comment/blank skipping, unknown-column and
+  malformed/short-line logs, optional output file, and Result/Log tabs.
+- **Table Column(Batch) Manipulate** is ported end-to-end: regex pattern list
+  with first-match ownership, Match/Contain modes, case sensitivity,
+  pattern-order or input-order sorting, plain/gzip input, short-line
+  logging/error parity, optional output file, and Result/Log tabs.
+- **Table Row Manipulate** is ported end-to-end: header-name or `Column N`
+  selection, Match/Contain/Equal/Bigger/Smaller conditions, case/regex pattern
+  handling, Extract/Filter modes, ID-list sorting, plain/gzip input,
+  short-line logs, optional output file, and Result/Log tabs.
+- **Tissue Specificity Index (TAU) Calc** is ported end-to-end: expression
+  matrix file input, per-row TAU, preferred-sample selection, invalid-value
+  logs, JDK 17 `Double.toString` output, optional output file, and Result/Log
+  tabs.
+- **Genbank Info. Extract** is ported end-to-end: plain/gzip GenBank flat
+  files, 18-column metadata rows, source/FEATURES qualifier extraction,
+  TBtools-compatible multi-line and terminator quirks, optional output file,
+  and Result/Log tabs. It uses a direct parser to preserve those quirks rather
+  than Biopython-style record normalization.
+- **Table Transposition** is ported end-to-end: comment/blank skipping,
+  configurable regex input separator, configurable output separator, ragged
+  rows, Java `String.split` trailing-empty semantics, the multi-character
+  output-separator trim quirk, directory-output `<stem>.transposed.xls`
+  fallback, optional output file, and Result/Log tabs.
+- **Pretty Table** is ported end-to-end: file or pasted input, regex input
+  separator, escaped `\t`/`\r`/`\n` output separators, optional column limit
+  and from-last splitting, regex capture-group `null` cells, optional output
+  file, and Result/Log tabs.
+- **Batch String Replace** is ported end-to-end: ordered
+  `pattern<TAB>replacement` rules, full-word wrapping, Java-style `$0`/`$n`
+  backreferences and backslash escapes, skipped unusable map lines, plain text
+  input, optional output file, and Result/Log tabs.
+- **Text Block Extract** is ported end-to-end: block-flag regex splitting,
+  header retention, case-sensitive/insensitive contain and match modes,
+  extract/filter selection, optional output file, and Result/Log tabs.
+  Case-sensitive contain/match compare literal IDs; case-insensitive modes
+  compile IDs as regexes and skip invalid ones.
+- **Expression Calculate (RPKM/FPKM/TPM)** is ported end-to-end: counts and
+  gene-length tables, RPKM/FPKM and TPM normalisation, missing/zero-length
+  skips, default `Expression_Normalized.tab` output, directory-output
+  fallback, JDK double formatting, and Result/Log summaries.
+- **Expression Correlation Calc** is ported end-to-end: Pearson correlation
+  matrices of sample columns, Python-compatible NaN handling, Java/TBtools
+  four-decimal formatting, default `CorrelationMatrix.tab` output and
+  directory fallback, 100k-character result preview, and Result/Log tabs.
+- **Expression Plot** is ported end-to-end: matrix header/row parsing with
+  Python-compatible errors, optional gene-list matching with unknown-ID logs,
+  max-gene truncation, tab20 multi-line Cairo PNG rendering with markers,
+  rotated sample labels, an outside legend and title, default
+  `ExpressionPlot.png` output with suffix completion, drag-and-drop entries,
+  and the same Result/Log text as Python.
+- **Volcano Plot** is ported end-to-end: tab-separated gene/fold-change/p-value
+  parsing with Python-compatible column validation errors, optional log2 FC and
+  -log10 p-value axes, cutoff classification, top-significance labels, alpha
+  scatter groups with dashed cutoff lines, a collision-aware inside legend,
+  150-dpi Cairo PNG rendering, default `VolcanoPlot.png` output, drag-and-drop
+  entries, and the same Result/Log text as Python. The complete UI now lives at
+  the active `graphics/omic_data_viz/volcano_plot.ui` page path.
+- **DEGs Dist Plot** is ported end-to-end: comparison/up/down table parsing
+  with physical-line short/non-numeric skip logs, Python `%`-format value
+  labels with fallback on invalid formats, grouped red/blue bars, rotated
+  comparison labels, Matplotlib-compatible sticky-zero y limits, variable
+  figure sizing, a collision-aware legend, default `DEGsDistPlot.png` output,
+  drag-and-drop entries, and the same Result/Log totals as Python.
+- **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
+  optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
+  YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
+  cells with row/column labels, a colorbar with label/value-tick formatting,
+  variable figure sizing, default `HeatMap.png` output with suffix completion,
+  drag-and-drop entries, and the same Result/Log summaries as Python.
+- **Basic PCA Analysis** is ported end-to-end: optional row/column-name modes,
+  population-std scaling and feature centring, a Jacobi eigendecomposition of
+  the sample Gram matrix, PC1/PC2 explained-variance percentages matching
+  NumPy, white-edged scatter markers, sample labels, zero lines, 150-dpi Cairo
+  rendering, default `PCAplot.png` output, drag-and-drop entries and the same
+  Result/Log text. Component signs are canonicalised by making each
+  component's largest-magnitude sample score positive, so a component may be
+  mirrored compared with NumPy's LAPACK SVD.
+- **Cubic HeatMap** is ported end-to-end: optional row/column arrangement files
+  with Python's first-column/last-row duplicate rules, missing-arranged-name
+  log messages, the shared Viridis nearest-neighbour heatmap renderer with a
+  #333333/1.2 border and 26-inch height cap, default `CubicHeatMap.png` output
+  with suffix completion, drag-and-drop entries, and the same Result/Log text
+  as Python.
+- **Layout Heatmap** is ported end-to-end: sample-grid layout rows become
+  separate strips with gap cells, optional old→new renaming, missing-sample
+  logs and one shared Viridis scale; the tight-cropped Cairo figure repeats
+  gene labels, uses an optional title and a shared colorbar, defaults to
+  `LayoutHeatMap.png`, and reports the same Result/Log summaries as Python.
+- **Simple Tree View** is ported end-to-end: Newick parsing with comments,
+  quoted labels and unnamed leaves; Biopython-compatible ladderization and
+  branch/unit depths; rectangular phylograms and cladograms with leaf labels,
+  an optional title, x-axis labels and 150-dpi Cairo rendering; default
+  `SimpleTree.png` output, suffix completion, drag-and-drop entries and the
+  same Result/Log text. The current Python source passes the obsolete
+  singular `unit_branch_length` keyword to Biopython, so its cladogram and
+  branchless fallback paths fail; the Rust port implements the intended
+  unit-branch behavior for those modes.
+- **Unrooted Tree Viz** is ported end-to-end: it reuses the shared Newick
+  parser and ladderizer, assigns Biopython-compatible radial angular sectors
+  from leaf counts, supports branch-length and unit-depth modes, draws leaf
+  labels on the outward-facing side, fits an equal-aspect 8×8-inch figure and
+  crops it, defaults to `UnrootedTree.png`, and reports the same Result/Log
+  summaries. The Python source has the same obsolete `unit_branch_length`
+  keyword, so its radial cladogram and branchless fallback fail; the Rust port
+  renders them.
+- **Newick SubTree** is ported end-to-end: the shared parser now retains
+  numeric internal labels as confidence, matching Biopython; exact and
+  substring taxon matching prune unmatched leaves, single-child nodes are
+  collapsed with summed branch lengths and transferred names, and output uses
+  Python `:g` formatting with root lengths omitted. It defaults to
+  `SubTree.nwk`, preserves `.newick`/`.tree`/`.txt` suffixes, supports
+  drag-and-drop inputs, and reproduces the Result/Log text including the
+  emitted Newick.
+- **UpSet Plot (Up to Any Sets)** is ported end-to-end: `#`/`>` set sections
+  are parsed with duplicate-set merging and empty headings ignored without
+  changing the current set; IDs are counted by exact membership, filtered by
+  minimum set size, sorted by count then intersection key, and limited by the
+  maximum-intersection setting. The Cairo renderer draws the bar chart, count
+  labels, axes and dot matrix with the original colors in a full-size figure,
+  defaults to `UpSetPlot.png`, supports drag-and-drop inputs, and reproduces
+  Result/Log text. The shared UI was moved from the stale
+  `graphics/upset_plot_up_to_any_sets.ui` path to the active
+  `graphics/venn_and_upset_plot/upset_plot_up_to_any_sets.ui` path, replacing
+  the stub so both apps can load the page.
+- **UpSet Plot (Batch)** is ported end-to-end: paths are read from a list file
+  or pasted text with blank/comment skipping, each file becomes a set named
+  by its basename, duplicate names keep the last file, per-file ID counts and
+  duplicate warnings are logged, and sorted IDs are written to a temporary
+  `#Set` file that is cleaned up after the regular UpSet renderer runs. It
+  defaults to `UpSetBatch.png`, supports drag-and-drop list/output entries,
+  and reproduces the Result/Log text.
+- **Venn (Up to Six Sets)** is ported end-to-end: shared `#`/`>` set parsing,
+  circles for two and three sets, the tuned four-ellipse layout for four sets,
+  320×320 raster region centroids, 80-pass label repulsion, matching palette
+  fills/outlines, centered region counts on rounded white boxes, a centered
+  title, default `VennDiagram.png` output, suffix completion, drag-and-drop
+  entries and Result/Log text. Like the Python source, five or more sets are
+  rejected with an error pointing to UpSet Plot despite the menu title.
+- **Simple HMM Search** is ported end-to-end on the new Others-root page:
+  protein FASTA, Pfam ID list, Pfam-A.hmm and output table inputs. HMMER3
+  records are streamed and filtered by NAME/ACC/DESC before parsing, the
+  selected models are searched in-process with `hmmer-pure-rs` 0.8.1 using
+  HMMER 3.4 defaults, and the output is the crate's Pfam-style `--pfamtblout`
+  table (verified line-for-line against HMMER 3.4 on the bundled fixtures). It
+  defaults to `TBtools.SimpleHMM.Result.xls` next to the protein FASTA or in a
+  selected directory, supports explicit output paths, drag-and-drop entries and
+  Result/Log summaries.
+- **One Step Build a ML Tree** is ported end-to-end against TBtools'
+  MUSCLE → trimAL → IQ-TREE pipeline: input FASTA, output prefix resolution,
+  Auto model → MFP with optional `+R` and `+ASC`, UltraFast/Standard bootstrap,
+  AUTO or numeric threads, in-process `muscle` 5.3.0 crate alignment, trimAL
+  `-automated1 -fasta -keepheader` and IQ-TREE with `-redo`. Tool output is
+  streamed into the Log, the final Newick is shown in Result, and the default
+  prefix is `<input_stem>.MLTree` next to the input. `GNTOOLS_ML_TREE_TOOL_DIR`
+  overrides the trimAL/IQ-TREE executable directory for tests or non-standard
+  installations. The `muscle` 5.3.0 crates.io release is yanked, so it is
+  pinned through the committed `Cargo.lock`. The unused Python
+  `tree_builder.py` modeltest-ng/raxml-ng helper was not followed.
+- **NCBI Sequence Download (Basic)** is ported end-to-end: ID lists from
+  pasted text or loaded files, inline-comment and duplicate handling, a
+  100-ID cap, Fasta/GenBank `nuccore` downloads through NCBI E-utilities,
+  accession-version retries, GI and free-text queries, optional output file
+  and output-directory fallback (`ncbi_basic.fasta`/`ncbi_basic.gb`),
+  1,000,000-character Result preview with truncation warning, per-ID Log
+  messages and Result/Log tabs. It uses runtime `curl`
+  (`GNTOOLS_NCBI_CURL` overrides the executable); `ncbi_email`/
+  `ncbi_api_key` are read from `~/.config/tbtools/config.json` or
+  `GNTOOLS_NCBI_EMAIL`/`GNTOOLS_NCBI_API_KEY`. GenBank/GenPept record IDs
+  follow Biopython's VERSION → ACCESSION → LOCUS precedence; the same helper
+  is used by Bulk, Smart Mixed-ID and GenBank to Fasta.
+- **Bulk NCBI Sequence Download (Advanced)** is ported end-to-end: no 100-ID
+  cap, `nuccore`/`protein` sequence types, Fasta/GenBank output, greedy
+  free-text retry, per-ID failure logs and the
+  `ncbi_advanced.fasta`/`ncbi_advanced.gb` output-directory fallback.
+- **NCBI Smart Mixed-ID Fetch (Detect+Convert)** is ported end-to-end:
+  GeneID, GI, accession and free-text detection, ESearch/ELink resolution
+  (gene and cross-database links), a sequence file plus
+  `smart_fetch_report.tsv` and `smart_fetch_audit.txt`, and an Options dialog
+  for NCBI email/API key and `smart_max_records` saved in
+  `~/.config/tbtools/config.json`. `GNTOOLS_SMART_MAX_RECORDS` overrides the
+  per-ID record limit. Audit timestamps use local time.
+- **GenBank to Fasta** is ported end-to-end: file or pasted input,
+  Biopython-compatible GenBank/GenPept parsing (record ID from
+  VERSION/ACCESSION/LOCUS precedence, DEFINITION without the final period,
+  upper-cased ORIGIN sequence), FASTA pass-through, and
+  `<input_stem>_from_genbank.fasta`/`genbank.fasta` output fallbacks.
+- **Primer Check (Simple e-PCR)** is ported end-to-end: two-line or FASTA
+  primer pairs, Hamming-mismatch scanning, the TBtools `>>>>>>>`/`<<<<<<<`
+  product rows, no-result handling and per-pair logs.
+- **Gene Family Gene Structure Error Detect** is ported end-to-end:
+  GFF3/GTF CDS extraction from the genome, translation, self-DIAMOND, the
+  GSAQ scorer, the GSAQ table and four side reports. It requires a `diamond`
+  executable on PATH or via `GNTOOLS_GENE_FAMILY_DIAMOND`.
+- **Complete/Partial ORF Predict (Single Mode)** is ported end-to-end:
+  six-frame ORF search with start/stop codon toggles, a positive minimum
+  peptide length, 0-based end-exclusive coordinates, partial 5'/3' markers,
+  wrapped `>nt`/`>aa` blocks, 1,000,000-character Result preview and the
+  exact Result/Log text.
+- **Complete ORF Predict (Batch Mode)** is ported end-to-end: complete ORFs
+  of at least 33 aa, longest ORF per sequence, three output files
+  (`<output>`, `.Pep.fa`, `.NoORF`), `.ORF.fa` directory fallback,
+  input-overwrite protection, section previews and Result/Log text.
+- **Batch Translate CDS to Protein** is ported end-to-end: frame-1
+  translation of complete codons, `*` stops, header preservation, trailing
+  partial-codon warnings, `<input_stem>_protein.fasta` directory fallback,
+  overwrite protection and 1,000,000-character Result preview.
+- **Six Frame Translate** is ported end-to-end: file or pasted input, six
+  ordered frame translations, a longest stop-free ORF per sequence, the
+  `.LongestORF` side file, `<input_stem>.six_frame.fa` directory fallback,
+  overwrite protection and 1,000,000-character Result preview.
+- Shared Python-compatible FASTA and ORF logic is in
+  `src/pages/fasta_id_utils.rs` and `src/pages/orf_utils.rs`.
+- Shared Python-compatible numeric literal parsing (underscores only between
+  digits, Unicode decimal digits, and exact arbitrary-length `BigInt`
+  literals) is in `src/pages/python_numeric.rs`; GXF coordinates/counts,
+  GXF comparison metrics and user-facing window/limit fields (including ORF
+  minimum peptide, merge/split counts and primer mismatch limits) use those
+  exact integers end to end. The Python-compatible regex wrapper is in
+  `python_regex.rs` (Go/seqkit regex
+  translation in `go_regex.rs`), filename stems in `python_stem.rs`, Unicode
+  predicates and case mapping in `python_unicode.rs`, and file dialogs with
+  Python `last_dir` behaviour in `file_chooser.rs`. Biopython-compatible
+  GenBank record-ID precedence is in `src/pages/genbank_utils.rs`.
+- **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
+  from sample/control Ct/gene Ct rows, skip logs for unusable rows,
+  2^-ddCt mean/Stdev per sample, JDK double formatting, default
+  `qPCR_Summary.tab` output and directory fallback, 100k-character result
+  preview, and Result/Log tabs.
+- App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
+- The Python runtime is not used or required by the Rust binary.
+
+## Known differences from the Python app
+
+These are documented differences, not automatically regressions: the Rust port
+prioritizes correct, usable behavior over exact Python/TBtools output. Byte-level
+fixtures remain useful diagnostics where convenient, but they are not a hard
+requirement for porting.
+
+- User regex fields use a shared Python-compatible wrapper: the Rust `regex`
+  fast path covers common patterns and `fancy-regex` supplies look-around,
+  backreferences, conditionals and CPython `\Z`; Fasta Extract translates
+  Go/seqkit ASCII Perl classes and `\Q...\E`. Engine-specific corners (for
+  example Python inline ASCII/locale flags or rare Unicode case-folding
+  differences) may still differ.
+- Most integer fields accept arbitrary-length Python literals. GXF
+  coordinates/counts, GXF comparison metrics and user-facing window/limit
+  fields (including ORF minimum peptide, merge/split counts and primer
+  mismatch limits) retain exact `BigInt` values through parsing, validation,
+  logs and user-visible output. Bounded `i64`/`usize` conversions remain only
+  where a value must index in-memory data or drive loops: sequence
+  window/chunk widths, table row/column indices, NCBI smart max-record
+  selection, BLAST HSP coordinates and phase fields (`0`-`2`). Out-of-range
+  values may saturate only at those practical boundaries and can affect
+  those operations, far beyond real data.
+- Protein similarity for Quick Gene Family uses `bio` 4.2.2's standard global
+  BLOSUM62 affine-gap alignment rather than TBtools' custom free-end-gap
+  implementation. Identical sequences always score 100%, and alignment
+  tie-breaking or terminal-gap behavior may produce different similarity
+  percentages from the Python/TBtools values.
+- Pages that read their input before opening outputs (for example the ORF
+  batch pages and several FASTA table pages) keep existing outputs when the
+  input cannot be read, where Python truncates them first. Same-path
+  input/output is safe on those pages.
+
+## Tests
+
+```bash
+cargo test
+```
+
+The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
+Table Append, Table Merge, Zip Utils, Fasta Extract (Recommended), GXF ID
+Prefix, GXF Rename, GXF Select, GXF Region Overlap, GXF Quick Diagnosis, GXF
+mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, GXF Split,
+GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
+Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
+Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
+Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
+ID Converter, Regions Between Two Genomes, Quick Protein Anno, Quick Gene
+Family Identification, e-Genome Walking / e-RACE, BLASTXML Visualization,
+Remote BLAST (via Web), Blast Zone, Simple MSA Viewer, Sequence Manipulate (Rev&Comp), Sequence Pattern
+Locate, SSRminer,
+Fasta Get
+Representative, Fasta Stats, Fasta
+Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
+Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
+Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
+Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
+Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
+Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
+UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
+Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
+Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
+Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
+to Protein, Six Frame Translate, Gene Family Gene Structure Error Detect,
+One Step Build a ML Tree, Expression Calculate (RPKM/FPKM/TPM), Expression
+Correlation Calc,
+Simple q-PCR Summary, TAU Calc and Genbank Info.
+Extract behaviour, plus menu-path mapping. It also loads all embedded
+pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
+no display is available. For a session bus, use:
+
+```bash
+dbus-run-session -- cargo test
+```
+
+## Build and run (Linux)
+
+System packages: Rust 1.92+, Cargo, Meson, Ninja, GTK4 development files,
+libadwaita development files and `glib-compile-resources` (GLib).
+
+The Meson build follows the GNOME Builder Rust project layout (Rust sources in
+`src/`, cargo metadata at the root, and GNOME data/i18n subdirectories):
+
+```bash
+meson setup build --prefix=/usr/local
+meson compile -C build
+meson install -C build
+```
+
+Meson also installs the GResource generated from `src/gntools.gresource.xml`.
+When adding a page, add its `.ui` file to that manifest.
+
+For a quick uninstalled development run:
+
+```bash
+cargo run
+```
+
+The Meson build produces `build/src/gntools`; Cargo produces
+`target/debug/gntools` (or `target/release/gntools` with
+`cargo build --release`).
+
+GitHub Actions (`.github/workflows/build.yml`) checks formatting, builds the
+project with Meson, runs the Meson validations and runs the Rust tests.
+
+Windows Rust/GTK4 compilation has not been verified yet.

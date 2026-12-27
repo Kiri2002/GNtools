@@ -30,8 +30,9 @@ change. The human reviews and tests the pushed result.
 9. **When moving/renaming files**, update every import and run static checks.
 10. **Keep the user's data safe.** Never touch `~/.config/tbtools` or the real
     BLAST database directory in tests; use temporary directories.
-11. **Update the layout/status notes here and in `README.md`** when project
-    state changes, before committing the feature.
+11. **Update the layout/status notes here, in `README.md` and in
+    `docs/rust-port.md`** when project state changes, before committing the
+    feature.
 12. **No unrelated changes** (menu names, global styles, neighbouring tools).
 
 ## Layout
@@ -45,8 +46,10 @@ change. The human reviews and tests the pushed result.
 - `tests/fixtures/` — Rust test fixtures.
 - `data/`, `po/` — GNOME desktop/metainfo/schema/service files and translations.
 - `io.github.Kiri2002.GNtools.json` — Flatpak manifest for the root Meson build.
-- `README.md` — project overview, build instructions, current Rust port state and
-  known differences from the archived Python app.
+- `README.md` — user-facing overview, dependencies, build instructions,
+  community links and credits.
+- `docs/rust-port.md` — current Rust port state, per-tool notes, known
+  differences from the archived Python app, tests and technical build notes.
 - `python/`, `python-archive.tar.gz` — ignored local Python reference archive.
   Do not treat `python/` as active application source; changes belong in the
   Rust project unless the user explicitly asks to inspect the archive.
@@ -118,9 +121,9 @@ The Rust port must be **functionally correct and usable**. Byte-for-byte parity
 with the Python app or TBtools is not required. Prefer established Rust crates
 and correct standard algorithms over reimplementing complex logic or preserving
 Python quirk behavior. Document intentional behavioral differences in
-`README.md` under "Known differences from the Python app" and test correct
-behavior. The Rust port is the primary implementation; the archived Python tree
-is reference material only.
+`docs/rust-port.md` under "Known differences from the Python app" and test
+correct behavior. The Rust port is the primary implementation; the archived
+Python tree is reference material only.
 
 ## Verification checklist
 
