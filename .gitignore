@@ -1,26 +1,21 @@
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
+# Python implementation, kept locally but no longer part of the Rust project
+/python/
+/python-archive.tar.gz
+
+# Meson and Cargo build output
 build/
 _build/
-.flatpak-builder/
-develop-eggs/
 dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
+target/
+.flatpak-builder/
+.cargo-home/
+
+# Local packaging and development work directories
+.pkg_tools/
+.build-tools/
+.build-env/
+.smoke/
+.tmp_*/
 
 # GTK / TBtools specific
 *.log
@@ -34,16 +29,3 @@ tb_tools/
 
 # user manual
 log.txt
-
-# Sphinx autosummary output (regenerated on build)
-docs/developer/api/generated/
-
-# Local packaging work directories
-.pkg_tools/
-.build-tools/
-.build-env/
-.smoke/
-.tmp_*/
-
-# Rust build output
-rust/target/

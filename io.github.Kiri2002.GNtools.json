@@ -30,7 +30,21 @@
             "sources" : [
                 {
                     "type" : "dir",
-                    "path" : "."
+                    "path" : ".",
+                    "skip" : [
+                        ".git",
+                        ".cargo-home",
+                        ".flatpak-builder",
+                        ".pkg_tools",
+                        ".smoke",
+                        ".tmp_*",
+                        "build",
+                        "dist",
+                        "python",
+                        "python-archive.tar.gz",
+                        "tb_tools",
+                        "target"
+                    ]
                 }
             ]
         }

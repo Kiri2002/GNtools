@@ -2,6 +2,8 @@ GNtools 0.1.0
 Development time: 2026.12.14
 Developer: Kiri <kiri@vern.cc>
 
+- Rust/GTK4 application promoted to the top-level Meson project; the former
+  Python implementation is archived locally and no longer tracked.
 - GNOME Builder / Meson project layout with libadwaita window template,
   GResource bundle, GSettings schema, D-Bus service, gettext scaffold and
   Flatpak manifest.

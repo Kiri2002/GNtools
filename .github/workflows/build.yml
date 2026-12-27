@@ -1,0 +1,53 @@
+name: Build GNtools
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Meson and Rust tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            appstream \
+            desktop-file-utils \
+            gettext \
+            libadwaita-1-dev \
+            libglib2.0-dev-bin \
+            libgtk-4-dev \
+            meson \
+            ninja-build \
+            pkg-config
+
+      - name: Check Rust formatting
+        run: cargo fmt --check
+
+      - name: Build with Meson
+        run: |
+          meson setup build
+          meson compile -C build
+          meson test -C build --print-errorlogs
+
+      - name: Run Rust tests
+        env:
+          CARGO_HOME: ${{ github.workspace }}/build/cargo-home
+          CARGO_TARGET_DIR: ${{ github.workspace }}/build/src
+        run: cargo test

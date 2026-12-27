@@ -3,7 +3,6 @@
 data/io.github.Kiri2002.GNtools.desktop.in
 data/io.github.Kiri2002.GNtools.gschema.xml
 data/io.github.Kiri2002.GNtools.metainfo.xml.in
-src/main.py
 src/shortcuts-dialog.ui
 src/ui/pages/about/games/five_in_a_row.ui
 src/ui/pages/about/games/funny_codon.ui
@@ -225,5 +224,4 @@ src/ui/pages/sequence_toolkit/orf_prediction/complete_partial_orf_predict_single
 src/ui/pages/sequence_toolkit/orf_prediction/six_frame_translate.ui
 src/ui/pages/sequence_toolkit/primer_check_simple_e_pcr.ui
 src/ui/widgets/placeholder_page.ui
-src/window.py
 src/window.ui

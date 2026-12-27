@@ -1,5 +1,4 @@
 pkgdatadir = get_option('prefix') / get_option('datadir') / meson.project_name()
-moduledir = pkgdatadir / 'gntools'
 gnome = import('gnome')
 
 gnome.compile_resources('gntools',
@@ -9,33 +8,36 @@ gnome.compile_resources('gntools',
   install_dir: pkgdatadir,
 )
 
-python = import('python')
-
-conf = configuration_data()
-conf.set('PYTHON', python.find_installation('python3').full_path())
-conf.set('VERSION', meson.project_version())
-conf.set('localedir', get_option('prefix') / get_option('localedir'))
-conf.set('pkgdatadir', pkgdatadir)
-
-configure_file(
-  input: 'gntools.in',
-  output: 'gntools',
-  configuration: conf,
-  install: true,
-  install_dir: get_option('bindir'),
-  install_mode: 'rwxr-xr-x'
-)
-
-gntools_sources = [
-  '__init__.py',
-  'main.py',
-  'window.py',
-  'app_info.py',
-  'page_loader.py',
-  'config.py',
-  'menu_structure.py',
+cargo_bin = find_program('cargo')
+cargo_opt = [
+  '--manifest-path', meson.project_source_root() / 'Cargo.toml',
+  '--target-dir', meson.project_build_root() / 'src',
+]
+cargo_env = [
+  'CARGO_HOME=' + meson.project_build_root() / 'cargo-home',
+  'GNTOOLS_PKGDATADIR=' + pkgdatadir,
 ]
 
-install_data(gntools_sources, install_dir: moduledir)
-install_subdir('tools', install_dir: moduledir)
-install_subdir('ui', install_dir: moduledir)
+if get_option('buildtype') == 'release'
+  cargo_opt += [ '--release' ]
+  rust_target = 'release'
+else
+  rust_target = 'debug'
+endif
+
+cargo_build = custom_target(
+  'cargo-build',
+  build_by_default: true,
+  build_always_stale: true,
+  output: meson.project_name(),
+  console: true,
+  install: true,
+  install_dir: get_option('bindir'),
+  command: [
+    'env', cargo_env,
+    cargo_bin, 'build',
+    cargo_opt, '&&', 'cp',
+    meson.project_build_root() / 'src' / rust_target / meson.project_name(),
+    '@OUTPUT@',
+  ]
+)
