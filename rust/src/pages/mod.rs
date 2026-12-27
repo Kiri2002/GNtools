@@ -14,6 +14,7 @@ pub mod blast_query_vs_subject;
 pub mod blast_reciprocal;
 pub mod blast_xml;
 pub mod blast_xml_to_table;
+pub mod e_genome_walking;
 pub mod expression_calculate;
 pub mod expression_correlation;
 pub mod fasta_extract_recommended;
@@ -85,6 +86,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Regions Between Two Genomes"
             | "Quick Protein Anno"
             | "Quick Gene Family Identification"
+            | "e-Genome Walking or e-Race"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
             | "Fasta Extract (Recommended)"
@@ -151,6 +153,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Regions Between Two Genomes" => regions_between_two_genomes::setup(builder, window),
         "Quick Protein Anno" => quick_protein_anno::setup(builder, window),
         "Quick Gene Family Identification" => quick_gene_family::setup(builder, window),
+        "e-Genome Walking or e-Race" => e_genome_walking::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
@@ -6185,6 +6188,103 @@ mod tests {
                     seq_file.display(),
                     q2s.display()
                 )
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // e-Genome Walking / e-RACE: validation, default database/output
+        // paths, FASTA header stripping, exact result text and worker errors.
+        {
+            let loaded = load_page_in(
+                &["BLAST", "BLAST GUI Wrapper"],
+                "e-Genome Walking or e-Race",
+            );
+            super::setup(&loaded.builder, &window, "e-Genome Walking or e-Race")
+                .expect("e-Genome Walking setup should find all widgets");
+            let work_dir = temp_path("e-genome-walking-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/e_genome_walking");
+            let reads = work_dir.join("reads.fa");
+            std::fs::copy(fixture_dir.join("reads.fa"), &reads).unwrap();
+            let seed = std::fs::read_to_string(fixture_dir.join("seed.txt"))
+                .unwrap()
+                .trim()
+                .to_string();
+            let expected = std::fs::read_to_string(fixture_dir.join("extended.fa")).unwrap();
+            let reads_text = reads.to_string_lossy().into_owned();
+            let out = work_dir.join("extended_sequence.fa");
+            let db_dir = work_dir.join("reads.walkDB");
+
+            let reads_entry: gtk::Entry = loaded.builder.object("reads_entry").unwrap();
+            let input_view: gtk::TextView = loaded.builder.object("input_seq_textview").unwrap();
+            let hook_spin: gtk::SpinButton = loaded.builder.object("hook_spin").unwrap();
+            let min_ext_spin: gtk::SpinButton = loaded.builder.object("min_ext_spin").unwrap();
+            let max_start_spin: gtk::SpinButton = loaded.builder.object("max_start_spin").unwrap();
+            let evalue_entry: gtk::Entry = loaded.builder.object("evalue_entry").unwrap();
+            let identity_entry: gtk::Entry = loaded.builder.object("identity_entry").unwrap();
+            let coverage_entry: gtk::Entry = loaded.builder.object("coverage_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(hook_spin.value(), 50.0);
+            assert_eq!(min_ext_spin.value(), 5.0);
+            assert_eq!(max_start_spin.value(), 5.0);
+            assert_eq!(evalue_entry.text().to_string(), "1 × 10³");
+            assert_eq!(identity_entry.text().to_string(), "90");
+            assert_eq!(coverage_entry.text().to_string(), "0.1");
+
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[Walking] Error: reads file not found: (not set)")
+            );
+            reads_entry.set_text(&reads_text);
+            run_button.emit_clicked();
+            assert!(read_view(&log_view).contains("[Walking] Error: the input sequence is empty."));
+
+            input_view.buffer().set_text(&format!(">seed\n{seed}\n"));
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Steps: 3\n"));
+            assert_eq!(std::fs::read_to_string(&out).unwrap(), expected);
+            assert!(db_dir.join("reads.fa.nhr").is_file());
+            let log = read_view(&log_view);
+            assert!(log.contains(&format!("[Walking] Starting: seed 60 bp from {reads_text}")));
+            assert!(log.contains("[Walking] Building BLAST database from reads..."));
+            for step in [
+                "[Walking] Step 1: +15 bp from R1 (total 75 bp)",
+                "[Walking] Step 2: +15 bp from R2 (total 90 bp)",
+                "[Walking] Step 3: +10 bp from R3 (total 100 bp)",
+                "[Walking] Step 4: no extension found; done.",
+            ] {
+                assert!(log.contains(step), "missing step log: {step}");
+            }
+            assert!(log.contains("[Walking] Finished: 3 step(s), +40 bp."));
+            assert!(log.contains(&format!("[Walking] Output: {}", out.display())));
+            let sequence_lines = expected.lines().skip(1).collect::<Vec<_>>().join("\n");
+            let preview = crate::pages::blast_defaults::head_lines(&out, 500);
+            assert_eq!(
+                result,
+                format!(
+                    "# e-Genome Walking / e-RACE\nReads: {reads_text}\nSeed length: 60\nFinal length: 100\nExtension: +40 bp\nSteps: 3\nOutput: {}\n\nSteps:\n  1: R1 +15 bp (bitscore 93.5)\n  2: R2 +15 bp (bitscore 93.5)\n  3: R3 +10 bp (bitscore 93.5)\n\nFinal sequence:\n{sequence_lines}\n\nResult preview (first 500 lines):\n{preview}\n",
+                    out.display()
+                )
+            );
+            assert!(run_button.is_sensitive());
+
+            identity_entry.set_text("abc");
+            run_button.emit_clicked();
+            let error = wait_for_result(&result_view, |text| {
+                text.starts_with("# e-Genome Walking\n\nError:\n")
+            });
+            assert_eq!(
+                error,
+                "# e-Genome Walking\n\nError:\ncould not convert string to float: 'abc'\n"
+            );
+            assert!(
+                read_view(&log_view)
+                    .contains("[Walking] Error: could not convert string to float: 'abc'")
             );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);

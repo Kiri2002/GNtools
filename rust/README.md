@@ -328,6 +328,12 @@ reaches parity.
   shared FASTA index helpers live in `rust/src/pages/fasta_index.rs` and the
   NW/BLOSUM62 helpers in `rust/src/pages/protein_align.rs`; the DIAMOND
   checkbox is disabled.
+- **e-Genome Walking / e-RACE** is ported end-to-end with LOSAT's in-process
+  `blastn` and `makeblastdb`: reads-database creation/reuse (`.nhr` detection),
+  FASTA/FASTQ read handling and FASTQ conversion, deterministic longest-extension
+  selection with the Python identity/coverage/mismatch filters, default
+  `<reads_stem>.walkDB` directory and `extended_sequence.fa` output, exact
+  result step list/final sequence/preview text and worker errors.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -407,8 +413,8 @@ Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
 Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
 Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
 ID Converter, Regions Between Two Genomes, Quick Protein Anno, Quick Gene
-Family Identification, Sequence Manipulate (Rev&Comp), Sequence Pattern
-Locate, SSRminer,
+Family Identification, e-Genome Walking / e-RACE, Sequence Manipulate
+(Rev&Comp), Sequence Pattern Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID

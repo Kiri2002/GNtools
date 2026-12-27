@@ -930,7 +930,12 @@ on the tree button appears only in that mixed case.
   exact result/log text in `rust/src/pages/quick_gene_family.rs`; its DIAMOND
   checkbox is disabled. Shared FASTA index helpers are in
   `rust/src/pages/fasta_index.rs` and the NW/BLOSUM62 helpers in
-  `rust/src/pages/protein_align.rs`. All other tools still open a placeholder.
+  `rust/src/pages/protein_align.rs`. e-Genome Walking / e-RACE is ported
+  end-to-end with LOSAT's in-process `blastn`/`makeblastdb`, reads-database
+  creation/reuse (`.nhr` detection), FASTA/FASTQ reads and FASTQ conversion,
+  deterministic extension selection, default `extended_sequence.fa` output and
+  exact step/result/log text in `rust/src/pages/e_genome_walking.rs`.
+  All other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.
