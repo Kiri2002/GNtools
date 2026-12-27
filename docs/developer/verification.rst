@@ -87,8 +87,10 @@ save the PNG inside the workspace, inspect it, and delete it afterwards.
 Parity checks against TBtools
 -----------------------------
 
-GNtools aims for byte-identical output where TBtools has a deterministic
-implementation. The workflow used for the ported tools:
+These checks remain useful diagnostics, especially for the Python app. For the
+Rust port, functional correctness is the requirement and byte-for-byte parity
+with Python/TBtools is not required; see ``rust/README.md``. Where parity is
+useful, the workflow for the ported tools is:
 
 1. Write a small fixture (and, where useful, a second one with edge cases).
 2. Run the decompiled TBtools class through a tiny Java driver compiled against

@@ -689,6 +689,14 @@ on the tree button appears only in that mixed case.
 
 ## Rust port (in progress)
 
+**Port goal:** deliver functional, correct, usable tools rather than
+byte-for-byte parity with the Python or TBtools implementations. The Python app
+is a reference for intended behavior and feature scope; the Rust port may use
+existing crates or a different implementation when the function is correct. Do
+not reimplement complex algorithms or preserve Python bugs solely to match its
+code. Keep tests focused on correct behavior and document intentional
+differences.
+
 - `rust/` is a separate Cargo crate (`gntools-rs`), not part of the Meson
   build. It currently implements the GTK4/libadwaita app shell: the existing
   `window.ui`, `shortcuts-dialog.ui`, `style.css` and every

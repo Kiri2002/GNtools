@@ -1,8 +1,12 @@
 # GNtools Rust port
 
-This directory contains the in-progress Rust/GTK4 port of GNtools. The
-existing Python app remains the reference implementation until the Rust app
-reaches parity.
+This directory contains the in-progress Rust/GTK4 port of GNtools. The Python
+app remains a reference for tool intent and expected behavior, but the Rust
+port's goal is **functional correctness**, not byte-for-byte parity with Python
+or TBtools. Use established Rust crates and standard algorithms when they are
+correct and maintainable; do not reimplement complex algorithms or preserve
+Python quirks solely to mirror its implementation details. Document intentional
+behavioral differences and cover correct behavior with tests.
 
 ## Current state
 
@@ -637,6 +641,11 @@ reaches parity.
 - The Python runtime is not used or required by the Rust binary.
 
 ## Known differences from the Python app
+
+These are documented differences, not automatically regressions: the Rust port
+prioritizes correct, usable behavior over exact Python/TBtools output. Byte-level
+fixtures remain useful diagnostics where convenient, but they are not a hard
+requirement for porting.
 
 - User regex fields use a shared Python-compatible wrapper: the Rust `regex`
   fast path covers common patterns and `fancy-regex` supplies look-around,
