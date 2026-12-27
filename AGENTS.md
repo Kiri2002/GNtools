@@ -862,8 +862,12 @@ on the tree button appears only in that mixed case.
   GTF support) in `rust/src/pages/gxf_patch.rs`. GXF Genome Match Test is
   ported end-to-end (file/paste inputs, auto field-order detection/swapping,
   exact-verdict matching, normalized-ID/coordinate diagnostics, duplicate
-  genome IDs and exact reports) in `rust/src/pages/gxf_genome_match.rs`; all
-  other tools still open a placeholder.
+  genome IDs and exact reports) in `rust/src/pages/gxf_genome_match.rs`. GXF
+  Gene Position & Info. Extract is ported end-to-end (local reader and GTF
+  conversion, target feature matching, mRNA attribute joins/fallback rows,
+  chromosome lengths, preview truncation, output-path protections and
+  warnings) in `rust/src/pages/gxf_gene_pos.rs`; all other tools still open a
+  placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

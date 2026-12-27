@@ -1,0 +1,6 @@
+# Gene Position
+chr1	t1	100	600	+	gene_name	T1	Parent	g1	ID	t1
+chr1	t2	200	500	+	gene_name	T2	Parent	g1	ID	t2
+
+# Chr Length Info
+chr1	1000

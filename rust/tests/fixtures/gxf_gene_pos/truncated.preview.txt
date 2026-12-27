@@ -1,0 +1,6 @@
+# Gene Position
+# ... Gene Position preview truncated. Set an output file for the complete table. ...
+
+# Chr Length Info
+chr1	1000
+chr2	250

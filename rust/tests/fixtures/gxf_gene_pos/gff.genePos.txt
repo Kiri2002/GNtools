@@ -1,0 +1,4 @@
+chr1	t1	100	600	+	ID	t1	Parent	g1	Name	T1	Note	a;;;b
+chr1	t2	200	500	+	ID	t2	Parent	g1	Name	T2	Note	t2-NA
+chr2	t3	100	200	-	ID	t3	Parent	g2	Name	T3	Note	t3-NA
+chr1	tMissing	700	600

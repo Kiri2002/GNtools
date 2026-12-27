@@ -1,0 +1,9 @@
+primary_count=3
+fallback_count=0
+gene_count=3
+chr_count=2
+target_match_count=0
+missing_parent=0
+missing_id=1
+gene_preview_truncated=False
+chr_preview_truncated=False

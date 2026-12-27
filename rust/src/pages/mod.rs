@@ -21,6 +21,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod gxf_cat;
 pub mod gxf_fix;
+pub mod gxf_gene_pos;
 pub mod gxf_genome_match;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
@@ -72,6 +73,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "GXF Cat"
+            | "GXF Gene Position & Info. Extract"
             | "GXF Genome Match Test"
             | "GXF ID Prefix"
             | "GXF Fix"
@@ -124,6 +126,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF Cat" => gxf_cat::setup(builder, window),
+        "GXF Gene Position & Info. Extract" => gxf_gene_pos::setup(builder, window),
         "GXF Genome Match Test" => gxf_genome_match::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
         "GXF Fix" => gxf_fix::setup(builder, window),
@@ -3511,6 +3514,199 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFMatch] Error: GXF input Paste Input is empty."),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Gene Position & Info. Extract: default target, fallback/warning
+        // logs, directory-derived output files, no-target note and output
+        // validation errors.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Gene Position & Info. Extract",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "GXF Gene Position & Info. Extract",
+            )
+            .expect("GXF Gene Position setup should find all widgets");
+            let work_dir = temp_path("gxf-gene-pos-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            std::fs::write(
+                &input,
+                include_str!("../../tests/fixtures/gxf_gene_pos/gff.in.gff3"),
+            )
+            .unwrap();
+            let gff_preview = include_str!("../../tests/fixtures/gxf_gene_pos/gff.preview.txt");
+            let nomatch_preview =
+                include_str!("../../tests/fixtures/gxf_gene_pos/nomatch.preview.txt");
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let gene_entry: gtk::Entry = loaded.builder.object("output_gene_pos_entry").unwrap();
+            let chr_entry: gtk::Entry = loaded.builder.object("output_chr_len_entry").unwrap();
+            let target_entry: gtk::Entry = loaded.builder.object("target_feature_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(target_entry.text().to_string(), "cds");
+            input_entry.set_text(&input.to_string_lossy());
+            gene_entry.set_text("");
+            chr_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, gff_preview);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFGenePos] Starting: input={}, target_feature='cds', genePos=(Result), chrLen=(none)",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFGenePos] Finished: 4 gene-position row(s) (3 mRNA/transcript, 1 target-feature parent fallback), 2 chromosome row(s); target-feature matches=5."
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFGenePos] Fixed CDS to Parent Info. Automately."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFGenePos] Warning: 1 target feature record(s) had no Parent attribute and were skipped."
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFGenePos] Warning: 1 mRNA/transcript record(s) had no ID attribute and were skipped."
+                ),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            let derived_gene = work_dir.join("input.genePos.txt");
+            let derived_chr = work_dir.join("input.chrLenInfo.txt");
+            gene_entry.set_text(&work_dir.to_string_lossy());
+            chr_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, gff_preview);
+            assert_eq!(
+                gene_entry.text().to_string(),
+                derived_gene.to_string_lossy()
+            );
+            assert_eq!(chr_entry.text().to_string(), derived_chr.to_string_lossy());
+            assert_eq!(
+                std::fs::read_to_string(&derived_gene).unwrap(),
+                include_str!("../../tests/fixtures/gxf_gene_pos/gff.genePos.txt")
+            );
+            assert_eq!(
+                std::fs::read_to_string(&derived_chr).unwrap(),
+                include_str!("../../tests/fixtures/gxf_gene_pos/gff.chrLenInfo.txt")
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFGenePos] Gene Position written to: {}",
+                    derived_gene.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[GXFGenePos] Chr Length Info written to: {}",
+                    derived_chr.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            gene_entry.set_text("");
+            chr_entry.set_text("");
+            target_entry.set_text("no_such_feature");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, nomatch_preview);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFGenePos] Note: no feature matched Target Feature; only mRNA/transcript rows were produced."
+                ),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFGenePos] Error: Input GFF3/GTF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            input_entry.set_text(&input.to_string_lossy());
+            target_entry.set_text("[");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFGenePos] Error: invalid Target Feature regex '[':"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            target_entry.set_text("cds");
+            let missing_dir = work_dir.join("missing");
+            gene_entry.set_text(&missing_dir.join("out.txt").to_string_lossy());
+            chr_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFGenePos] Error: Gene Position output directory does not exist: {}",
+                    missing_dir.display()
+                )),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            gene_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFGenePos] Error: Gene Position output must not overwrite the input file."
+                ),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let same_output = work_dir.join("same.txt");
+            gene_entry.set_text(&same_output.to_string_lossy());
+            chr_entry.set_text(&same_output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFGenePos] Error: Gene Position and Chr Length outputs must be different files."
+                ),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");
