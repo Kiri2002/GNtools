@@ -354,6 +354,22 @@ reaches parity.
   cancel/remove/show actions. HTTPS calls use the system `curl` executable;
   `GNTOOLS_REMOTE_BLAST_CURL` can point the app at an alternate curl binary
   (the headless test uses a stub script).
+- **Blast Zone** is ported end-to-end: flat `db_groups.json` config and
+  `config.json` `blast_db_dir` (default `~/.config/tbtools/blast_dbs`,
+  `GNTOOLS_BLAST_DB_DIR` override), grouped database tree with checkbox
+  selection, context menus and group drag-and-drop, FASTA/FastQ
+  creation/rename/delete, auto BLAST mode detection, default
+  output naming, suffix and per-database suffix previews, merged or
+  per-database Tabular/XML/JSON/Fasta-extract outputs, a tree-pipeline Stop
+  control and live logs/results. Database creation and searches run in-process
+  through LOSAT (`run_makeblastdb`/`run_collect`); the BLAST Stop button is
+  disabled because that call cannot be cancelled. The tree pipeline uses
+  `seqkit`, `mafft`,
+  `modeltest-ng` and `raxml-ng` (`GNTOOLS_ZONE_TREE_TOOL_DIR` override), picks
+  the best model, deduplicates/translate reference sequences, streams RAxML
+  logs/bootstrap progress and unlocks visualization from the
+  `.raxml.support` file. `blast_tree.rs` renders the Newick tree as a 300-dpi
+  Cairo PNG with midpoint rooting, ladderize and bootstrap colours/legend.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -434,7 +450,7 @@ Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
 Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
 ID Converter, Regions Between Two Genomes, Quick Protein Anno, Quick Gene
 Family Identification, e-Genome Walking / e-RACE, BLASTXML Visualization,
-Remote BLAST (via Web), Sequence Manipulate (Rev&Comp), Sequence Pattern
+Remote BLAST (via Web), Blast Zone, Sequence Manipulate (Rev&Comp), Sequence Pattern
 Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta

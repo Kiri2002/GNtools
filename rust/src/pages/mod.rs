@@ -12,9 +12,12 @@ pub mod best_id_converter;
 pub mod blast_defaults;
 pub mod blast_query_vs_subject;
 pub mod blast_reciprocal;
+pub mod blast_tree;
 pub mod blast_xml;
 pub mod blast_xml_plots;
 pub mod blast_xml_to_table;
+pub mod blast_zone;
+pub mod blast_zone_core;
 pub mod e_genome_walking;
 pub mod expression_calculate;
 pub mod expression_correlation;
@@ -83,6 +86,7 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
+            | "Blast Zone"
             | "Remote BLAST (via Web)"
             | "Alignment View"
             | "Dot-plot"
@@ -155,6 +159,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
+        "Blast Zone" => blast_zone::setup(builder, window),
         "Remote BLAST (via Web)" => remote_blast::setup(builder, window),
         "Alignment View" | "Dot-plot" | "Imitate NCBI-Web Plot" | "Pileup Graph" => {
             blast_xml_plots::setup(builder, window, title)
@@ -6888,6 +6893,145 @@ mod tests {
                 assert!(!remove_queued_button.is_sensitive());
             }
             let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Blast Zone: temporary database manager, mode/output detection,
+        // per-database suffix preview, an in-process LOSAT BLAST run, and
+        // temporary output creation. The environment override keeps the real
+        // ~/.config/tbtools and BLAST DB directory untouched.
+        {
+            let work_dir = temp_path("blast-zone-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir =
+                std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/blast_zone");
+            let db_dir = work_dir.join("dbs");
+            std::fs::create_dir_all(&db_dir).unwrap();
+            let mut build_log = Vec::new();
+            let (success, output) = super::blast_zone_core::build_blast_database(
+                &fixture_dir.join("db.fasta"),
+                "zone_db",
+                &db_dir,
+                &mut |message| build_log.push(message.to_string()),
+            );
+            assert!(success, "LOSAT makeblastdb failed: {output}");
+            std::fs::write(
+                db_dir.join("db_groups.json"),
+                "{\n    \"zone_db\": \"Genomes\"\n}",
+            )
+            .unwrap();
+            let query_path = work_dir.join("query.fa");
+            std::fs::copy(fixture_dir.join("query.fa"), &query_path).unwrap();
+            let _env_guard = TestEnvGuard::set("GNTOOLS_BLAST_DB_DIR", db_dir.as_os_str());
+            let loaded = load_page_in(&["BLAST", "BLAST GUI Wrapper"], "Blast Zone");
+            super::setup(&loaded.builder, &window, "Blast Zone")
+                .expect("Blast Zone setup should find all widgets");
+
+            let db_treeview: gtk::TreeView = loaded.builder.object("db_treeview").unwrap();
+            let query_file_entry: gtk::Entry = loaded.builder.object("query_file_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let output_suffix_label: gtk::Label =
+                loaded.builder.object("output_suffix_label").unwrap();
+            let output_db_suffix_label: gtk::Label =
+                loaded.builder.object("output_db_suffix_label").unwrap();
+            let merge_check: gtk::CheckButton = loaded.builder.object("merge_check").unwrap();
+            let tabular_check: gtk::CheckButton =
+                loaded.builder.object("outfmt_tabular_check").unwrap();
+            let xml_check: gtk::CheckButton = loaded.builder.object("outfmt_xml_check").unwrap();
+            let json_check: gtk::CheckButton = loaded.builder.object("outfmt_json_check").unwrap();
+            let blast_type_label: gtk::Label = loaded.builder.object("blast_type_label").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let stop_blast_button: gtk::Button =
+                loaded.builder.object("stop_blast_button").unwrap();
+            let blast_progress: gtk::ProgressBar =
+                loaded.builder.object("blast_progress_bar").unwrap();
+            let output_temp_button: gtk::Button = loaded.builder.object("output_temp_btn").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(blast_type_label.text().to_string(), "Auto");
+            assert!(merge_check.is_active());
+            assert!(tabular_check.is_active());
+            assert!(xml_check.is_active());
+            assert!(!json_check.is_active());
+            assert!(!output_db_suffix_label.is_visible());
+            assert!(run_button.is_sensitive());
+            assert!(!stop_blast_button.is_sensitive());
+
+            let model = db_treeview
+                .model()
+                .expect("DB tree model")
+                .downcast::<gtk::TreeStore>()
+                .unwrap();
+            let group = model.iter_first().expect("DB group row");
+            assert_eq!(
+                model.get_value(&group, 1).get::<String>().unwrap(),
+                "Genomes"
+            );
+            let database = model.iter_children(Some(&group)).expect("DB row");
+            assert_eq!(
+                model.get_value(&database, 3).get::<String>().unwrap(),
+                "zone_db"
+            );
+            assert_eq!(
+                model.get_value(&database, 2).get::<String>().unwrap(),
+                "DNA"
+            );
+
+            query_file_entry.set_text(&query_path.to_string_lossy());
+            assert_eq!(
+                output_entry.text().to_string(),
+                work_dir.join("query_blast").to_string_lossy()
+            );
+            assert_eq!(output_suffix_label.text().to_string(), ".tsv .xml");
+
+            model.set_value(&database, 0, &true.to_value());
+            db_treeview.selection().select_iter(&database);
+            assert_eq!(blast_type_label.text().to_string(), "blastn");
+
+            merge_check.set_active(false);
+            assert!(output_db_suffix_label.is_visible());
+            assert!(
+                output_db_suffix_label
+                    .text()
+                    .to_string()
+                    .contains("_zone_db")
+            );
+            assert!(
+                output_db_suffix_label
+                    .tooltip_text()
+                    .unwrap_or_default()
+                    .contains("zone_db")
+            );
+            merge_check.set_active(true);
+            assert!(!output_db_suffix_label.is_visible());
+
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Successfully merged BLAST results from 1 databases.")
+            });
+            assert!(
+                log.contains("[BLAST] (1/1) Running against database: zone_db (DNA)"),
+                "{log:?}"
+            );
+            assert!(log.contains("[BLAST] Query sequences: 2, Hits:"), "{log:?}");
+            assert!(run_button.is_sensitive());
+            assert!(!stop_blast_button.is_sensitive());
+            assert_eq!(blast_progress.fraction(), 0.0);
+            let base = work_dir.join("query_blast");
+            assert!(base.with_extension("tsv").is_file());
+            assert!(base.with_extension("xml").is_file());
+            assert!(!base.with_extension("json").exists());
+            assert!(!read_view(&result_view).is_empty());
+            let ids = super::blast_zone_core::xml_hit_ids(&[base.with_extension("xml")], 5);
+            assert!(!ids.is_empty());
+            assert!(ids.iter().all(|id| id.starts_with("ref")), "{ids:?}");
+
+            output_temp_button.emit_clicked();
+            let temp_output = output_entry.text().to_string();
+            assert!(temp_output.ends_with(".tsv"));
+            assert!(std::path::Path::new(&temp_output).is_file());
+            let _ = std::fs::remove_file(&temp_output);
+            let _ = std::fs::remove_dir_all(&work_dir);
         }
 
         // ID Prefix: prefix validation, normal prefixing, and

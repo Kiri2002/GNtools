@@ -951,6 +951,28 @@ on the tree button appears only in that mixed case.
   output refusal, queued/finished removal and context-menu actions in
   `rust/src/pages/remote_blast.rs`. The headless test uses a stub curl script,
   so the actual NCBI service is not contacted by tests.
+  Blast Zone is ported end-to-end in `rust/src/pages/blast_zone.rs` with the
+  flat `db_groups.json` config and helper backend in
+  `rust/src/pages/blast_zone_core.rs`: the `~/.config/tbtools/config.json`
+  `blast_db_dir` (default `~/.config/tbtools/blast_dbs`, override
+  `GNTOOLS_BLAST_DB_DIR`), grouped database tree with checkbox selection,
+  context menus, group drag-and-drop, FASTA/FastQ database creation/rename/
+  delete, auto mode detection, default output naming,
+  suffix/database-suffix previews, merged or per-database Tabular/XML/JSON/
+  Fasta-extract outputs, a tree-pipeline Stop control and live logs/results.
+  Database creation and searches use LOSAT's in-process
+  `run_makeblastdb`/`run_collect` API (the same approach as the other Rust
+  BLAST pages), not BLAST+ executables; the BLAST Stop button is disabled
+  because the LOSAT search call cannot be cancelled.
+  The tree pipeline runs `seqkit`, `mafft`, `modeltest-ng` and `raxml-ng`
+  (`GNTOOLS_ZONE_TREE_TOOL_DIR` override), extracts unique subject IDs from
+  XML, gathers/deduplicates reference FASTAs, translates mixed DNA/protein
+  references with the shared six-frame longest-ORF helper, streams RAxML
+  logs/bootstrap progress, and unlocks visualization from the
+  `.raxml.support` file. `rust/src/pages/blast_tree.rs` renders the Newick
+  tree as a 300-dpi Cairo PNG with midpoint rooting, ladderize, support
+  colours/legend and a title. The headless page test uses a temporary
+  database/group config and runs an in-process LOSAT search.
   All other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
@@ -964,6 +986,10 @@ on the tree button appears only in that mixed case.
   lzma features).
   Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests
   (`GNTOOLS_REMOTE_BLAST_CURL` overrides the executable path).
+  Blast Zone uses LOSAT in-process for database creation/search; its tree
+  pipeline requires `seqkit`, `mafft`, `modeltest-ng` and `raxml-ng`, and
+  `GNTOOLS_ZONE_TREE_TOOL_DIR` selects an alternate executable directory for
+  testing or non-standard installations.
   For HMMER-based workflows, use the `hmmer-pure-rs` crate in-process instead of
   invoking external `hmmer` executables.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
