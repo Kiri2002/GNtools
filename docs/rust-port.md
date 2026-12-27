@@ -765,11 +765,13 @@ For a quick uninstalled development run:
 cargo run
 ```
 
-The Meson build produces `build/src/gntools`; Cargo produces
-`target/debug/gntools` (or `target/release/gntools` with
-`cargo build --release`).
+The Meson build produces `build/src/gntools` (or `build/src/gntools.exe` on
+Windows); Cargo produces `target/debug/gntools` (or
+`target/release/gntools` with `cargo build --release`).
 
-GitHub Actions (`.github/workflows/build.yml`) checks formatting, builds the
-project with Meson, runs the Meson validations and runs the Rust tests.
-
-Windows Rust/GTK4 compilation has not been verified yet.
+GitHub Actions (`.github/workflows/build.yml`) has separate jobs that check
+formatting and Rust tests on Linux x86_64 and build release binaries with Meson
+for Linux x86_64, Windows x86_64 (MSYS2 UCRT64) and macOS arm64 (Apple
+Silicon). The uploaded artifacts are raw build outputs; the Windows and macOS
+binaries still require their platform GTK4/libadwaita runtime, and runtime
+packaging for those platforms is not provided yet.

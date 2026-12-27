@@ -1,6 +1,12 @@
 pkgdatadir = get_option('prefix') / get_option('datadir') / meson.project_name()
 gnome = import('gnome')
 
+exe_suffix = ''
+if host_machine.system() == 'windows'
+  exe_suffix = '.exe'
+endif
+cargo_target = meson.project_name() + exe_suffix
+
 gnome.compile_resources('gntools',
   'gntools.gresource.xml',
   gresource_bundle: true,
@@ -29,7 +35,7 @@ cargo_build = custom_target(
   'cargo-build',
   build_by_default: true,
   build_always_stale: true,
-  output: meson.project_name(),
+  output: cargo_target,
   console: true,
   install: true,
   install_dir: get_option('bindir'),
@@ -37,7 +43,7 @@ cargo_build = custom_target(
     'env', cargo_env,
     cargo_bin, 'build',
     cargo_opt, '&&', 'cp',
-    meson.project_build_root() / 'src' / rust_target / meson.project_name(),
+    meson.project_build_root() / 'src' / rust_target / cargo_target,
     '@OUTPUT@',
   ]
 )
