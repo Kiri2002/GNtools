@@ -13,6 +13,7 @@ pub mod blast_defaults;
 pub mod blast_query_vs_subject;
 pub mod blast_reciprocal;
 pub mod blast_xml;
+pub mod blast_xml_plots;
 pub mod blast_xml_to_table;
 pub mod e_genome_walking;
 pub mod expression_calculate;
@@ -81,6 +82,10 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
+            | "Alignment View"
+            | "Dot-plot"
+            | "Imitate NCBI-Web Plot"
+            | "Pileup Graph"
             | "Reciprocal BLAST"
             | "The Best ID Converter"
             | "Regions Between Two Genomes"
@@ -148,6 +153,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
+        "Alignment View" | "Dot-plot" | "Imitate NCBI-Web Plot" | "Pileup Graph" => {
+            blast_xml_plots::setup(builder, window, title)
+        }
         "Reciprocal BLAST" => blast_reciprocal::setup(builder, window),
         "The Best ID Converter" => best_id_converter::setup(builder, window),
         "Regions Between Two Genomes" => regions_between_two_genomes::setup(builder, window),
@@ -6287,6 +6295,305 @@ mod tests {
                     .contains("[Walking] Error: could not convert string to float: 'abc'")
             );
             assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // BLASTXML Visualization: auto-filled output names, suffix preview,
+        // format selection, limit validation, merged/separate outputs, manual
+        // suffix stripping, exact result text and worker errors.
+        {
+            let loaded = load_page_in(&["BLAST", "BLASTXML Visualization"], "Alignment View");
+            super::setup(&loaded.builder, &window, "Alignment View")
+                .expect("Alignment View setup should find all widgets");
+            let work_dir = temp_path("blastxml-alignment-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/blast_xml_plots");
+            let xml = work_dir.join("multi.xml");
+            std::fs::copy(fixture_dir.join("multi.xml"), &xml).unwrap();
+            let base = work_dir.join("multi_alignment");
+            let separate_dir = work_dir.join("multi_alignment_separated");
+            let input_entry: gtk::Entry = loaded.builder.object("input_xml_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let suffix_label: gtk::Label = loaded.builder.object("output_suffix_label").unwrap();
+            let hits_entry: gtk::Entry = loaded.builder.object("hits_per_query_entry").unwrap();
+            let max_hsps_entry: gtk::Entry =
+                loaded.builder.object("max_hsps_per_hit_entry").unwrap();
+            let png_check: gtk::CheckButton = loaded.builder.object("outfmt_png_check").unwrap();
+            let svg_check: gtk::CheckButton = loaded.builder.object("outfmt_svg_check").unwrap();
+            let separate_check: gtk::CheckButton = loaded.builder.object("separate_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&xml.to_string_lossy());
+            assert_eq!(output_entry.text().to_string(), base.to_string_lossy());
+            assert_eq!(
+                suffix_label.label().to_string(),
+                "<span foreground=\"#3584e4\">.png</span>"
+            );
+            svg_check.set_active(true);
+            assert_eq!(
+                suffix_label.label().to_string(),
+                "<span foreground=\"#3584e4\">.png .svg</span>"
+            );
+            separate_check.set_active(true);
+            hits_entry.set_text("1");
+            max_hsps_entry.set_text("1");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains("Separated files saved to:") && text.ends_with('\n')
+            });
+            let expected = format!(
+                "# BLASTXML Visualization\nInput: {}\nOutput formats: PNG, SVG\nHits per query: 1\nMax HSPs per hit: 1\nOutput: {}.png\nOutput: {}.svg\nSeparated files: {}_separated (2 set(s))\n\nMerged figure saved to:\n  {}.png\n  {}.svg\nSeparated files saved to:\n  {}_separated\n",
+                xml.display(),
+                base.display(),
+                base.display(),
+                base.display(),
+                base.display(),
+                base.display(),
+                base.display(),
+            );
+            assert_eq!(result, expected);
+            assert!(base.with_extension("png").is_file());
+            assert!(base.with_extension("svg").is_file());
+            assert!(separate_dir.join("q001_q1__t001_subject.png").is_file());
+            assert!(separate_dir.join("q002_q2__t001_subject.svg").is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[AlignmentView] Starting: {} -> {}.png, {}.svg",
+                    xml.display(),
+                    base.display(),
+                    base.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[BlastViz] Alignment figure written for 1 hit(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[AlignmentView] Separated files: {} (2 set(s))",
+                    separate_dir.display()
+                )),
+                "{log:?}"
+            );
+
+            png_check.set_active(false);
+            svg_check.set_active(false);
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("select at least one output format (PNG, SVG or PDF)")
+            });
+            assert!(
+                log.contains(
+                    "[AlignmentView] Error: select at least one output format (PNG, SVG or PDF)."
+                ),
+                "{log:?}"
+            );
+            png_check.set_active(true);
+            hits_entry.set_text("-1");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Hits per query must be a non-negative integer")
+            });
+            assert!(
+                log.contains(
+                    "[AlignmentView] Error: Hits per query must be a non-negative integer."
+                ),
+                "{log:?}"
+            );
+
+            hits_entry.set_text("0");
+            max_hsps_entry.set_text("0");
+            separate_check.set_active(false);
+            let empty_xml = work_dir.join("empty.xml");
+            std::fs::write(&empty_xml, "<BlastOutput></BlastOutput>").unwrap();
+            input_entry.set_text(&empty_xml.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error:"));
+            assert_eq!(
+                result,
+                "# BLASTXML Visualization\n\nError:\nThe BLAST XML contains no Iteration records.\n"
+            );
+            assert!(
+                read_view(&log_view).contains(
+                    "[AlignmentView] Error: The BLAST XML contains no Iteration records."
+                )
+            );
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Dot-plot: default output, exact result text, and a manually typed
+        // image suffix being stripped from the base name.
+        {
+            let loaded = load_page_in(&["BLAST", "BLASTXML Visualization"], "Dot-plot");
+            super::setup(&loaded.builder, &window, "Dot-plot")
+                .expect("Dot-plot setup should find all widgets");
+            let work_dir = temp_path("blastxml-dot-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/blast_xml_plots");
+            let xml = work_dir.join("multi.xml");
+            std::fs::copy(fixture_dir.join("multi.xml"), &xml).unwrap();
+            let base = work_dir.join("multi_plot");
+            let input_entry: gtk::Entry = loaded.builder.object("input_xml_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let hits_entry: gtk::Entry = loaded.builder.object("hits_per_query_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&xml.to_string_lossy());
+            assert_eq!(output_entry.text().to_string(), base.to_string_lossy());
+            hits_entry.set_text("1");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains("Merged figure saved to:")
+            });
+            let expected = format!(
+                "# BLASTXML Visualization\nInput: {}\nOutput formats: PNG\nHits per query: 1\nOutput: {}.png\n\nMerged figure saved to:\n  {}.png\n",
+                xml.display(),
+                base.display(),
+                base.display(),
+            );
+            assert_eq!(result, expected);
+            assert!(base.with_extension("png").is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[BlastViz] Dot-plot written for 1 hit(s)"),
+                "{log:?}"
+            );
+            assert!(log.contains("[DotPlot] Output:"), "{log:?}");
+
+            let custom_base = work_dir.join("custom");
+            output_entry.set_text(&format!("{}.svg", custom_base.display()));
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(&format!("Output: {}.png", custom_base.display()))
+            });
+            let expected = format!(
+                "# BLASTXML Visualization\nInput: {}\nOutput formats: PNG\nHits per query: 1\nOutput: {}.png\n\nMerged figure saved to:\n  {}.png\n",
+                xml.display(),
+                custom_base.display(),
+                custom_base.display(),
+            );
+            assert_eq!(result, expected);
+            assert!(custom_base.with_extension("png").is_file());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Imitate NCBI-Web Plot and Pileup Graph: no Query/Hit filter widgets,
+        // no limit rows except Pileup's Hits per query, and query-mode
+        // separated files for Pileup.
+        {
+            let loaded = load_page_in(
+                &["BLAST", "BLASTXML Visualization"],
+                "Imitate NCBI-Web Plot",
+            );
+            super::setup(&loaded.builder, &window, "Imitate NCBI-Web Plot")
+                .expect("Imitate NCBI-Web Plot setup should find all widgets");
+            let work_dir = temp_path("blastxml-ncbi-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/blast_xml_plots");
+            let xml = work_dir.join("multi.xml");
+            std::fs::copy(fixture_dir.join("multi.xml"), &xml).unwrap();
+            let base = work_dir.join("multi_plot");
+            let input_entry: gtk::Entry = loaded.builder.object("input_xml_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&xml.to_string_lossy());
+            assert_eq!(output_entry.text().to_string(), base.to_string_lossy());
+            assert!(
+                loaded
+                    .builder
+                    .object::<gtk::Widget>("query_entry")
+                    .is_none()
+            );
+            assert!(loaded.builder.object::<gtk::Widget>("hit_entry").is_none());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains("Merged figure saved to:")
+            });
+            let expected = format!(
+                "# BLASTXML Visualization\nInput: {}\nOutput formats: PNG\nOutput: {}.png\n\nMerged figure saved to:\n  {}.png\n",
+                xml.display(),
+                base.display(),
+                base.display(),
+            );
+            assert_eq!(result, expected);
+            assert!(base.with_extension("png").is_file());
+            let log = read_view(&log_view);
+            assert!(log.contains("[ImitateNCBIWeb] Output:"), "{log:?}");
+            assert!(
+                log.contains("[BlastViz] Alignment summary written:"),
+                "{log:?}"
+            );
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+        {
+            let loaded = load_page_in(&["BLAST", "BLASTXML Visualization"], "Pileup Graph");
+            super::setup(&loaded.builder, &window, "Pileup Graph")
+                .expect("Pileup Graph setup should find all widgets");
+            let work_dir = temp_path("blastxml-pileup-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/blast_xml_plots");
+            let xml = work_dir.join("multi.xml");
+            std::fs::copy(fixture_dir.join("multi.xml"), &xml).unwrap();
+            let base = work_dir.join("multi_plot");
+            let separate_dir = work_dir.join("multi_plot_separated");
+            let input_entry: gtk::Entry = loaded.builder.object("input_xml_entry").unwrap();
+            let hits_entry: gtk::Entry = loaded.builder.object("hits_per_query_entry").unwrap();
+            let separate_check: gtk::CheckButton = loaded.builder.object("separate_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            assert!(
+                loaded
+                    .builder
+                    .object::<gtk::Widget>("max_hsps_per_hit_entry")
+                    .is_none()
+            );
+
+            input_entry.set_text(&xml.to_string_lossy());
+            hits_entry.set_text("2");
+            separate_check.set_active(true);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains("Separated files saved to:") && text.ends_with('\n')
+            });
+            let expected = format!(
+                "# BLASTXML Visualization\nInput: {}\nOutput formats: PNG\nHits per query: 2\nOutput: {}.png\nSeparated files: {}_separated (2 set(s))\n\nMerged figure saved to:\n  {}.png\nSeparated files saved to:\n  {}_separated\n",
+                xml.display(),
+                base.display(),
+                base.display(),
+                base.display(),
+                base.display(),
+            );
+            assert_eq!(result, expected);
+            assert!(base.with_extension("png").is_file());
+            assert!(separate_dir.join("q001_q1.png").is_file());
+            assert!(separate_dir.join("q002_q2.png").is_file());
+            let log = read_view(&log_view);
+            assert!(log.contains("[PileupGraph] Output:"), "{log:?}");
+            assert!(
+                log.contains("[BlastViz] Pileup graph written for 2 hit(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[PileupGraph] Separated files: {} (2 set(s))",
+                    separate_dir.display()
+                )),
+                "{log:?}"
+            );
             let _ = std::fs::remove_dir_all(work_dir);
         }
 

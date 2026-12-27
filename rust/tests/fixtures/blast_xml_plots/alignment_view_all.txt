@@ -1,0 +1,33 @@
+Query: q1 alpha query
+Subject: subject one
+
+HSP 1: query 1-50, subject 11-60, E-value 6.53568e-44, bit score 158.1
+Query  ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT
+       |||||     ||||||||||||||||||||||||||||||||||||||
+Sbjct  TGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCA
+
+----------------------------------------------------------------------
+
+HSP 2: query 51-100, subject 61-110, E-value 2.0e-30, bit score 138.0
+Query  ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACGTACG
+       |||||||||| ||||||||||||||||||||||||||||||||||||
+Sbjct  TGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGCATGC
+
+----------------------------------------------------------------------
+
+Query: q1 alpha query
+Subject: S2 subject two
+
+HSP 1: query 30-1, subject 40-11, E-value 1.2e-20, bit score 111.5
+Query  ACGTACGTACGTACGTACGTACGTACGTAC
+       |||||| ||||     ||||| ||||||||
+Sbjct  TGCATGCATGCATGCATGCATGCATGCATG
+
+----------------------------------------------------------------------
+
+HSP 2: query 10-20, subject 25-35, E-value 3.0e-15, bit score 101.0
+Query  ACGTACGTACG
+       |||||||||||
+Sbjct  TGCATGCATGC
+
+----------------------------------------------------------------------

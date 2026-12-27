@@ -573,6 +573,7 @@ dependencies = [
 name = "gntools-rs"
 version = "0.1.0"
 dependencies = [
+ "cairo-rs",
  "flate2",
  "gtk4",
  "libadwaita",

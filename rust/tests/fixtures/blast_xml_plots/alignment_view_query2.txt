@@ -1,0 +1,9 @@
+Query: q2 beta query
+Subject: subject four
+
+HSP 1: query 1-40, subject 20-59, E-value 1.0e-25, bit score 120.0
+Query  ACGTACGTACGTACGTACGTACGTACGTACGTACGTACGT
+       |||| ||||||| ||||||| ||||||| ||||||| |||
+Sbjct  TGCATGCATGCATGCATGCATGCATGCATGCATGCATGCA
+
+----------------------------------------------------------------------

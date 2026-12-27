@@ -334,6 +334,16 @@ reaches parity.
   selection with the Python identity/coverage/mismatch filters, default
   `<reads_stem>.walkDB` directory and `extended_sequence.fa` output, exact
   result step list/final sequence/preview text and worker errors.
+- **BLASTXML Visualization** (Alignment View, Dot-plot, Imitate NCBI-Web Plot
+  and Pileup Graph) is ported end-to-end with Cairo rendering instead of
+  matplotlib: PNG/SVG/PDF checkboxes, the split output base with live suffix
+  validation and `<input>_alignment`/`<input>_plot` defaults, non-negative
+  Hits-per-query/Max-HSPs validation, all four figures, separate files under
+  `<base>_separated/` (per query, query-target pair or first-query hit),
+  merged/separated output logs and result text, system-viewer opening and
+  worker errors. The shared `alignment_view` text helper is also ported with
+  Python's 60-column blocks. The UI pages have no Query/Hit filter entries, so
+  the first query/hit is used exactly like the Python controller.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -413,8 +423,8 @@ Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
 Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
 Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
 ID Converter, Regions Between Two Genomes, Quick Protein Anno, Quick Gene
-Family Identification, e-Genome Walking / e-RACE, Sequence Manipulate
-(Rev&Comp), Sequence Pattern Locate, SSRminer,
+Family Identification, e-Genome Walking / e-RACE, BLASTXML Visualization,
+Sequence Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID

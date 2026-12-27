@@ -935,6 +935,14 @@ on the tree button appears only in that mixed case.
   creation/reuse (`.nhr` detection), FASTA/FASTQ reads and FASTQ conversion,
   deterministic extension selection, default `extended_sequence.fa` output and
   exact step/result/log text in `rust/src/pages/e_genome_walking.rs`.
+  BLASTXML Visualization (Alignment View, Dot-plot, Imitate NCBI-Web Plot and
+  Pileup Graph) is ported end-to-end with Cairo PNG/SVG/PDF rendering, default
+  output base and suffix preview, limit validation, separate query/pair/subplot
+  files, merged/separated result text and viewer opening in
+  `rust/src/pages/blast_xml_plots.rs`; its retained `alignment_view` text helper
+  matches Python. The pages have no Query/Hit filter entries, so the first
+  query/hit is used like Python. BLAST plots use Cairo through the direct
+  `cairo-rs` 0.22 dependency with `png`, `pdf` and `svg` features.
   All other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
@@ -943,8 +951,9 @@ on the tree button appears only in that mixed case.
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9, `flate2` 1,
-  `losat` 0.2 (in-process BLAST+ reimplementation), `md-5` 0.10, `regex` 1 and
-  `zip` 9 (deflate, bzip2 and lzma features).
+  `cairo-rs` 0.22 (png, pdf and svg), `losat` 0.2 (in-process BLAST+
+  reimplementation), `md-5` 0.10, `regex` 1 and `zip` 9 (deflate, bzip2 and
+  lzma features).
   For HMMER-based workflows, use the `hmmer-pure-rs` crate in-process instead of
   invoking external `hmmer` executables.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see

@@ -770,7 +770,100 @@ fn diamond_hit_definition(hit: &HitXml, definition: &str) -> String {
     definition.to_string()
 }
 
+#[derive(Debug, Clone, Default)]
+pub(crate) struct PlotHsp {
+    pub qstart: i64,
+    pub qend: i64,
+    pub qframe: i64,
+    pub sstart: i64,
+    pub send: i64,
+    pub sframe: i64,
+    pub evalue: String,
+    pub bitscore: f64,
+    pub pident: f64,
+    pub qseq: String,
+    pub hseq: String,
+    pub midline: String,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct PlotHit {
+    pub id: String,
+    pub def: String,
+    pub acc: String,
+    pub len: i64,
+    pub hsps: Vec<PlotHsp>,
+}
+
+#[derive(Debug, Clone, Default)]
+pub(crate) struct PlotIteration {
+    pub query_id: String,
+    pub query_def: String,
+    pub query_len: i64,
+    pub hits: Vec<PlotHit>,
+}
+
+fn plot_int(value: Option<&str>, default: i64) -> i64 {
+    value
+        .and_then(|text| text.trim().parse::<i64>().ok())
+        .unwrap_or(default)
+}
+
+fn plot_float(value: Option<&str>, default: f64) -> f64 {
+    value
+        .and_then(|text| text.trim().parse::<f64>().ok())
+        .unwrap_or(default)
+}
+
+fn plot_frame(value: Option<&str>) -> i64 {
+    let frame = plot_int(value, 1);
+    if frame == 0 { 1 } else { frame }
+}
+
 impl BlastXml {
+    pub(crate) fn plot_iterations(&self) -> Vec<PlotIteration> {
+        self.iterations
+            .iter()
+            .map(|iteration| PlotIteration {
+                query_id: iteration.query_id.clone().unwrap_or_default(),
+                query_def: iteration.query_title.clone().unwrap_or_default(),
+                query_len: plot_int(iteration.query_len.as_deref(), 0),
+                hits: iteration
+                    .hits
+                    .iter()
+                    .map(|hit| PlotHit {
+                        id: hit.id.clone().unwrap_or_default(),
+                        def: hit.def.clone().unwrap_or_default(),
+                        acc: hit.accession.clone().unwrap_or_default(),
+                        len: plot_int(hit.len.as_deref(), 0),
+                        hsps: hit
+                            .hsps
+                            .iter()
+                            .map(|hsp| PlotHsp {
+                                qstart: plot_int(hsp.query_from.as_deref(), 0),
+                                qend: plot_int(hsp.query_to.as_deref(), 0),
+                                qframe: plot_frame(hsp.query_frame.as_deref()),
+                                sstart: plot_int(hsp.hit_from.as_deref(), 0),
+                                send: plot_int(hsp.hit_to.as_deref(), 0),
+                                sframe: plot_frame(hsp.hit_frame.as_deref()),
+                                evalue: hsp
+                                    .evalue
+                                    .clone()
+                                    .filter(|value| !value.is_empty())
+                                    .unwrap_or_else(|| "0".to_string()),
+                                bitscore: plot_float(hsp.bit_score.as_deref(), 0.0),
+                                pident: plot_float(hsp.identity.as_deref(), 0.0),
+                                qseq: hsp.query_seq.clone().unwrap_or_default(),
+                                hseq: hsp.hit_seq.clone().unwrap_or_default(),
+                                midline: hsp.midline.clone().unwrap_or_default(),
+                            })
+                            .collect(),
+                    })
+                    .collect(),
+            })
+            .collect()
+    }
+
     pub(crate) fn counts(&self) -> (usize, usize) {
         (
             self.iterations.len(),

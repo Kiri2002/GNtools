@@ -7,6 +7,7 @@ license = "GPL-3.0-or-later"
 description = "Rust/GTK4 port of GNtools"
 
 [dependencies]
+cairo-rs = { version = "0.22", features = ["png", "pdf", "svg"] }
 gtk = { package = "gtk4", version = "0.11", features = ["v4_10"] }
 adw = { package = "libadwaita", version = "0.9", features = ["v1_8", "gtk_v4_10"] }
 flate2 = "1"
