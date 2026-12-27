@@ -646,6 +646,26 @@ environment variables point the relevant pages at non-default installations:
   ordered frame translations, a longest stop-free ORF per sequence, the
   `.LongestORF` side file, `<input_stem>.six_frame.fa` directory fallback,
   overwrite protection and 1,000,000-character Result preview.
+- **GO Term Parse** is ported end-to-end: shared OBO parsing (stopping at the
+  first `[Typedef]`), query2GO tab/multi-column/separator parsing with
+  invalid-entry logs, ancestor propagation through `is_a`, `part_of` and
+  regulation relationships with namespace roots and alternate-ID resolution,
+  Java HashMap/HashSet iteration order, and the
+  `<query2GO>.Parsed.Gene2Go.xls`/`.Parsed.Go2Gene.xls` tables (including the
+  gene-to-GO trailing tab). Table contents and row order match the archived
+  Python output on the shared fixture.
+- **GO Level Count** is ported end-to-end: GO `is_a` level computation, the
+  `<query2GO>.Level<N>.count.xls` table sorted by namespace and name, optional
+  150-dpi Cairo log-scale bar chart (`.png`), level validation, Result/Log
+  text and previews. Level counts and table rows match the Python reference.
+- **GO Level Compare** is ported end-to-end: multi-file query2GO paths and
+  labels, per-file ancestor parsing and level counts, the sorted
+  `GOcompare.at.Level.<N>.xls` combined table, grouped Cairo bar chart,
+  file/label validation and Result/Log text. Table rows and sorting match the
+  Python reference.
+- Shared GO parsing, level computation, annotation propagation, Java hash
+  ordering and namespace constants live in `src/pages/go_common.rs`; Cairo
+  chart rendering lives in `src/pages/go_charts.rs`.
 - Shared Python-compatible FASTA and ORF logic is in
   `src/pages/fasta_id_utils.rs` and `src/pages/orf_utils.rs`.
 - Shared Python-compatible numeric literal parsing (underscores only between
@@ -699,6 +719,9 @@ requirement for porting.
   batch pages and several FASTA table pages) keep existing outputs when the
   input cannot be read, where Python truncates them first. Same-path
   input/output is safe on those pages.
+- GO Level Count/Compare charts are drawn with Cairo instead of matplotlib, so
+  plot styling, font metrics and spacing can differ. The OBO/annotation
+  parsing, levels, table contents and row ordering match the Python reference.
 
 ## Tests
 
@@ -730,7 +753,8 @@ UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
 Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
-to Protein, Six Frame Translate, Gene Family Gene Structure Error Detect,
+to Protein, Six Frame Translate, GO Term Parse, GO Level Count, GO Level
+Compare, Gene Family Gene Structure Error Detect,
 One Step Build a ML Tree, Expression Calculate (RPKM/FPKM/TPM), Expression
 Correlation Calc,
 Simple q-PCR Summary, TAU Calc and Genbank Info.

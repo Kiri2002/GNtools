@@ -99,6 +99,9 @@ cargo test
   button with a progress bar, and show **Result** and **Log** tabs.
 - Output paths are usually optional: leave them empty to see the result in the
   Result tab. The Log prints the path of every file written.
+- In the **GO & KEGG** section, GO Term Parse, GO Level Count and GO Level
+  Compare are available; the remaining entries in that section are still
+  placeholders.
 
 ## Configuration
 

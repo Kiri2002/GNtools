@@ -43,7 +43,12 @@ pub mod genbank_info_extract;
 pub mod genbank_to_fasta;
 pub mod genbank_utils;
 pub mod gene_family_structure;
+pub mod go_charts;
+pub mod go_common;
+pub mod go_level_compare;
+pub mod go_level_count;
 pub mod go_regex;
+pub mod go_term_parse;
 pub mod gxf_cat;
 pub mod gxf_fix;
 pub mod gxf_gene_density;
@@ -258,6 +263,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GenBank to Fasta" => genbank_to_fasta::setup(builder, window),
+        "GO Level Compare" => go_level_compare::setup(builder, window),
+        "GO Level Count" => go_level_count::setup(builder, window),
+        "GO Term Parse" => go_term_parse::setup(builder, window),
         "Gene Family Gene Structure Error Detect" => gene_family_structure::setup(builder, window),
         "GXF Cat" => gxf_cat::setup(builder, window),
         "GXF Gene Position & Info. Extract" => gxf_gene_pos::setup(builder, window),
@@ -10353,6 +10361,141 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
             let _ = std::fs::remove_file(explicit_output);
+        }
+
+        // GO & KEGG: the first shared GO batch (Term Parse, Level Count and
+        // Level Compare), including OBO parsing, ancestor propagation, the
+        // generated tables/charts and the page wiring.
+        {
+            let work = temp_path("go-work");
+            std::fs::create_dir_all(&work).unwrap();
+            let obo = work.join("go-basic.obo");
+            let query = work.join("query2GO.tsv");
+            let second = work.join("second.tsv");
+            std::fs::write(
+                &obo,
+                "format-version: 1.2\n\n[Term]\nid: GO:0008150\nname: biological_process\nnamespace: biological_process\n\n[Term]\nid: GO:0003674\nname: molecular_function\nnamespace: molecular_function\n\n[Term]\nid: GO:0005575\nname: cellular_component\nnamespace: cellular_component\n\n[Term]\nid: GO:0000001\nname: gene one\nnamespace: biological_process\nis_a: GO:0008150 ! biological_process\n\n[Term]\nid: GO:0000002\nname: gene two\nnamespace: biological_process\nis_a: GO:0000001 ! gene one\nrelationship: part_of GO:0000001 ! gene one\n\n[Term]\nid: GO:0000003\nname: obsolete one\nnamespace: biological_process\nis_obsolete: true\n\n[Typedef]\nid: part_of\nname: part of\n",
+            )
+            .unwrap();
+            std::fs::write(
+                &query,
+                "A\tGO:0000002\nB\tGO:0000001,GO:0000002\nC\t0000002;0000003;GO:0000003\n",
+            )
+            .unwrap();
+            std::fs::write(&second, "A\tGO:0000002\nB\tGO:0000002\n").unwrap();
+
+            // GO Term Parse
+            {
+                let loaded = load_page_in(&["GO & KEGG", "Gene Ontology"], "GO Term Parse");
+                super::setup(&loaded.builder, &window, "GO Term Parse")
+                    .expect("GO Term Parse setup should find all widgets");
+                let obo_entry: gtk::Entry = loaded.builder.object("obo_entry").unwrap();
+                let query2go_entry: gtk::Entry = loaded.builder.object("query2go_entry").unwrap();
+                let output_dir_entry: gtk::Entry =
+                    loaded.builder.object("output_dir_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                obo_entry.set_text(&obo.to_string_lossy());
+                query2go_entry.set_text(&query.to_string_lossy());
+                output_dir_entry.set_text(&work.to_string_lossy());
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                assert!(
+                    result.starts_with(
+                        "# GO Term Parse\nGenes: 3\nTerms: 4\nGene-to-GO rows: 10\nGO-to-gene rows: 10\n"
+                    ),
+                    "{result:?}"
+                );
+                assert!(
+                    result.contains("A\tGO:0000001\tbiological_process\tgene one\t\n"),
+                    "{result:?}"
+                );
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[TermParse] Done: 3 genes, 4 terms."),
+                    "{log:?}"
+                );
+                assert!(run_button.is_sensitive());
+            }
+
+            // GO Level Count with its log-scale chart.
+            {
+                let loaded = load_page_in(&["GO & KEGG", "Gene Ontology"], "GO Level Count");
+                super::setup(&loaded.builder, &window, "GO Level Count")
+                    .expect("GO Level Count setup should find all widgets");
+                let obo_entry: gtk::Entry = loaded.builder.object("obo_entry").unwrap();
+                let query2go_entry: gtk::Entry = loaded.builder.object("query2go_entry").unwrap();
+                let output_dir_entry: gtk::Entry =
+                    loaded.builder.object("output_dir_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                obo_entry.set_text(&obo.to_string_lossy());
+                query2go_entry.set_text(&query.to_string_lossy());
+                output_dir_entry.set_text(&work.to_string_lossy());
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                let table = work.join("query2GO.tsv.Level2.count.xls");
+                let chart = work.join("query2GO.tsv.Level2.count.xls.png");
+                assert_eq!(
+                    result,
+                    format!(
+                        "# GO Level Count\nGO level: 2\nTerms at level: 1\nTotal terms: 4\nTotal annotated genes: 3\nTable: {}\nChart: {}\n\nGOid\tDescription\tClass\tCounts\tTotalGOid\tTotalGeneAnnotated\nGO:0000001\tgene one\tbiological_process\t3\t4\t3\n",
+                        table.display(),
+                        chart.display()
+                    )
+                );
+                assert!(chart.is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[LevelCount] Done: 1 terms at level 2."),
+                    "{log:?}"
+                );
+                assert!(run_button.is_sensitive());
+            }
+
+            // GO Level Compare across two query2GO files.
+            {
+                let loaded = load_page_in(&["GO & KEGG", "Gene Ontology"], "GO Level Compare");
+                super::setup(&loaded.builder, &window, "GO Level Compare")
+                    .expect("GO Level Compare setup should find all widgets");
+                let obo_entry: gtk::Entry = loaded.builder.object("obo_entry").unwrap();
+                let files_view: gtk::TextView = loaded.builder.object("files_textview").unwrap();
+                let labels_view: gtk::TextView = loaded.builder.object("labels_textview").unwrap();
+                let output_dir_entry: gtk::Entry =
+                    loaded.builder.object("output_dir_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                obo_entry.set_text(&obo.to_string_lossy());
+                files_view
+                    .buffer()
+                    .set_text(&format!("{}\n{}", query.display(), second.display()));
+                labels_view.buffer().set_text("First\nSecond");
+                output_dir_entry.set_text(&work.to_string_lossy());
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                let table = work.join("GOcompare.at.Level.2.xls");
+                let chart = work.join("GOcompare.at.Level.2.png");
+                assert_eq!(
+                    result,
+                    format!(
+                        "# GO Level Compare\nGO level: 2\nFiles: 2\nRows: 2\nTable: {}\nChart: {}\n\nGOid\tDescription\tClass\tCounts\tSpecies\tAnnotatedGeneCounts\nGO:0000001\tgene one\tbiological_process\t2\tSecond\t2\nGO:0000001\tgene one\tbiological_process\t3\tFirst\t3\n",
+                        table.display(),
+                        chart.display()
+                    )
+                );
+                assert!(chart.is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[LevelCompare] Done: 2 files, 2 rows."),
+                    "{log:?}"
+                );
+                assert!(run_button.is_sensitive());
+            }
+
+            let _ = std::fs::remove_dir_all(&work);
         }
 
         crate::window::test_main_window_shell();
