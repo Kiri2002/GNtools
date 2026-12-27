@@ -89,6 +89,7 @@ pub mod tau_calc;
 pub mod text_block_extract;
 pub mod unrooted_tree_view;
 pub mod upset_plot;
+pub mod upset_plot_batch;
 pub mod volcano_plot;
 pub mod zip_utils;
 
@@ -161,6 +162,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Simple Tree View"
             | "SSRminer"
             | "UpSet Plot (Up to Any Sets)"
+            | "UpSet Plot (Batch)"
             | "Unrooted Tree Viz"
             | "Table Append"
             | "Table Cast"
@@ -245,6 +247,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Simple Tree View" => simple_tree_view::setup(builder, window),
         "SSRminer" => ssrminer::setup(builder, window),
         "UpSet Plot (Up to Any Sets)" => upset_plot::setup(builder, window),
+        "UpSet Plot (Batch)" => upset_plot_batch::setup(builder, window),
         "Unrooted Tree Viz" => unrooted_tree_view::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
@@ -8375,6 +8378,108 @@ mod tests {
             run_button.emit_clicked();
             let _ = wait_for_result(&log_view, |text| {
                 text.contains("[UpSet] Error: select a set file.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // UpSet Plot (Batch): pasted file paths with default UpSetBatch.png,
+        // then a list file with the paste ignored and a custom output, then
+        // file-list and minimum-file validation errors.
+        {
+            let loaded = load_page_in(&["Graphics", "Venn and Upset Plot"], "UpSet Plot (Batch)");
+            super::setup(&loaded.builder, &window, "UpSet Plot (Batch)")
+                .expect("UpSet Plot (Batch) setup should find all widgets");
+            let work_dir = temp_path("upset-batch-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let first = work_dir.join("A.txt");
+            let second = work_dir.join("B.txt");
+            let list = work_dir.join("files.txt");
+            std::fs::write(&first, "a\nb\nc\n").unwrap();
+            std::fs::write(&second, "b\nc\nd\n").unwrap();
+            std::fs::write(
+                &list,
+                format!("{}\n{}\n", first.display(), second.display()),
+            )
+            .unwrap();
+            let list_entry: gtk::Entry = loaded.builder.object("list_entry").unwrap();
+            let files_view: gtk::TextView = loaded.builder.object("files_textview").unwrap();
+            let min_spin: gtk::SpinButton = loaded.builder.object("min_spin").unwrap();
+            let max_spin: gtk::SpinButton = loaded.builder.object("max_spin").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(min_spin.value(), 1.0);
+            assert_eq!(max_spin.value(), 20.0);
+            files_view
+                .buffer()
+                .set_text(&format!("{}\n{}\n", first.display(), second.display()));
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result =
+                wait_for_result(&result_view, |text| text.contains("Intersections shown: 3"));
+            let default_output = work_dir.join("UpSetBatch.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# UpSet Plot (Batch)\nSets: 2\nCombinations: 3\nIntersections shown: 3\nIDs: 4\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[UpSetBatch] Done."));
+            assert!(
+                log.contains("[UpSetBatch] Building 2 set(s) ..."),
+                "{log:?}"
+            );
+            assert!(log.contains("[UpSetBatch] A.txt: 3 ID(s)"), "{log:?}");
+            assert!(log.contains("[UpSetBatch] B.txt: 3 ID(s)"), "{log:?}");
+            assert!(
+                log.contains("[UpSet] 2 sets, 3 combinations, 3 shown"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[UpSet] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            list_entry.set_text(&list.to_string_lossy());
+            files_view.buffer().set_text("IGNORED.txt\n");
+            max_spin.set_value(2.0);
+            let custom_output = work_dir.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result =
+                wait_for_result(&result_view, |text| text.contains("Intersections shown: 2"));
+            assert_eq!(
+                result,
+                format!(
+                    "# UpSet Plot (Batch)\nSets: 2\nCombinations: 3\nIntersections shown: 2\nIDs: 4\nOutput: {}\n",
+                    custom_output.with_extension("png").display()
+                )
+            );
+            assert!(custom_output.with_extension("png").is_file());
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            list_entry.set_text(&work_dir.join("missing.txt").to_string_lossy());
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[UpSetBatch] Error: file list not found.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            list_entry.set_text("");
+            files_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[UpSetBatch] Error: provide at least two ID list files.")
             });
             assert_eq!(read_view(&result_view), "");
             assert!(run_button.is_sensitive());

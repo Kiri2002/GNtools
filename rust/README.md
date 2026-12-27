@@ -518,6 +518,13 @@ reaches parity.
   `graphics/upset_plot_up_to_any_sets.ui` path to the active
   `graphics/venn_and_upset_plot/upset_plot_up_to_any_sets.ui` path, replacing
   the stub so both apps can load the page.
+- **UpSet Plot (Batch)** is ported end-to-end: paths are read from a list file
+  or pasted text with blank/comment skipping, each file becomes a set named
+  by its basename, duplicate names keep the last file, per-file ID counts and
+  duplicate warnings are logged, and sorted IDs are written to a temporary
+  `#Set` file that is cleaned up after the regular UpSet renderer runs. It
+  defaults to `UpSetBatch.png`, supports drag-and-drop list/output entries,
+  and reproduces the Result/Log text.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -552,8 +559,8 @@ Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
-Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc, Simple
-q-PCR Summary, TAU Calc and Genbank Info.
+UpSet Plot (Batch), Expression Calculate (RPKM/FPKM/TPM), Expression
+Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:

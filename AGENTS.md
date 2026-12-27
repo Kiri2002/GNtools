@@ -832,7 +832,12 @@ on the tree button appears only in that mixed case.
   complete shared UI was moved from the stale
   `graphics/upset_plot_up_to_any_sets.ui` path to the active
   `graphics/venn_and_upset_plot/upset_plot_up_to_any_sets.ui` path, replacing
-  the stub so both apps can load it. Simple
+  the stub so both apps can load it. UpSet Plot (Batch) is ported end-to-end
+  (file-list or pasted path input with blank/comment skipping, one set per
+  file named by basename, duplicate-name last-file-wins logs, per-file ID
+  counts, sorted IDs written to a temporary `#Set` file and cleaned up after
+  rendering, reuse of the regular UpSet renderer, default `UpSetBatch.png`
+  output and Result/Log text) in `rust/src/pages/upset_plot_batch.rs`. Simple
   q-PCR Summary
   is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
