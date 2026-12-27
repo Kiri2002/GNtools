@@ -1,0 +1,4 @@
+t2	g1	150
+t3	t3	60
+t6	g2	102
+t4	t4	40	No Valid Parent.

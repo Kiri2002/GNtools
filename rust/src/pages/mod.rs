@@ -32,6 +32,7 @@ pub mod gxf_quick_diagnosis;
 pub mod gxf_rebuild;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
+pub mod gxf_representative_id;
 pub mod gxf_select;
 pub mod gxf_sequences_extract;
 pub mod gxf_split;
@@ -87,6 +88,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Stat"
             | "GXF Split"
             | "GXF Rename"
+            | "GXF Representative mRNA ID Select"
             | "GXF Region Overlap"
             | "GXF Select"
             | "GXF Sequences Extract"
@@ -142,6 +144,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Stat" => gxf_stat::setup(builder, window),
         "GXF Split" => gxf_split::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
+        "GXF Representative mRNA ID Select" => gxf_representative_id::setup(builder, window),
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
         "GXF Select" => gxf_select::setup(builder, window),
         "GXF Sequences Extract" => gxf_sequences_extract::setup(builder, window),
@@ -4145,6 +4148,188 @@ mod tests {
                     &format!("Not good ID output: {}", derived_nogood.display()),
                 );
             assert_eq!(read_view(&result_view), expected_derived);
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Representative mRNA ID Select: default, directory and explicit
+        // outputs, blank-pattern fallback, warnings and worker validation
+        // errors.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Representative mRNA ID Select",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "GXF Representative mRNA ID Select",
+            )
+            .expect("GXF Representative mRNA ID Select setup should find all widgets");
+            let work_dir = temp_path("gxf-representative-id-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let gff3 = work_dir.join("gff3.input.gff3");
+            let gtf = work_dir.join("gtf.input.gtf");
+            std::fs::write(
+                &gff3,
+                include_str!("../../tests/fixtures/gxf_representative_id/gff3.input.gff3"),
+            )
+            .unwrap();
+            std::fs::write(
+                &gtf,
+                include_str!("../../tests/fixtures/gxf_representative_id/gtf.input.gtf"),
+            )
+            .unwrap();
+            let gff3_output_fixture =
+                include_str!("../../tests/fixtures/gxf_representative_id/gff3.output.txt");
+            let gtf_output_fixture =
+                include_str!("../../tests/fixtures/gxf_representative_id/gtf.output.txt");
+            let gff3_result_fixture =
+                include_str!("../../tests/fixtures/gxf_representative_id/gff3.result.txt");
+            let gtf_result_fixture =
+                include_str!("../../tests/fixtures/gxf_representative_id/gtf.result.txt");
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let feature_entry: gtk::Entry = loaded.builder.object("feature_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_table_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text("");
+            feature_entry.set_text("CDS");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFRepID] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            let missing = work_dir.join("missing.gff3");
+            input_entry.set_text(&missing.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFRepID] Error: input GXF file not found: {}",
+                    missing.display()
+                )),
+                "{log:?}"
+            );
+
+            input_entry.set_text(&gff3.to_string_lossy());
+            feature_entry.set_text("");
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let derived_gff3 = work_dir.join("gff3.input.representativeIDs.txt");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFRepID] Finished: 7 row(s), 7 gene(s), 10 transcript(s), 1 without a valid parent.",
+                )
+            });
+            assert!(log.contains(&format!(
+                "[GXFRepID] Starting: {} -> {}",
+                gff3.display(),
+                derived_gff3.display()
+            )));
+            assert!(log.contains("[GXFRepID] Target feature pattern: CDS"));
+            assert!(log.contains(
+                "[GXFRepID] Warning: Record without a usable parent attribute: chr1\tsrc\tmRNA\t1\t100\t.\t+\t.\tID=t5;Parent=t5"
+            ));
+            assert!(log.contains(&format!("[GXFRepID] Output: {}", derived_gff3.display())));
+            assert_eq!(output_entry.text().as_str(), "");
+            assert_eq!(
+                std::fs::read_to_string(&derived_gff3).unwrap(),
+                gff3_output_fixture
+            );
+            let expected_gff3_result = gff3_result_fixture
+                .replace(
+                    "Input: gff3.input.gff3",
+                    &format!("Input: {}", gff3.display()),
+                )
+                .replace(
+                    "Output: out.txt",
+                    &format!("Output: {}", derived_gff3.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_gff3_result);
+            assert!(run_button.is_sensitive());
+
+            input_entry.set_text(&gtf.to_string_lossy());
+            feature_entry.set_text("CDS");
+            output_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let derived_gtf = work_dir.join("gtf.input.representativeIDs.txt");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFRepID] Finished: 4 row(s), 3 gene(s), 6 transcript(s), 1 without a valid parent.",
+                )
+            });
+            assert!(log.contains(&format!(
+                "[GXFRepID] Starting: {} -> {}",
+                gtf.display(),
+                derived_gtf.display()
+            )));
+            assert!(log.contains(
+                "[GXFRepID] Warning: Record without a usable parent attribute: chr1\tsrc\ttranscript\t1\t100\t.\t+\t.\ttranscript_id \"t3\";"
+            ));
+            assert_eq!(output_entry.text().as_str(), work_dir.to_string_lossy());
+            assert_eq!(
+                std::fs::read_to_string(&derived_gtf).unwrap(),
+                gtf_output_fixture
+            );
+            let expected_gtf_result = gtf_result_fixture
+                .replace("Input: gtf.input.gtf", &format!("Input: {}", gtf.display()))
+                .replace(
+                    "Output: out.txt",
+                    &format!("Output: {}", derived_gtf.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_gtf_result);
+            assert!(run_button.is_sensitive());
+
+            let explicit_output = work_dir.join("explicit.txt");
+            input_entry.set_text(&gff3.to_string_lossy());
+            feature_entry.set_text("cds");
+            output_entry.set_text(&explicit_output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!("[GXFRepID] Output: {}", explicit_output.display()))
+            });
+            assert!(log.contains("[GXFRepID] Target feature pattern: cds"));
+            assert_eq!(
+                std::fs::read_to_string(&explicit_output).unwrap(),
+                gff3_output_fixture
+            );
+            assert!(run_button.is_sensitive());
+
+            feature_entry.set_text("(");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GXFRepID] Error: Invalid feature pattern:")
+            });
+            assert!(log.contains("[GXFRepID] Error: Invalid feature pattern:"));
+            let result = read_view(&result_view);
+            assert!(
+                result.starts_with(
+                    "# GXF Representative mRNA ID Select\n\nError:\nInvalid feature pattern:"
+                ),
+                "{result:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            let comments = work_dir.join("comments.gff3");
+            std::fs::write(&comments, "##gff-version 3\n# no records\n").unwrap();
+            feature_entry.set_text("CDS");
+            input_entry.set_text(&comments.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFRepID] Error: Cannot decide whether the input file is GFF3 or GTF format.",
+                )
+            });
+            assert!(log.contains(
+                "[GXFRepID] Error: Cannot decide whether the input file is GFF3 or GTF format."
+            ));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

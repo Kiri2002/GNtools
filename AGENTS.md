@@ -876,8 +876,12 @@ on the tree button appears only in that mixed case.
   (no BLAST+ executables or `makeblastdb`): first-hit strand voting,
   search-range grouping, internal-gap search, 5'/3' extension quirks, TBtools
   exon records, no-good IDs, inline/file outputs and directory-derived output
-  names in `rust/src/pages/gxf_rebuild.rs`; all other tools still open a
-  placeholder.
+  names in `rust/src/pages/gxf_rebuild.rs`. GXF Representative mRNA ID Select
+  is ported end-to-end (GFF3/GTF conversion, full-feature target patterns,
+  per-gene longest-transcript selection with stable ties, `#TBtools#` ID
+  stripping, parent fallback/warnings, no-parent rows and default/directory/
+  explicit outputs) in `rust/src/pages/gxf_representative_id.rs`; all other
+  tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

@@ -1,0 +1,9 @@
+# GXF Representative mRNA ID Select
+Input: gff3.input.gff3
+Output: out.txt
+Input format: GFF3
+Target feature: CDS
+Genes: 7
+Transcripts: 10
+Rows: 7
+No valid parent rows: 1

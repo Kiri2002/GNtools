@@ -1,0 +1,7 @@
+type=GTF
+rows=4
+genes=3
+transcripts=6
+no_parent=1
+warnings=1
+warning=Record without a usable parent attribute: chr1	src	transcript	1	100	.	+	.	transcript_id "t3";

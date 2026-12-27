@@ -1,0 +1,7 @@
+type=GFF3
+rows=7
+genes=7
+transcripts=10
+no_parent=1
+warnings=1
+warning=Record without a usable parent attribute: chr1	src	mRNA	1	100	.	+	.	ID=t5;Parent=t5
