@@ -1,0 +1,18 @@
+##gff-version 3
+chr1	src	gene	1000	1300	.	+	.	ID=Novg;Name=Nov
+chr1	src	mRNA	1000	1300	.	+	.	ID=Novt;Parent=Novg;Name=Novt
+chr1	src	exon	1000	1300	.	+	.	ID=Nove;Parent=Novt;Name=Nove
+chr1	src	gene	2000	2300	.	+	.	ID=Eqg;Name=Eq
+chr1	src	mRNA	2000	2300	.	+	.	ID=Eqt;Parent=Eqg;Name=Eqt
+chr1	src	exon	2000	2300	.	+	.	ID=Eqe;Parent=Eqt;Name=Eqe
+chr1	src	gene	3000	3300	.	+	.	ID=P2g;Name=P2
+chr1	src	mRNA	3000	3300	.	+	.	ID=P2t;Parent=P2g;Name=P2t
+chr1	src	exon	3000	3300	.	+	.	ID=P2e;Parent=P2t;Name=P2e
+chr1	src	gene	4000	4300	.	+	.	ID=C2g;Name=C2
+chr1	src	mRNA	4000	4300	.	+	.	ID=C2t;Parent=C2g;Name=C2t
+chr1	src	exon	4000	4300	.	+	.	ID=C2e;Parent=C2t;Name=C2e
+chr1	src	gene	5000	5300	.	+	.	ID=Dupg;Name=Dup
+chr1	src	mRNA	5000	5300	.	+	.	ID=tDup;Parent=Dupg;Name=tDup
+chr1	src	mRNA	5000	5300	.	+	.	ID=tOther;Parent=Dupg;Name=tOther
+chr1	src	exon	5000	5300	.	+	.	ID=tDup;Parent=tOther;Name=exonDup
+chr1	src	exon	5000	5300	.	+	.	ID=eChild;Parent=tDup;Name=eChild

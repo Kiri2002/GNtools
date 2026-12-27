@@ -24,6 +24,7 @@ pub mod gxf_fix;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
 pub mod gxf_mrna_feature_re_calc;
+pub mod gxf_patch;
 pub mod gxf_phase_check;
 pub mod gxf_quick_diagnosis;
 pub mod gxf_region_overlap;
@@ -73,6 +74,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF ID Prefix"
             | "GXF Fix"
             | "GXF mRNA Feature Re-calc"
+            | "GXF Patch"
             | "GXF Phase Check"
             | "GXF Quick Diagnosis"
             | "GXF Stat"
@@ -123,6 +125,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
         "GXF Fix" => gxf_fix::setup(builder, window),
         "GXF mRNA Feature Re-calc" => gxf_mrna_feature_re_calc::setup(builder, window),
+        "GXF Patch" => gxf_patch::setup(builder, window),
         "GXF Phase Check" => gxf_phase_check::setup(builder, window),
         "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
         "GXF Stat" => gxf_stat::setup(builder, window),
@@ -3228,6 +3231,138 @@ mod tests {
             assert!(
                 log.contains(&format!(
                     "[GXFSplit] Error: input GXF file not found: {}",
+                    missing.display()
+                )),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Patch: identical inputs, default output path, extra output files,
+        // worker/UI logs, result text and reference/patch pre-run validation.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "GFF3/GTF Manipulate"], "GXF Patch");
+            super::setup(&loaded.builder, &window, "GXF Patch")
+                .expect("GXF Patch setup should find all widgets");
+            let work_dir = temp_path("gxf-patch-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let ref_path = work_dir.join("ref.gff3");
+            let patch_path = work_dir.join("patch.gff3");
+            let content = include_str!("../../tests/fixtures/gxf_patch/same.ref.in.gff3");
+            std::fs::write(&ref_path, content).unwrap();
+            std::fs::write(&patch_path, content).unwrap();
+            let output = work_dir.join("ref.patched.gff3");
+            let deleted = work_dir.join("ref.patched.gff3.region.deleted.gff3");
+            let conflict_patch = work_dir.join("ref.patched.gff3.region.conflict.patch.gff3");
+            let conflict_id = work_dir.join("ref.patched.gff3.region.conflict.ID.gff3");
+
+            let ref_entry: gtk::Entry = loaded.builder.object("ref_gxf_entry").unwrap();
+            let patch_entry: gtk::Entry = loaded.builder.object("patch_gxf_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            ref_entry.set_text(&ref_path.to_string_lossy());
+            patch_entry.set_text(&patch_path.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                include_str!("../../tests/fixtures/gxf_patch/same.out.gff3")
+            );
+            assert_eq!(std::fs::read_to_string(&deleted).unwrap(), "");
+            assert_eq!(std::fs::read_to_string(&conflict_patch).unwrap(), "");
+            assert_eq!(std::fs::read_to_string(&conflict_id).unwrap(), "");
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Patch\nReference: {}\nPatch: {}\nOutput: {}\nRecords: 3\nDeleted records: 0\nConflict patch lines: 0\nConflict-ID records: 0\n\nExtra files:\n  {}\n  {}\n  {}\n",
+                    ref_path.display(),
+                    patch_path.display(),
+                    output.display(),
+                    deleted.display(),
+                    conflict_patch.display(),
+                    conflict_id.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFPatch] Starting: {} + {} -> {}",
+                    ref_path.display(),
+                    patch_path.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFPatch] Running GXF Fix on both inputs..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFPatch] Finished: 3 record(s) written."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFPatch] Finished: 3 record(s), 0 deleted, 0 conflict-ID record(s)."
+                ),
+                "{log:?}"
+            );
+            for path in [&deleted, &conflict_patch, &conflict_id] {
+                assert!(
+                    log.contains(&format!("[GXFPatch] Output: {}", path.display())),
+                    "{log:?}"
+                );
+            }
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            ref_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFPatch] Error: reference GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let missing = work_dir.join("missing.gff3");
+            ref_entry.set_text(&missing.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFPatch] Error: reference GXF file not found: {}",
+                    missing.display()
+                )),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            ref_entry.set_text(&ref_path.to_string_lossy());
+            patch_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFPatch] Error: patch GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            patch_entry.set_text(&missing.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFPatch] Error: patch GXF file not found: {}",
                     missing.display()
                 )),
                 "{log:?}"

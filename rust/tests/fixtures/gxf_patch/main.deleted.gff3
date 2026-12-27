@@ -1,0 +1,2 @@
+chr1	src	mRNA	100	400	.	+	.	ID=Delt;Name=Delt;Parent=Delg;gsaman="delete:20260102030405"
+chr1	src	exon	100	400	.	+	.	ID=Dele;Name=Dele;Parent=Delt;gsaman="delete:20260102030405"

@@ -1,0 +1,7 @@
+chr1	src	mRNA	1000	1300	.	+	.	ID=Novt;Name=Novt;Parent=Novg;gsaman="novel:20260102030405"
+chr1	src	exon	1000	1300	.	+	.	ID=Nove;Name=Nove;Parent=Novt;gsaman="novel:20260102030405"
+chr1	src	exon	2000	2300	.	+	.	ID=Eqe;Name=Eqe;Parent=Eqt
+chr1	src	mRNA	2000	2300	.	+	.	ID=Eqt;Name=Eqt;Parent=Eqg
+chr1	src	exon	3000	3300	.	+	.	ID=P2e;Name=P2e;Parent=P2t;gsaman="patch:20260102030405"
+chr1	src	mRNA	3000	3300	.	+	.	ID=P2t;Name=P2t;Parent=P2g;gsaman="patch:20260102030405"
+chr1	src	mRNA	5000	5300	.	+	.	ID=tOther;Name=tOther;Parent=Dupg;gsaman="novel:20260102030405"

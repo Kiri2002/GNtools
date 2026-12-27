@@ -1,0 +1,4 @@
+records=7
+deleted=2
+conflict_patch=4
+conflict_id=3

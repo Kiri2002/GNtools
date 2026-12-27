@@ -215,6 +215,14 @@ reaches parity.
   original-order reader, the dropped final record, the empty trailing
   file/rollover behavior, GTF conversion, and the UI default `<stem>.split`
   prefix (so default files are `<stem>.split.split.N.gxf`).
+- **GXF Patch** is ported end-to-end: Fix both inputs, merge their overlap
+  groups, emit novel/delete/patch markers with local timestamps, write
+  conflict-patch blocks with the TBtools glued-marker quirk, and run the
+  duplicate-ID conflict pass with parent propagation. It produces the main
+  headerless output plus `.region.deleted.gff3`,
+  `.region.conflict.patch.gff3` and `.region.conflict.ID.gff3`, plus the
+  dropped-final-record quirks, GTF support, default output paths, live logs,
+  Result/Log tabs, choosers, and drop targets.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -289,14 +297,14 @@ The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Fasta Extract (Recommended), GXF ID
 Prefix, GXF Rename, GXF Select, GXF Region Overlap, GXF Quick Diagnosis, GXF
 mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, GXF Split,
-Sequence Manipulate (Rev&Comp),
-Sequence Pattern Locate, SSRminer, Fasta Get Representative, Fasta Stats, Fasta
+GXF Patch, Sequence Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer,
+Fasta Get Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
 Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all forty-five embedded
+Extract behaviour, plus menu-path mapping. It also loads all forty-six embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
 

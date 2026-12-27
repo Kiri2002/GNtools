@@ -856,7 +856,11 @@ on the tree button appears only in that mixed case.
   transcript/exon/CDS features, original-order attribute emission,
   multi-`Parent` expansion, overlap groups, rollover split files, GTF
   conversion, dropped-final-record and empty-trailing-file quirks) in
-  `rust/src/pages/gxf_split.rs`; all other tools still open a placeholder.
+  `rust/src/pages/gxf_split.rs`. GXF Patch is ported end-to-end (Fix both
+  inputs, merged region comparison, novel/delete/patch timestamps, glued
+  conflict markers, two-pass duplicate-ID splitting, headerless outputs and
+  GTF support) in `rust/src/pages/gxf_patch.rs`; all other tools still open a
+  placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

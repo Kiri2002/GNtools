@@ -1,0 +1,13 @@
+##gff-version 3
+chr1	src	gene	100	400	.	+	.	ID=Delg;Name=Del
+chr1	src	mRNA	100	400	.	+	.	ID=Delt;Parent=Delg;Name=Delt
+chr1	src	exon	100	400	.	+	.	ID=Dele;Parent=Delt;Name=Dele
+chr1	src	gene	2000	2300	.	+	.	ID=Eqg;Name=Eq
+chr1	src	mRNA	2000	2300	.	+	.	ID=Eqt;Parent=Eqg;Name=Eqt
+chr1	src	exon	2000	2300	.	+	.	ID=Eqe;Parent=Eqt;Name=Eqe
+chr1	src	gene	3000	3300	.	+	.	ID=Pg;Name=P
+chr1	src	mRNA	3000	3300	.	+	.	ID=Pt;Parent=Pg;Name=Pt
+chr1	src	exon	3000	3300	.	+	.	ID=Pe;Parent=Pt;Name=Pe
+chr1	src	gene	4000	4300	.	+	.	ID=Cg;Name=C
+chr1	src	mRNA	4000	4300	.	+	.	ID=Ct;Parent=Cg;Name=Ct;gsaman="patch:old"
+chr1	src	exon	4000	4300	.	+	.	ID=Ce;Parent=Ct;Name=Ce

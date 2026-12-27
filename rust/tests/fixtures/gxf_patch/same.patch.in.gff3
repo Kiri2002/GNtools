@@ -1,0 +1,7 @@
+##gff-version 3
+chr1	src	gene	100	400	.	+	.	ID=Oneg;Name=One
+chr1	src	mRNA	100	400	.	+	.	ID=Onet;Parent=Oneg;Name=Onet
+chr1	src	exon	100	400	.	+	.	ID=Onee;Parent=Onet;Name=Onee
+chr1	src	gene	1000	1300	.	+	.	ID=Twog;Name=Two
+chr1	src	mRNA	1000	1300	.	+	.	ID=Twot;Parent=Twog;Name=Twot
+chr1	src	exon	1000	1300	.	+	.	ID=Twoe;Parent=Twot;Name=Twoe
