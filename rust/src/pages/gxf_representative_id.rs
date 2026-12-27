@@ -3,14 +3,13 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-use gtk::gio;
 use gtk::prelude::*;
-use regex::RegexBuilder;
 
 use super::RunState;
 use super::gxf_io::{
     GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int, read_gxf_text,
 };
+use super::python_regex::PythonRegex;
 
 const SEP: &str = "#TBtools#";
 const GENE_KEYS: &[&str] = &[
@@ -81,9 +80,7 @@ pub(crate) fn representative_ids(
         return Err("Cannot decide whether the input file is GFF3 or GTF format.".to_string());
     };
     let is_gtf = gxf_type == GxfType::Gtf;
-    let feature_re = RegexBuilder::new(&format!("^(?:{feature_pattern})$"))
-        .case_insensitive(true)
-        .build()
+    let feature_re = PythonRegex::compile(&format!("^(?:{feature_pattern})$"), true)
         .map_err(|error| format!("Invalid feature pattern: {error}"))?;
 
     let records = parse_gxf_records(&text, gxf_type)?;
@@ -224,10 +221,7 @@ pub(crate) fn representative_ids(
 }
 
 fn file_stem(path: &str) -> String {
-    Path::new(path)
-        .file_stem()
-        .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_default()
+    super::python_stem::python_stem(path)
 }
 
 fn derived_output(in_path: &str) -> String {
@@ -450,31 +444,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 #[cfg(test)]

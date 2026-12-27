@@ -4,12 +4,13 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::{Regex, RegexBuilder};
+use regex::Regex;
 
 use super::RunState;
 use super::gxf_io::{GxfType, detect_gxf_type, parse_python_int, read_gxf_text};
+use super::python_regex::PythonRegex;
 use super::sequence_manipulate::python_abspath;
 use super::table_cast::{py_splitlines, python_repr};
 
@@ -344,12 +345,9 @@ fn is_mrna_exact(feature: &str) -> bool {
     feature.eq_ignore_ascii_case("mRNA") || feature.eq_ignore_ascii_case("transcript")
 }
 
-fn compile_target_pattern(target_feature: &str) -> Result<Regex, String> {
+fn compile_target_pattern(target_feature: &str) -> Result<PythonRegex, String> {
     let pattern = format!("^(?:{target_feature})$");
-    RegexBuilder::new(&pattern)
-        .case_insensitive(true)
-        .build()
-        .map_err(|error| error.to_string())
+    PythonRegex::compile(&pattern, true).map_err(|error| error.to_string())
 }
 
 fn write_row(
@@ -566,10 +564,7 @@ fn extract_gene_position(
 }
 
 fn input_stem(input: &str) -> String {
-    Path::new(input)
-        .file_stem()
-        .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_default()
+    super::python_stem::python_stem(input)
 }
 
 fn derived_output_path(input_path: &str, directory: &str, suffix: &str) -> String {
@@ -935,31 +930,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 #[cfg(test)]

@@ -10,16 +10,23 @@ description = "Rust/GTK4 port of GNtools"
 cairo-rs = { version = "0.22", features = ["png", "pdf", "svg"] }
 gtk = { package = "gtk4", version = "0.11", features = ["v4_10"] }
 adw = { package = "libadwaita", version = "0.9", features = ["v1_8", "gtk_v4_10"] }
+bzip2 = "0.6"
 flate2 = "1"
+fancy-regex = "0.22"
 hmmer-pure-rs = "0.8.1"
 losat = "0.2"
+lzma-rust2 = "0.26"
 mafft-rs = "0.3"
 md-5 = "0.10"
-mmft = { version = "0.9", default-features = false }
+mmft = { version = "0.9", default-features = false, features = ["zstd"] }
 # crates.io 5.3.0 is yanked; Cargo.lock pins the exact release.
 muscle = "=5.3.0"
 regex = "1"
+unicode-general-category = "1"
 zip = { version = "9", default-features = false, features = ["deflate", "bzip2", "lzma"] }
+
+[dev-dependencies]
+zstd = "0.13"
 
 [profile.release]
 lto = true

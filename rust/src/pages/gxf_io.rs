@@ -2,6 +2,7 @@ use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
+use super::python_unicode::is_alnum;
 use super::table_cast::{py_splitlines, python_repr};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -249,7 +250,7 @@ fn has_transcript_word(text: &str) -> bool {
     while let Some(found) = lower[offset..].find("transcript") {
         let end = offset + found + "transcript".len();
         let boundary = match lower[end..].chars().next() {
-            Some(character) => !(character.is_alphanumeric() || character == '_'),
+            Some(character) => !(is_alnum(character) || character == '_'),
             None => true,
         };
         if boundary {

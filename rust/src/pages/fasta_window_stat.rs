@@ -2,8 +2,8 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 
 use super::RunState;
 use super::id_prefix::split_header;
@@ -293,8 +293,8 @@ fn parse_python_int(text: &str) -> Option<i128> {
 }
 
 fn directory_prefix(input_path: Option<&str>, directory: &str) -> String {
-    let base = match input_path.and_then(|path| Path::new(path).file_stem()) {
-        Some(stem) => stem.to_string_lossy().into_owned(),
+    let base = match input_path.map(super::python_stem::python_stem) {
+        Some(stem) => stem,
         None => "pasted_sequence".to_string(),
     };
     Path::new(directory)
@@ -564,35 +564,11 @@ fn bind_file_chooser(
     mode: ChooserMode,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        let apply = move |file: gio::File| {
-            if let Some(path) = file.path() {
-                entry.set_text(&path.to_string_lossy());
-            }
-        };
-        match mode {
-            ChooserMode::OpenFile => {
-                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::Folder => {
-                dialog.select_folder(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-        }
-    });
+    let mode = match mode {
+        ChooserMode::OpenFile => super::file_chooser::ChooserMode::Open,
+        ChooserMode::Folder => super::file_chooser::ChooserMode::Folder,
+    };
+    super::file_chooser::bind_entry_chooser(button, entry, window, mode, title);
 }
 
 #[cfg(test)]

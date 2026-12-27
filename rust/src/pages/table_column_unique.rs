@@ -2,11 +2,11 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::sync::mpsc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::Regex;
 
 use super::RunState;
+use super::python_regex::PythonRegex;
 use super::table_cast::{py_splitlines, python_repr};
 
 const PREFIX: &str = "[ColumnUnique]";
@@ -18,7 +18,7 @@ fn is_ascii_blank(line: &str) -> bool {
 
 /// Mirrors Python's `re.split`: captured groups are inserted as extra cells
 /// and trailing empty cells are dropped before use.
-fn split_regex(pattern: &Regex, line: &str) -> Vec<String> {
+fn split_regex(pattern: &PythonRegex, line: &str) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
     let mut last = 0;
     for captures in pattern.captures_iter(line) {
@@ -57,7 +57,7 @@ pub fn table_unique_text<F>(
 where
     F: FnMut(&str),
 {
-    let pattern = Regex::new(separator).map_err(|error| error.to_string())?;
+    let pattern = PythonRegex::compile(separator, false).map_err(|error| error.to_string())?;
     let lines = py_splitlines(text);
     let mut output = String::new();
     let mut start = 0;
@@ -356,31 +356,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {

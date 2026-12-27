@@ -1465,21 +1465,13 @@ fn bind_save_chooser(
     window: &gtk::Window,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
-                    entry.set_text(&path.to_string_lossy());
-                }
-            }
-        });
-    });
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
+        super::file_chooser::ChooserMode::Save,
+        title,
+    );
 }
 
 fn add_drop_target_entry(entry: &gtk::Entry) {
@@ -1624,9 +1616,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         let window_for_load = window.clone();
         let input_for_load = ui.input_view.clone();
         ui.load_button.connect_clicked(move |_| {
-            let dialog = gtk::FileDialog::new();
-            dialog.set_title("Load FASTA File");
-            dialog.set_modal(true);
+            let dialog = super::file_chooser::create_dialog("Load FASTA File");
             let input_for_dialog = input_for_load.clone();
             let state_for_dialog = state_for_load.clone();
             let ui_for_dialog = ui_for_load.clone();

@@ -3,8 +3,8 @@ use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 use regex::Regex;
 
 use super::RunState;
@@ -240,10 +240,7 @@ fn stat_gxf<F: FnMut(&str)>(
 }
 
 fn input_stem(input: &str) -> String {
-    Path::new(input)
-        .file_stem()
-        .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_default()
+    super::python_stem::python_stem(input)
 }
 
 fn resolve_output_path(input: &str, output: &str) -> String {
@@ -453,35 +450,11 @@ fn bind_file_chooser(
     mode: ChooserMode,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        let apply = move |file: gio::File| {
-            if let Some(path) = file.path() {
-                entry.set_text(&path.to_string_lossy());
-            }
-        };
-        match mode {
-            ChooserMode::OpenFile => {
-                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::SaveFile => {
-                dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-        }
-    });
+    let mode = match mode {
+        ChooserMode::OpenFile => super::file_chooser::ChooserMode::Open,
+        ChooserMode::SaveFile => super::file_chooser::ChooserMode::Save,
+    };
+    super::file_chooser::bind_entry_chooser(button, entry, window, mode, title);
 }
 
 #[cfg(test)]

@@ -3,11 +3,11 @@ use std::num::IntErrorKind;
 use std::path::Path;
 use std::sync::mpsc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::{Regex, RegexBuilder};
 
 use super::RunState;
+use super::python_regex::PythonRegex;
 use super::table_cast::{py_splitlines, python_repr};
 use super::table_column_select::{python_index, read_input_text, separator_pattern, split_regex};
 
@@ -63,7 +63,7 @@ fn numeric_match(value: &str, target: &str, condition: &str) -> bool {
     }
 }
 
-fn fullmatch(pattern: &Regex, value: &str) -> bool {
+fn fullmatch(pattern: &PythonRegex, value: &str) -> bool {
     pattern
         .find(value)
         .is_some_and(|m| m.start() == 0 && m.end() == value.len())
@@ -95,8 +95,8 @@ where
     if !MODES.contains(&mode.as_str()) {
         return Err(format!("Unknown mode: {mode}"));
     }
-    let separator_pattern =
-        Regex::new(separator_pattern(separator)?).map_err(|error| error.to_string())?;
+    let separator_pattern = PythonRegex::compile(separator_pattern(separator)?, false)
+        .map_err(|error| error.to_string())?;
     let lines = py_splitlines(text);
     let mut selected_index: isize = 0;
     let mut output: Vec<&str> = Vec::new();
@@ -128,14 +128,11 @@ where
         selected_index = parse_python_int(name)?;
     }
 
-    let mut compiled: Vec<(Regex, String)> = Vec::new();
+    let mut compiled: Vec<(PythonRegex, String)> = Vec::new();
     if !case_sensitive || regex_flag {
         for value in id_list {
             compiled.push((
-                RegexBuilder::new(value)
-                    .case_insensitive(!case_sensitive)
-                    .build()
-                    .map_err(|error| error.to_string())?,
+                PythonRegex::compile(value, !case_sensitive).map_err(|error| error.to_string())?,
                 value.clone(),
             ));
         }
@@ -462,31 +459,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {

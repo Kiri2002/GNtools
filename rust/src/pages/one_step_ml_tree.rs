@@ -7,8 +7,8 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 use muscle::{AlignConfig, PairHmm, read_fasta_file, run_align, write_fasta_file};
 
 use super::RunState;
@@ -51,11 +51,12 @@ fn resolve_output_prefix(input: &Path, output: &str) -> PathBuf {
             .parent()
             .filter(|parent| !parent.as_os_str().is_empty())
             .unwrap_or_else(|| Path::new("."));
-        let stem = input
-            .file_stem()
-            .and_then(|value| value.to_str())
-            .filter(|value| !value.is_empty())
-            .unwrap_or("input");
+        let stem = super::python_stem::python_stem(input);
+        let stem = if stem.is_empty() {
+            "input"
+        } else {
+            stem.as_str()
+        };
         return directory.join(format!("{stem}.MLTree"));
     }
     let path = Path::new(output);
@@ -495,31 +496,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {

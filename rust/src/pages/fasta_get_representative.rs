@@ -3,13 +3,13 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::Regex;
 
 use super::RunState;
 use super::fasta_subseq::format_fasta_record;
 use super::id_simplify::{parse_fasta_headers, read_file_text};
+use super::python_regex::PythonRegex;
 use super::sequence_manipulate::{python_abspath, split_universal_lines};
 use super::table_cast::python_repr;
 
@@ -22,8 +22,8 @@ pub struct RepresentativeOutcome {
     pub result: String,
 }
 
-fn compile_pattern(pattern: &str) -> Result<Regex, String> {
-    Regex::new(pattern).map_err(|error| {
+fn compile_pattern(pattern: &str) -> Result<PythonRegex, String> {
+    PythonRegex::compile(pattern, false).map_err(|error| {
         format!(
             "Invalid ID Grouping Pattern {}: {error}",
             python_repr(pattern)
@@ -165,8 +165,8 @@ pub fn representative_records(
 }
 
 fn directory_output_path(input_path: Option<&str>, directory: &str) -> String {
-    let base = match input_path.and_then(|path| Path::new(path).file_stem()) {
-        Some(stem) => format!("{}_representative", stem.to_string_lossy()),
+    let base = match input_path.map(super::python_stem::python_stem) {
+        Some(stem) => format!("{}_representative", stem),
         None => "representative".to_string(),
     };
     Path::new(directory)
@@ -393,35 +393,11 @@ fn bind_file_chooser(
     mode: ChooserMode,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        let apply = move |file: gio::File| {
-            if let Some(path) = file.path() {
-                entry.set_text(&path.to_string_lossy());
-            }
-        };
-        match mode {
-            ChooserMode::OpenFile => {
-                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::SaveFile => {
-                dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-        }
-    });
+    let mode = match mode {
+        ChooserMode::OpenFile => super::file_chooser::ChooserMode::Open,
+        ChooserMode::SaveFile => super::file_chooser::ChooserMode::Save,
+    };
+    super::file_chooser::bind_entry_chooser(button, entry, window, mode, title);
 }
 
 #[cfg(test)]

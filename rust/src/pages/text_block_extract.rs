@@ -1,11 +1,11 @@
 use std::path::Path;
 use std::sync::mpsc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::{Regex, RegexBuilder};
 
 use super::RunState;
+use super::python_regex::PythonRegex;
 use super::table_cast::{py_splitlines, python_repr};
 
 const PREFIX: &str = "[TextBlock]";
@@ -17,7 +17,7 @@ fn read_text(path: &Path) -> Result<String, String> {
 
 fn split_blocks<'a>(
     text: &'a str,
-    pattern: &Regex,
+    pattern: &PythonRegex,
     keep_header: bool,
 ) -> (Vec<&'a str>, Vec<Vec<&'a str>>) {
     let lines = py_splitlines(text);
@@ -52,7 +52,7 @@ fn block_matches(text: &str, ids: &[String], match_mode: &str, case_sensitive: b
             return ids.iter().any(|value| text == value.as_str());
         }
         for value in ids {
-            if let Ok(pattern) = RegexBuilder::new(value).case_insensitive(true).build() {
+            if let Ok(pattern) = PythonRegex::compile(value, true) {
                 if pattern
                     .find(text)
                     .is_some_and(|matched| matched.start() == 0 && matched.end() == text.len())
@@ -67,7 +67,7 @@ fn block_matches(text: &str, ids: &[String], match_mode: &str, case_sensitive: b
         return ids.iter().any(|value| text.contains(value.as_str()));
     }
     for value in ids {
-        if let Ok(pattern) = RegexBuilder::new(value).case_insensitive(true).build() {
+        if let Ok(pattern) = PythonRegex::compile(value, true) {
             if pattern.is_match(text) {
                 return true;
             }
@@ -79,7 +79,7 @@ fn block_matches(text: &str, ids: &[String], match_mode: &str, case_sensitive: b
 fn extract_with_pattern<F>(
     text: &str,
     ids: &[String],
-    pattern: &Regex,
+    pattern: &PythonRegex,
     match_mode: &str,
     selected_mode: &str,
     case_sensitive: bool,
@@ -126,7 +126,7 @@ pub fn text_block_extract_text<F>(
 where
     F: FnMut(&str),
 {
-    let pattern = Regex::new(flag_pattern).map_err(|error| error.to_string())?;
+    let pattern = PythonRegex::compile(flag_pattern, false).map_err(|error| error.to_string())?;
     Ok(extract_with_pattern(
         text,
         ids,
@@ -156,8 +156,8 @@ where
     if !in_path.is_file() {
         return Err(format!("Input file not found: {}", in_path.display()));
     }
-    let _ =
-        Regex::new(flag_pattern).map_err(|error| format!("Invalid block flag regex: {error}"))?;
+    let _ = PythonRegex::compile(flag_pattern, false)
+        .map_err(|error| format!("Invalid block flag regex: {error}"))?;
     if ids.is_empty() {
         return Err("The condition ID list is empty.".to_string());
     }
@@ -363,31 +363,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {

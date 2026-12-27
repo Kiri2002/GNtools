@@ -5,7 +5,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering as AtomicOrdering};
 
-use gtk::gio;
 use gtk::prelude::*;
 use losat::api::{Inputs, Program, Role, read_fasta, run_collect, run_makeblastdb, validate};
 
@@ -701,42 +700,12 @@ fn bind_file_chooser(
     mode: ChooserMode,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        let apply = move |file: gio::File| {
-            if let Some(path) = file.path() {
-                entry.set_text(&path.to_string_lossy());
-            }
-        };
-        match mode {
-            ChooserMode::OpenFile => {
-                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::SaveFile => {
-                dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::Folder => {
-                dialog.select_folder(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-        }
-    });
+    let mode = match mode {
+        ChooserMode::OpenFile => super::file_chooser::ChooserMode::Open,
+        ChooserMode::SaveFile => super::file_chooser::ChooserMode::Save,
+        ChooserMode::Folder => super::file_chooser::ChooserMode::Folder,
+    };
+    super::file_chooser::bind_entry_chooser(button, entry, window, mode, title);
 }
 
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String> {

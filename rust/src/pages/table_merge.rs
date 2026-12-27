@@ -518,9 +518,7 @@ fn bind_add_files(button: &gtk::Button, text_view: &gtk::TextView, window: &gtk:
     let text_view = text_view.clone();
     let window = window.clone();
     button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title("Select Tables to Merge");
-        dialog.set_modal(true);
+        let dialog = super::file_chooser::create_dialog("Select Tables to Merge");
         let text_view = text_view.clone();
         dialog.open_multiple(Some(&window), None::<&gio::Cancellable>, move |result| {
             let Ok(files) = result else {
@@ -562,21 +560,13 @@ fn add_drop_target(view: &gtk::TextView) {
 }
 
 fn bind_save_file_chooser(button: &gtk::Button, entry: &gtk::Entry, window: &gtk::Window) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title("Save Merged Table");
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
-                    entry.set_text(&path.to_string_lossy());
-                }
-            }
-        });
-    });
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
+        super::file_chooser::ChooserMode::Save,
+        "Save Merged Table",
+    );
 }
 
 #[cfg(test)]

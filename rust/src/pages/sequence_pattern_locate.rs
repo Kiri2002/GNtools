@@ -2,13 +2,13 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::{Regex, RegexBuilder};
 
 use super::RunState;
 use super::id_prefix::split_header;
 use super::id_simplify::{parse_fasta_headers, read_file_text};
+use super::python_regex::PythonRegex;
 use super::sequence_manipulate::{python_abspath, split_universal_lines};
 use super::table_cast::python_repr;
 
@@ -21,16 +21,13 @@ pub struct PatternLocateOutcome {
     pub result: String,
 }
 
-fn compile_pattern(pattern: &str, ignore_case: bool) -> Result<Regex, String> {
-    RegexBuilder::new(pattern)
-        .case_insensitive(ignore_case)
-        .build()
-        .map_err(|error| {
-            format!(
-                "Invalid regular expression {}: {error}",
-                python_repr(pattern)
-            )
-        })
+fn compile_pattern(pattern: &str, ignore_case: bool) -> Result<PythonRegex, String> {
+    PythonRegex::compile(pattern, ignore_case).map_err(|error| {
+        format!(
+            "Invalid regular expression {}: {error}",
+            python_repr(pattern)
+        )
+    })
 }
 
 fn parse_max_pattern_kb(raw: &str) -> Result<f64, String> {
@@ -180,8 +177,8 @@ pub fn locate_pattern(
 }
 
 fn directory_output_path(input_path: Option<&str>, directory: &str) -> String {
-    let base = match input_path.and_then(|path| Path::new(path).file_stem()) {
-        Some(stem) => format!("{}_pattern_locate", stem.to_string_lossy()),
+    let base = match input_path.map(super::python_stem::python_stem) {
+        Some(stem) => format!("{}_pattern_locate", stem),
         None => "pattern_locate".to_string(),
     };
     Path::new(directory)
@@ -442,35 +439,11 @@ fn bind_file_chooser(
     mode: ChooserMode,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        let apply = move |file: gio::File| {
-            if let Some(path) = file.path() {
-                entry.set_text(&path.to_string_lossy());
-            }
-        };
-        match mode {
-            ChooserMode::OpenFile => {
-                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::SaveFile => {
-                dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-        }
-    });
+    let mode = match mode {
+        ChooserMode::OpenFile => super::file_chooser::ChooserMode::Open,
+        ChooserMode::SaveFile => super::file_chooser::ChooserMode::Save,
+    };
+    super::file_chooser::bind_entry_chooser(button, entry, window, mode, title);
 }
 
 #[cfg(test)]
@@ -570,7 +543,8 @@ mod tests {
             invalid.starts_with("Invalid regular expression '(': "),
             "{invalid:?}"
         );
-        assert!(compile_pattern("(?=A)", false).is_err());
+        assert!(compile_pattern("(?=A)", false).is_ok());
+        assert!(compile_pattern(r"(A)\1", false).is_ok());
 
         let same_path = root.join("same.fa");
         std::fs::write(&same_path, ">S\nAT\n").unwrap();

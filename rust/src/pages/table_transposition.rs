@@ -1,12 +1,12 @@
 use std::path::Path;
 use std::sync::mpsc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::Regex;
 
 use super::RunState;
 use super::file_line_count::split_lines;
+use super::python_regex::PythonRegex;
 use super::table_cast::python_repr;
 use super::table_column_select::split_regex;
 
@@ -32,14 +32,14 @@ pub fn read_table(in_path: &Path, separator: &str) -> Result<Vec<Vec<String>>, S
     let text = String::from_utf8_lossy(&bytes);
     let in_sep = normalize_separator(separator, false);
     let mut rows = Vec::new();
-    let mut pattern: Option<Regex> = None;
+    let mut pattern: Option<PythonRegex> = None;
 
     for line in split_lines(&text) {
         if line.starts_with('#') || is_ascii_blank(line) {
             continue;
         }
         if pattern.is_none() {
-            pattern = Some(Regex::new(in_sep).map_err(|error| {
+            pattern = Some(PythonRegex::compile(in_sep, false).map_err(|error| {
                 format!(
                     "Invalid input separator {}: {error}",
                     python_repr(separator)
@@ -155,10 +155,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         }
         let mut out_path = output_entry.text().trim().to_string();
         if !out_path.is_empty() && Path::new(&out_path).is_dir() {
-            let stem = Path::new(&in_path)
-                .file_stem()
-                .map(|stem| stem.to_string_lossy().into_owned())
-                .unwrap_or_default();
+            let stem = super::python_stem::python_stem(&in_path);
             out_path = Path::new(&out_path)
                 .join(format!("{stem}.transposed.xls"))
                 .to_string_lossy()
@@ -242,31 +239,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {

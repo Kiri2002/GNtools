@@ -125,11 +125,20 @@ pub(crate) fn parse_python_int(text: &str) -> Option<i128> {
         _ => false,
     };
     let mut magnitude: u128 = 0;
+    let mut overflowed = false;
     let mut saw_digit = false;
     let mut previous_was_digit = false;
     while let Some(character) = characters.next() {
         if let Some(value) = digit_value(character) {
-            magnitude = magnitude.checked_mul(10)?.checked_add(value as u128)?;
+            if !overflowed {
+                match magnitude
+                    .checked_mul(10)
+                    .and_then(|next| next.checked_add(value as u128))
+                {
+                    Some(next) => magnitude = next,
+                    None => overflowed = true,
+                }
+            }
             saw_digit = true;
             previous_was_digit = true;
         } else if character == '_' {
@@ -149,18 +158,25 @@ pub(crate) fn parse_python_int(text: &str) -> Option<i128> {
         return None;
     }
     if negative {
-        if magnitude == (i128::MAX as u128) + 1 {
+        if overflowed || magnitude > (i128::MAX as u128) {
+            Some(i128::MIN)
+        } else if magnitude == (i128::MAX as u128) + 1 {
             Some(i128::MIN)
         } else {
             Some(-(magnitude as i128))
         }
     } else {
-        i128::try_from(magnitude).ok()
+        if overflowed || magnitude > i128::MAX as u128 {
+            Some(i128::MAX)
+        } else {
+            Some(magnitude as i128)
+        }
     }
 }
 
 pub(crate) fn parse_python_int_i64(text: &str) -> Option<i64> {
-    i64::try_from(parse_python_int(text)?).ok()
+    let value = parse_python_int(text)?;
+    Some(i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX }))
 }
 
 /// Parse a non-empty run of Python decimal digits (the `\d+`/`isdigit` case,
@@ -174,6 +190,25 @@ pub(crate) fn parse_python_digits(text: &str) -> Option<i128> {
         return None;
     }
     parse_python_int(text)
+}
+
+/// Validate a non-empty run of Unicode decimal digits and canonicalize it the
+/// way `str(int(digits))` would, without limiting the number of digits.
+pub(crate) fn normalize_python_digits(text: &str) -> Option<String> {
+    if text.is_empty() {
+        return None;
+    }
+    let mut normalized = String::with_capacity(text.len());
+    for character in text.chars() {
+        let value = digit_value(character)?;
+        normalized.push(char::from(b'0' + value));
+    }
+    let trimmed = normalized.trim_start_matches('0');
+    if trimmed.is_empty() {
+        Some("0".to_string())
+    } else {
+        Some(trimmed.to_string())
+    }
 }
 
 pub(crate) fn parse_python_float(text: &str) -> Option<f64> {
@@ -222,8 +257,35 @@ mod tests {
         assert_eq!(parse_python_int("+_5"), None);
         assert_eq!(parse_python_int("x"), None);
         assert_eq!(parse_python_int(""), None);
+        assert_eq!(
+            parse_python_int("340282366920938463463374607431768211456"),
+            Some(i128::MAX)
+        );
+        assert_eq!(
+            parse_python_int("-340282366920938463463374607431768211456"),
+            Some(i128::MIN)
+        );
+        assert_eq!(
+            parse_python_int_i64("999999999999999999999999999999999999999999"),
+            Some(i64::MAX)
+        );
+        assert_eq!(
+            parse_python_int_i64("-999999999999999999999999999999999999999999"),
+            Some(i64::MIN)
+        );
+        assert_eq!(
+            parse_python_int("99999999999999999999999999999999999999999x"),
+            None
+        );
         assert_eq!(parse_python_digits("١٢"), Some(12));
         assert_eq!(parse_python_digits("+١٢"), None);
+        assert_eq!(
+            normalize_python_digits("000001234567890123456789012345678901234567890"),
+            Some("1234567890123456789012345678901234567890".to_string())
+        );
+        assert_eq!(normalize_python_digits("١٢"), Some("12".to_string()));
+        assert_eq!(normalize_python_digits("000"), Some("0".to_string()));
+        assert_eq!(normalize_python_digits("+12"), None);
     }
 
     #[test]

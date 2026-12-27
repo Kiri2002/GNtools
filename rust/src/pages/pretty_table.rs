@@ -1,11 +1,11 @@
 use std::path::Path;
 use std::sync::mpsc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::Regex;
 
 use super::RunState;
+use super::python_regex::PythonRegex;
 use super::table_cast::{py_splitlines, python_repr};
 
 const PREFIX: &str = "[PrettyTable]";
@@ -17,7 +17,7 @@ fn fix_gui_pattern(value: &str) -> String {
         .replace("\\n", "\n")
 }
 
-fn split_regex_options(pattern: &Regex, line: &str, maxsplit: usize) -> Vec<Option<String>> {
+fn split_regex_options(pattern: &PythonRegex, line: &str, maxsplit: usize) -> Vec<Option<String>> {
     let mut parts: Vec<Option<String>> = Vec::new();
     let mut last = 0;
     let mut splits = 0;
@@ -40,7 +40,7 @@ fn split_regex_options(pattern: &Regex, line: &str, maxsplit: usize) -> Vec<Opti
 }
 
 fn split_columns(
-    pattern: &Regex,
+    pattern: &PythonRegex,
     line: &str,
     limit: usize,
     from_last: bool,
@@ -85,12 +85,12 @@ pub fn pretty_table_text(
 ) -> Result<String, String> {
     let output_sep = fix_gui_pattern(out_sep);
     let lines = py_splitlines(text);
-    let mut pattern: Option<Regex> = None;
+    let mut pattern: Option<PythonRegex> = None;
     let mut output = String::new();
 
     for line in &lines {
         if pattern.is_none() {
-            pattern = Some(Regex::new(in_sep).map_err(|error| error.to_string())?);
+            pattern = Some(PythonRegex::compile(in_sep, false).map_err(|error| error.to_string())?);
         }
         let regex = pattern.as_ref().expect("separator regex was compiled");
         let columns = split_columns(regex, line, limit, from_last);
@@ -324,31 +324,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {

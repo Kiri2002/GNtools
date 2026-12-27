@@ -6,13 +6,12 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use gtk::gio;
 use gtk::prelude::*;
-use regex::RegexBuilder;
 
 use super::RunState;
 use super::gxf_io::{GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, read_gxf_text};
 use super::gxf_representative_id::representative_ids;
+use super::python_regex::PythonRegex;
 use super::table_cast::{py_splitlines, python_repr};
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -82,17 +81,13 @@ pub(crate) fn representative_gxf(
     if attach_pattern.trim().to_lowercase() == feature_pattern.trim().to_lowercase() {
         attach_pattern = "";
     }
-    let target_re = RegexBuilder::new(&format!("^(?:{feature_pattern})$"))
-        .case_insensitive(true)
-        .build()
+    let target_re = PythonRegex::compile(&format!("^(?:{feature_pattern})$"), true)
         .map_err(|error| format!("Invalid target feature pattern: {error}"))?;
     let attach_re = if attach_pattern.is_empty() {
         None
     } else {
         Some(
-            RegexBuilder::new(attach_pattern)
-                .case_insensitive(true)
-                .build()
+            PythonRegex::compile(attach_pattern, true)
                 .map_err(|error| format!("Invalid attaching feature pattern: {error}"))?,
         )
     };
@@ -169,10 +164,7 @@ pub(crate) fn representative_gxf(
 }
 
 fn file_stem(path: &str) -> String {
-    Path::new(path)
-        .file_stem()
-        .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_default()
+    super::python_stem::python_stem(path)
 }
 
 fn derived_output(in_path: &str) -> String {
@@ -408,31 +400,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 #[cfg(test)]

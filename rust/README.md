@@ -105,16 +105,18 @@ reaches parity.
   retention (first wins ties), unmatched and no-match warnings, output file
   and `<stem>_representative.fasta` directory derivation, 1,000,000-character
   preview truncation, and Result/Log tabs. Input is read before the output is
-  opened, so same-path output is safe. Grouping regexes use the Rust `regex`
-  crate; Python look-around and backreference patterns are not supported.
+  opened, so same-path output is safe. Grouping regexes use the shared
+  Python-compatible wrapper (Rust `regex` fast path with a `fancy-regex`
+  fallback).
 - **Sequence Pattern Locate** is ported end-to-end: regex sequence search with
   overlapping and case-insensitive options, character-based 1-based inclusive
   coordinates, zero-length-match skipping, max-pattern KB filtering, Unicode
   position mapping, TSV output with optional file and
   `<stem>_pattern_locate.tsv` directory derivation, 1,000,000-character
   preview truncation, and Result/Log tabs. Input is read before the output is
-  opened, so same-path output is safe. Patterns use the Rust `regex` crate;
-  Python look-around and backreference patterns are not supported.
+  opened, so same-path output is safe. Patterns use the shared
+  Python-compatible wrapper (Rust `regex` fast path with a `fancy-regex`
+  fallback for look-around, backreferences, conditionals and `\Z`).
 - **SSRminer** is ported end-to-end: `unit-min_repeats` pattern parsing with
   `;`/`:` separators and malformed/duplicate/positive diagnostics, file or
   pasted FASTA input, smallest-period tandem-repeat detection with overlap
@@ -131,7 +133,8 @@ reaches parity.
   1,000,000-character preview truncation, and Result/Log tabs. Input is read
   before outputs are opened, so a matching output suffix is safe.
 - **Fasta Extract (Recommended)** is ported end-to-end with in-process `mmft`
-  extraction: ID-list sanitization (header prefixes, `sp|`/`tr|` accession
+  extraction of plain, gzip, BGZF, zstd, bzip2 and xz inputs: ID-list
+  sanitization (header prefixes, `sp|`/`tr|` accession
   extraction, comma/range pass-through), loaded ID files truncated at 10,000
   lines, Extract/Filter and Match/Contain options, case-insensitive support,
   same-path input/output refusal, seqkit-style FASTA output (spaces/tabs kept,
@@ -241,7 +244,7 @@ reaches parity.
   chromosome maximum-endpoint tables, preview-buffer truncation behavior,
   optional output files, directory-derived names, overwrite/same-path
   validation, default target output, and warnings/notes. Target Feature uses
-  the Rust `regex` crate, so Python-only regex constructs are unsupported.
+  the shared Python-compatible regex wrapper.
 - **GXF Sequences Extract** is ported end-to-end: the native GFF3/GTF reader
   and feature/attribute discovery, the Initialize step with dynamic Feature
   Tag/Feature ID dropdowns and annotation-change invalidation, feature grouping
@@ -266,14 +269,14 @@ reaches parity.
   first-seen tie handling, `#TBtools#` ID stripping, parent-key fallback with
   first-warning reporting, no-valid-parent rows, default/directory/explicit
   output paths, and the exact result/log summaries. Target patterns use the
-  Rust `regex` crate, so Python-only regex constructs are unsupported.
+  shared Python-compatible regex wrapper.
 - **Representative GXF Obtain** is ported end-to-end: it reuses the
   representative-ID selection, keeps original GFF3/GTF lines for representative
   mRNAs, target-feature records, attaching-feature records (disabled when the
   pattern is blank or equals the target pattern), and representative gene
   records, with default/directory/explicit output paths, exact result/log
-  summaries, and target/attach pattern validation. Patterns use the Rust
-  `regex` crate.
+  summaries, and target/attach pattern validation. Patterns use the shared
+  Python-compatible regex wrapper.
 - **Gene Density Profile** is ported end-to-end: representative-GXF selection
   followed by midpoint floor-binning of representative mRNAs, no-length-file
   first-seen unsorted bin output and chromosome span tracking, optional
@@ -394,8 +397,7 @@ reaches parity.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
-  Regex separators use the Rust `regex` crate; Python look-around and
-  backreference patterns are not supported.
+  Regex separators use the shared Python-compatible regex wrapper.
 - **Table Collapse** is ported end-to-end: file input, regex separator,
   header/comment handling, duplicate-row merging with `;` joins, remove
   empty/duplicate and retain-first options, NA filling, short-line logs,
@@ -616,9 +618,13 @@ reaches parity.
 - Shared Python-compatible FASTA and ORF logic is in
   `rust/src/pages/fasta_id_utils.rs` and `rust/src/pages/orf_utils.rs`.
 - Shared Python-compatible numeric literal parsing (underscores only between
-  digits, Unicode decimal digits) is in `rust/src/pages/python_numeric.rs`;
-  Biopython-compatible GenBank record-ID precedence is in
-  `rust/src/pages/genbank_utils.rs`.
+  digits, Unicode decimal digits, arbitrary-length literals with saturating
+  bounded arithmetic) is in `rust/src/pages/python_numeric.rs`; the
+  Python-compatible regex wrapper is in `python_regex.rs` (Go/seqkit regex
+  translation in `go_regex.rs`), filename stems in `python_stem.rs`, Unicode
+  predicates and case mapping in `python_unicode.rs`, and file dialogs with
+  Python `last_dir` behaviour in `file_chooser.rs`. Biopython-compatible
+  GenBank record-ID precedence is in `rust/src/pages/genbank_utils.rs`.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -629,25 +635,20 @@ reaches parity.
 
 ## Known differences from the Python app
 
-- Regex inputs use the Rust `regex` crate. Python-only constructs
-  (look-around, backreferences, `\Z`, `\Q...\E`) and Go/seqkit ASCII Perl
-  classes are not fully supported; individual page bullets note constrained
-  fields.
-- File choosers do not restore or persist Python's `last_dir` setting.
-- Fasta Extract reads plain/gzip/BGZF inputs through `mmft`; inputs in bzip2,
-  xz or zstd that Python's external `seqkit` accepts are unsupported.
-- Default filenames for unusual names made only of leading dots can differ
-  because Rust uses `Path::file_stem` while Python uses `os.path.splitext`.
-- Python `repr()` escaping of non-printable Unicode and a few Unicode
-  case/alphabetic edge cases are not fully replicated in diagnostics.
-- Python integer fields accept arbitrary-precision integers; Rust accepts the
-  same underscore and Unicode-decimal syntax within `i128`/`usize` range.
+- User regex fields use a shared Python-compatible wrapper: the Rust `regex`
+  fast path covers common patterns and `fancy-regex` supplies look-around,
+  backreferences, conditionals and CPython `\Z`; Fasta Extract translates
+  Go/seqkit ASCII Perl classes and `\Q...\E`. Engine-specific corners (for
+  example Python inline ASCII/locale flags or rare Unicode case-folding
+  differences) may still differ.
+- Integer fields accept arbitrary-length Python literals, but operations use
+  `i64`/`i128`/`usize` and saturate values outside those ranges; Python keeps
+  exact integers. This only affects coordinates or counts far beyond real
+  data.
 - Pages that read their input before opening outputs (for example the ORF
   batch pages and several FASTA table pages) keep existing outputs when the
   input cannot be read, where Python truncates them first. Same-path
   input/output is safe on those pages.
-- NCBI HTTP failures use `curl --fail`, so the response body is not included
-  in error text; JSON parser error wording also differs from Python.
 
 ## Tests
 

@@ -3,10 +3,11 @@ use std::fs::File;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 
 use super::RunState;
+use super::python_unicode::is_alpha;
 use super::sequence_manipulate::{python_abspath, records_from_file, records_from_text};
 
 const NUCLEIC: &str = "ACGTUNRYSWKMBDHV";
@@ -41,7 +42,7 @@ fn single_letter(letter: &str) -> Option<char> {
 pub fn detect_seq_type(sequence: &str) -> String {
     let letters: HashSet<String> = sequence
         .chars()
-        .filter(|character| character.is_alphabetic())
+        .filter(|character| is_alpha(*character))
         .map(|character| character.to_uppercase().collect::<String>())
         .collect();
     if letters.is_empty() {
@@ -239,8 +240,8 @@ pub fn fasta_stats(
 }
 
 fn directory_output_path(input_path: Option<&str>, directory: &str, pasted_base: &str) -> String {
-    let base = match input_path.and_then(|path| Path::new(path).file_stem()) {
-        Some(stem) => format!("{}.stat", stem.to_string_lossy()),
+    let base = match input_path.map(super::python_stem::python_stem) {
+        Some(stem) => format!("{}.stat", stem),
         None => pasted_base.to_string(),
     };
     Path::new(directory)
@@ -491,35 +492,11 @@ fn bind_file_chooser(
     mode: ChooserMode,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        let apply = move |file: gio::File| {
-            if let Some(path) = file.path() {
-                entry.set_text(&path.to_string_lossy());
-            }
-        };
-        match mode {
-            ChooserMode::OpenFile => {
-                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::SaveFile => {
-                dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-        }
-    });
+    let mode = match mode {
+        ChooserMode::OpenFile => super::file_chooser::ChooserMode::Open,
+        ChooserMode::SaveFile => super::file_chooser::ChooserMode::Save,
+    };
+    super::file_chooser::bind_entry_chooser(button, entry, window, mode, title);
 }
 
 #[cfg(test)]
@@ -654,6 +631,10 @@ mod tests {
         assert_eq!(
             directory_output_path(None, &directory, "fasta_stats"),
             root.join("fasta_stats.tsv").to_string_lossy()
+        );
+        assert_eq!(
+            directory_output_path(Some("/tmp/in/..foo"), &directory, "x"),
+            root.join("..foo.stat.tsv").to_string_lossy()
         );
         let _ = std::fs::remove_dir_all(root);
     }

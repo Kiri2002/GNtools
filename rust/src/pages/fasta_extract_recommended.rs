@@ -1,12 +1,14 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::fs::File;
-use std::io::{BufWriter, Read, Write};
+use std::io::{BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::rc::Rc;
 
+use bzip2::read::MultiBzDecoder;
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use lzma_rust2::XzReader;
 use regex::{Regex, RegexBuilder};
 
 use super::RunState;
@@ -69,6 +71,21 @@ fn same_file(input: &Path, output: &Path) -> bool {
     }
 }
 
+fn open_fasta_reader(path: &Path) -> Result<mmft::Reader, String> {
+    let mut file = File::open(path).map_err(|error| error.to_string())?;
+    let mut magic = [0u8; 6];
+    let bytes = file.read(&mut magic).map_err(|error| error.to_string())?;
+    file.seek(SeekFrom::Start(0))
+        .map_err(|error| error.to_string())?;
+    if bytes >= 3 && &magic[..3] == b"BZh" {
+        return Ok(mmft::Reader::new(MultiBzDecoder::new(file)));
+    }
+    if bytes >= 6 && &magic[..6] == b"\xfd7zXZ\0" {
+        return Ok(mmft::Reader::new(XzReader::new(file, true)));
+    }
+    mmft::open(path).map_err(|error| error.to_string())
+}
+
 fn run_extraction(
     input: &str,
     output: &str,
@@ -86,7 +103,8 @@ fn run_extraction(
     let patterns = if contain {
         let mut regexes = Vec::with_capacity(pattern_ids.len());
         for id in &pattern_ids {
-            match RegexBuilder::new(id)
+            let translated = super::go_regex::translate(id);
+            match RegexBuilder::new(&translated)
                 .case_insensitive(case_insensitive)
                 .build()
             {
@@ -107,7 +125,7 @@ fn run_extraction(
                 .collect(),
         )
     };
-    let mut reader = mmft::open(input_path).map_err(|error| error.to_string())?;
+    let mut reader = open_fasta_reader(input_path)?;
     let output_file = File::create(output_path).map_err(|error| error.to_string())?;
     let mut writer = BufWriter::new(output_file);
     while let Some(record) = reader.next().map_err(|error| error.to_string())? {
@@ -309,9 +327,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         let id_textview = id_textview.clone();
         let log_textview = log_textview.clone();
         id_list_btn.connect_clicked(move |_| {
-            let dialog = gtk::FileDialog::new();
-            dialog.set_title("Select ID List File");
-            dialog.set_modal(true);
+            let dialog = super::file_chooser::create_dialog("Select ID List File");
             let id_textview = id_textview.clone();
             let log_textview = log_textview.clone();
             dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
@@ -421,35 +437,11 @@ fn bind_file_chooser(
     mode: ChooserMode,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        let apply = move |file: gio::File| {
-            if let Some(path) = file.path() {
-                entry.set_text(&path.to_string_lossy());
-            }
-        };
-        match mode {
-            ChooserMode::OpenFile => {
-                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::SaveFile => {
-                dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-        }
-    });
+    let mode = match mode {
+        ChooserMode::OpenFile => super::file_chooser::ChooserMode::Open,
+        ChooserMode::SaveFile => super::file_chooser::ChooserMode::Save,
+    };
+    super::file_chooser::bind_entry_chooser(button, entry, window, mode, title);
 }
 
 #[cfg(test)]
@@ -713,6 +705,75 @@ mod tests {
         .unwrap();
         assert_eq!(info, "[WARN] 0 patterns loaded from file\n");
         assert_eq!(std::fs::read_to_string(&empty_patterns).unwrap(), "");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn reads_bzip2_xz_and_zstd_inputs_like_seqkit() {
+        use std::io::Write;
+
+        let root = temp_path("compressed");
+        std::fs::create_dir_all(&root).unwrap();
+        let data = b">S1\nACGT\n>S2\nTTTT\n";
+
+        let bzip_input = root.join("input.fa.bz2");
+        let mut bzip = bzip2::write::BzEncoder::new(
+            std::fs::File::create(&bzip_input).unwrap(),
+            bzip2::Compression::best(),
+        );
+        bzip.write_all(data).unwrap();
+        bzip.finish().unwrap();
+        let bzip_output = root.join("bzip.fa");
+        run_extraction(
+            &bzip_input.to_string_lossy(),
+            &bzip_output.to_string_lossy(),
+            &["S1".to_string()],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&bzip_output).unwrap(),
+            ">S1\nACGT\n"
+        );
+
+        let xz_input = root.join("input.fa.xz");
+        let mut xz = lzma_rust2::XzWriter::new(
+            std::fs::File::create(&xz_input).unwrap(),
+            lzma_rust2::XzOptions::with_preset(6),
+        )
+        .unwrap();
+        xz.write_all(data).unwrap();
+        xz.finish().unwrap();
+        let xz_output = root.join("xz.fa");
+        run_extraction(
+            &xz_input.to_string_lossy(),
+            &xz_output.to_string_lossy(),
+            &["S2".to_string()],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(std::fs::read_to_string(&xz_output).unwrap(), ">S2\nTTTT\n");
+
+        let zstd_input = root.join("input.fa.zst");
+        std::fs::write(&zstd_input, zstd::encode_all(&data[..], 3).unwrap()).unwrap();
+        let zstd_output = root.join("zstd.fa");
+        run_extraction(
+            &zstd_input.to_string_lossy(),
+            &zstd_output.to_string_lossy(),
+            &["S1".to_string()],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&zstd_output).unwrap(),
+            ">S1\nACGT\n"
+        );
         let _ = std::fs::remove_dir_all(root);
     }
 }

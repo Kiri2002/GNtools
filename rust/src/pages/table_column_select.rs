@@ -5,18 +5,19 @@ use std::path::Path;
 use std::sync::mpsc;
 
 use flate2::read::MultiGzDecoder;
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::Regex;
+use regex::Regex as FixedRegex;
 
 use super::RunState;
+use super::python_regex::PythonRegex;
 use super::table_cast::{py_splitlines, python_repr};
 
 const PREFIX: &str = "[ColumnSelect]";
 
 /// Python `re.split` semantics with captured groups and trailing empties
 /// removed, matching the page's `_split`.
-pub(crate) fn split_regex(pattern: &Regex, line: &str) -> Vec<String> {
+pub(crate) fn split_regex(pattern: &PythonRegex, line: &str) -> Vec<String> {
     let mut parts: Vec<String> = Vec::new();
     let mut last = 0;
     for captures in pattern.captures_iter(line) {
@@ -71,7 +72,8 @@ pub fn table_column_select_text<F>(
 where
     F: FnMut(&str),
 {
-    let pattern = Regex::new(separator_pattern(separator)?).map_err(|error| error.to_string())?;
+    let pattern = PythonRegex::compile(separator_pattern(separator)?, false)
+        .map_err(|error| error.to_string())?;
     let lines = py_splitlines(text);
     let mut indices: Vec<isize> = Vec::new();
     let mut start = 0;
@@ -113,7 +115,7 @@ where
             break;
         }
     } else {
-        let spaces = Regex::new(r"\s+").map_err(|error| error.to_string())?;
+        let spaces = FixedRegex::new(r"\s+").map_err(|error| error.to_string())?;
         for name in selected_columns {
             if !name.starts_with("Column") {
                 log(&format!(
@@ -375,31 +377,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {

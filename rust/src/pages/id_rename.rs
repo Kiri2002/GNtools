@@ -180,8 +180,8 @@ pub fn rename_records(
 }
 
 fn directory_output_path(input_path: Option<&str>, directory: &str) -> String {
-    let base = match input_path.and_then(|path| Path::new(path).file_stem()) {
-        Some(stem) => format!("{}_renamed", stem.to_string_lossy()),
+    let base = match input_path.map(super::python_stem::python_stem) {
+        Some(stem) => format!("{}_renamed", stem),
         None => "renamed".to_string(),
     };
     Path::new(directory)
@@ -445,16 +445,14 @@ fn attach_map_browse(
     let log = log.clone();
     let window = window.clone();
     button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title("Select Rename Map File");
-        dialog.set_modal(true);
+        let dialog = super::file_chooser::create_dialog("Select Rename Map File");
         let map_textview = map_textview.clone();
         let log = log.clone();
         dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-            if let Ok(file) = result
-                && let Some(path) = file.path()
-            {
-                load_map_file(&path.to_string_lossy(), &map_textview, &log);
+            if let Ok(file) = result {
+                if let Some(path) = file.path() {
+                    load_map_file(&path.to_string_lossy(), &map_textview, &log);
+                }
             }
         });
     });
@@ -493,35 +491,11 @@ fn bind_file_chooser(
     mode: ChooserMode,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        let apply = move |file: gio::File| {
-            if let Some(path) = file.path() {
-                entry.set_text(&path.to_string_lossy());
-            }
-        };
-        match mode {
-            ChooserMode::OpenFile => {
-                dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-            ChooserMode::SaveFile => {
-                dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                    if let Ok(file) = result {
-                        apply(file);
-                    }
-                });
-            }
-        }
-    });
+    let mode = match mode {
+        ChooserMode::OpenFile => super::file_chooser::ChooserMode::Open,
+        ChooserMode::SaveFile => super::file_chooser::ChooserMode::Save,
+    };
+    super::file_chooser::bind_entry_chooser(button, entry, window, mode, title);
 }
 
 #[cfg(test)]

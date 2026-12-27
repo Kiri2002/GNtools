@@ -2,8 +2,8 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 use regex::Regex;
 
 use super::RunState;
@@ -158,8 +158,8 @@ fn detect_source_kind(source: &InputSource) -> Result<ContentKind, String> {
 fn normalize_id(value: &str) -> String {
     let lowered = value.trim().to_lowercase();
     let mut normalized = NORMALIZE_PREFIX_RE.replace(&lowered, "").into_owned();
-    if let Some(value) = super::python_numeric::parse_python_digits(&normalized) {
-        normalized = value.to_string();
+    if let Some(value) = super::python_numeric::normalize_python_digits(&normalized) {
+        normalized = value;
     }
     normalized
 }
@@ -784,21 +784,13 @@ fn bind_file_chooser(
     window: &gtk::Window,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
-                    entry.set_text(&path.to_string_lossy());
-                }
-            }
-        });
-    });
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
+        super::file_chooser::ChooserMode::Open,
+        title,
+    );
 }
 
 #[cfg(test)]

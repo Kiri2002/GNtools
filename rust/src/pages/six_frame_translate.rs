@@ -4,7 +4,7 @@ use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 
 use gtk::glib;
-use gtk::{gio, prelude::*};
+use gtk::prelude::*;
 
 use super::RunState;
 use super::fasta_id_utils::{format_fasta_record, parse_fasta_text, read_fasta_file, split_header};
@@ -223,13 +223,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         let mut output_path = output_entry.text().trim().to_string();
         if !output_path.is_empty() && Path::new(&output_path).is_dir() {
             let base = match input_path.as_deref() {
-                Some(input) => format!(
-                    "{}.six_frame.fa",
-                    Path::new(input)
-                        .file_stem()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                ),
+                Some(input) => format!("{}.six_frame.fa", super::python_stem::python_stem(input)),
                 None => "six_frame.fa".to_string(),
             };
             output_path = Path::new(&output_path)
@@ -374,31 +368,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_input_drop_target(entry: &gtk::Entry) {
@@ -450,10 +430,7 @@ fn add_output_drop_target(entry: &gtk::Entry, input_entry: &gtk::Entry) {
             } else {
                 format!(
                     "{}.six_frame.fa",
-                    Path::new(&input_file)
-                        .file_stem()
-                        .unwrap_or_default()
-                        .to_string_lossy()
+                    super::python_stem::python_stem(&input_file)
                 )
             };
             drop_entry.set_text(&path.join(base).to_string_lossy());

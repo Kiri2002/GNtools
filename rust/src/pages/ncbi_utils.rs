@@ -16,15 +16,21 @@ const NUCLEOTIDE_PREFIXES: [&str; 10] = [
 ];
 const PROTEIN_PREFIXES: [&str; 5] = ["NP_", "XP_", "WP_", "YP_", "AP_"];
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum NcbiHttpError {
+    Http { status: u16, body: String },
+    Transport(String),
+}
+
 pub(crate) trait NcbiHttp {
-    fn post(&mut self, url: &str, params: &[(String, String)]) -> Result<String, String>;
+    fn post(&mut self, url: &str, params: &[(String, String)]) -> Result<String, NcbiHttpError>;
     fn sleep(&mut self, seconds: f64);
 }
 
 pub(crate) struct CurlNcbiHttp;
 
 impl NcbiHttp for CurlNcbiHttp {
-    fn post(&mut self, url: &str, params: &[(String, String)]) -> Result<String, String> {
+    fn post(&mut self, url: &str, params: &[(String, String)]) -> Result<String, NcbiHttpError> {
         let executable =
             std::env::var_os("GNTOOLS_NCBI_CURL").unwrap_or_else(|| OsString::from("curl"));
         let mut command = Command::new(executable);
@@ -32,11 +38,12 @@ impl NcbiHttp for CurlNcbiHttp {
             .arg("--silent")
             .arg("--show-error")
             .arg("--location")
-            .arg("--fail")
             .arg("--max-time")
             .arg("40")
             .arg("--user-agent")
             .arg(USER_AGENT)
+            .arg("--write-out")
+            .arg("\n%{http_code}")
             .arg("--request")
             .arg("POST");
         for (key, value) in params {
@@ -47,16 +54,24 @@ impl NcbiHttp for CurlNcbiHttp {
         command.arg(url);
         let output = command
             .output()
-            .map_err(|error| format!("could not run curl: {error}"))?;
+            .map_err(|error| NcbiHttpError::Transport(format!("could not run curl: {error}")))?;
+        let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             let message = stderr.trim();
             if message.is_empty() {
-                return Err(format!("curl exited with status {}", output.status));
+                return Err(NcbiHttpError::Transport(format!(
+                    "curl exited with status {}",
+                    output.status
+                )));
             }
-            return Err(message.to_string());
+            return Err(NcbiHttpError::Transport(message.to_string()));
         }
-        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+        let (status, body) = split_curl_response(&stdout);
+        if status >= 400 {
+            return Err(NcbiHttpError::Http { status, body });
+        }
+        Ok(body)
     }
 
     fn sleep(&mut self, seconds: f64) {
@@ -149,15 +164,13 @@ impl NcbiClient {
 
         let url = format!("{EUTILS_BASE}{endpoint}");
         let mut last_error = String::new();
-        let mut last_code = None;
         for attempt in 0..=2 {
             self.throttle(http);
             match http.post(&url, &params) {
                 Ok(text) => {
                     if retmode == "json" {
                         if let Err(error) = json::parse(&text) {
-                            last_error = format!("invalid NCBI JSON: {error}");
-                            last_code = None;
+                            last_error = error;
                             if attempt < 2 {
                                 http.sleep(1.0 * (attempt + 1) as f64);
                             }
@@ -166,29 +179,25 @@ impl NcbiClient {
                     }
                     return Ok(text);
                 }
-                Err(error) => {
-                    last_code = http_status(&error);
-                    last_error = error;
-                    if let Some(code) = last_code {
-                        if !matches!(code, 429 | 500 | 502 | 503 | 504) {
-                            return Err(format!("NCBI HTTP {code}: {last_error}"));
-                        }
+                Err(NcbiHttpError::Http { status, body }) => {
+                    let body: String = body.chars().take(400).collect();
+                    last_error = format!("NCBI HTTP {status}: {body}");
+                    if !matches!(status, 429 | 500 | 502 | 503 | 504) {
+                        return Err(last_error);
                     }
                     if attempt < 2 {
-                        let wait = if matches!(last_code, Some(429 | 500 | 502 | 503 | 504)) {
-                            1.5 * (attempt + 1) as f64
-                        } else {
-                            1.0 * (attempt + 1) as f64
-                        };
-                        http.sleep(wait);
+                        http.sleep(1.5 * (attempt + 1) as f64);
+                    }
+                }
+                Err(NcbiHttpError::Transport(message)) => {
+                    last_error = message;
+                    if attempt < 2 {
+                        http.sleep(1.0 * (attempt + 1) as f64);
                     }
                 }
             }
         }
-        match last_code {
-            Some(code) => Err(format!("NCBI HTTP {code}: {last_error}")),
-            None => Err(last_error),
-        }
+        Err(last_error)
     }
 
     pub(crate) fn esearch(
@@ -210,7 +219,7 @@ impl NcbiClient {
             ],
             "json",
         )?;
-        let parsed = json::parse(&text).map_err(|error| format!("invalid NCBI JSON: {error}"))?;
+        let parsed = json::parse(&text)?;
         let Some(result) = parsed.get("esearchresult") else {
             return Ok(ESearchResult {
                 ids: Vec::new(),
@@ -270,7 +279,7 @@ impl NcbiClient {
             ],
             "json",
         )?;
-        let parsed = json::parse(&text).map_err(|error| format!("invalid NCBI JSON: {error}"))?;
+        let parsed = json::parse(&text)?;
         let mut linked = Vec::new();
         let mut seen = HashSet::new();
         if let Some(linksets) = parsed.get("linksets").and_then(Json::as_array) {
@@ -326,17 +335,16 @@ impl NcbiClient {
     }
 }
 
-fn http_status(error: &str) -> Option<u16> {
-    for token in error.split(|character: char| !character.is_ascii_digit()) {
-        if token.len() == 3 {
-            if let Ok(code) = token.parse::<u16>() {
-                if (400..600).contains(&code) {
-                    return Some(code);
-                }
-            }
+fn split_curl_response(output: &str) -> (u16, String) {
+    if let Some((body, status)) = output.rsplit_once('\n') {
+        if status.len() == 3
+            && status.bytes().all(|byte| byte.is_ascii_digit())
+            && let Ok(code) = status.parse::<u16>()
+        {
+            return (code, body.to_string());
         }
     }
-    None
+    (0, output.to_string())
 }
 
 fn home_dir() -> PathBuf {
@@ -356,6 +364,27 @@ pub(crate) fn config_file_path() -> PathBuf {
 fn read_config_json() -> Option<Json> {
     let text = fs::read_to_string(config_file_path()).ok()?;
     json::parse(&text).ok()
+}
+
+fn last_directory_from(path: &Path) -> Option<PathBuf> {
+    let text = fs::read_to_string(path).ok()?;
+    let parsed = json::parse(&text).ok()?;
+    parsed
+        .get("last_dir")
+        .and_then(Json::as_str)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+pub(crate) fn last_directory() -> Option<PathBuf> {
+    match read_config_json() {
+        Some(parsed) => match parsed.get("last_dir").and_then(Json::as_str) {
+            Some(_) => last_directory_from(&config_file_path()),
+            // Missing key: Python keeps its home-directory default.
+            None => Some(home_dir()),
+        },
+        None => Some(home_dir()),
+    }
 }
 
 pub(crate) fn config_value(key: &str, env_name: &str) -> String {
@@ -437,6 +466,31 @@ fn set_or_append_entry(entries: &mut Vec<(String, Json)>, key: &str, value: Json
     } else {
         entries.push((key.to_string(), value));
     }
+}
+
+fn update_config_at(path: &Path, key: &str, value: Json) -> Result<(), String> {
+    let mut entries = default_config_entries();
+    if let Ok(text) = fs::read_to_string(path) {
+        if let Ok(Json::Object(loaded)) = json::parse(&text) {
+            for (loaded_key, loaded_value) in loaded {
+                set_or_append_entry(&mut entries, &loaded_key, loaded_value);
+            }
+        }
+    }
+    set_or_append_entry(&mut entries, key, value);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    let text = json::to_pretty(&Json::Object(entries));
+    fs::write(path, text).map_err(|error| error.to_string())
+}
+
+pub(crate) fn save_last_directory(directory: &Path) -> Result<(), String> {
+    update_config_at(
+        &config_file_path(),
+        "last_dir",
+        Json::String(directory.to_string_lossy().into_owned()),
+    )
 }
 
 pub(crate) fn save_config_at(
@@ -959,16 +1013,20 @@ mod tests {
     use super::*;
 
     struct ScriptedHttp {
-        responses: std::collections::VecDeque<Result<String, String>>,
+        responses: std::collections::VecDeque<Result<String, NcbiHttpError>>,
         calls: Vec<(String, Vec<(String, String)>)>,
     }
 
     impl NcbiHttp for ScriptedHttp {
-        fn post(&mut self, url: &str, params: &[(String, String)]) -> Result<String, String> {
+        fn post(
+            &mut self,
+            url: &str,
+            params: &[(String, String)],
+        ) -> Result<String, NcbiHttpError> {
             self.calls.push((url.to_string(), params.to_vec()));
             self.responses
                 .pop_front()
-                .unwrap_or_else(|| Err("unexpected request".to_string()))
+                .unwrap_or_else(|| Err(NcbiHttpError::Transport("unexpected request".to_string())))
         }
 
         fn sleep(&mut self, _seconds: f64) {}
@@ -980,6 +1038,68 @@ mod tests {
             parse_id_list("# comment\nAB123, CD456;AB123  # inline\n\n  EF789  \n# tail\n");
         assert_eq!(ids, vec!["AB123", "CD456", "EF789"]);
         assert_eq!(duplicates, 1);
+    }
+
+    #[test]
+    fn curl_response_splits_status_and_body() {
+        assert_eq!(split_curl_response("\n200"), (200, String::new()));
+        assert_eq!(
+            split_curl_response("line1\nline2\n404"),
+            (404, "line1\nline2".to_string())
+        );
+        assert_eq!(split_curl_response("body\n"), (0, "body\n".to_string()));
+    }
+
+    #[test]
+    fn http_errors_include_truncated_bodies_and_retry_statuses() {
+        let mut http = ScriptedHttp {
+            responses: std::collections::VecDeque::from([Err(NcbiHttpError::Http {
+                status: 404,
+                body: "x".repeat(500),
+            })]),
+            calls: Vec::new(),
+        };
+        let mut client = NcbiClient::new("", "");
+        let error = client.esearch(&mut http, "nuccore", "x", 5, 0).unwrap_err();
+        assert_eq!(error, format!("NCBI HTTP 404: {}", "x".repeat(400)));
+        assert_eq!(http.calls.len(), 1);
+
+        let mut http = ScriptedHttp {
+            responses: std::collections::VecDeque::from([
+                Err(NcbiHttpError::Http {
+                    status: 503,
+                    body: "busy".to_string(),
+                }),
+                Err(NcbiHttpError::Http {
+                    status: 503,
+                    body: "busy".to_string(),
+                }),
+                Err(NcbiHttpError::Http {
+                    status: 503,
+                    body: "busy".to_string(),
+                }),
+            ]),
+            calls: Vec::new(),
+        };
+        let error = client.esearch(&mut http, "nuccore", "x", 5, 0).unwrap_err();
+        assert_eq!(error, "NCBI HTTP 503: busy");
+        assert_eq!(http.calls.len(), 3);
+    }
+
+    #[test]
+    fn json_errors_match_python_and_are_retried() {
+        let mut http = ScriptedHttp {
+            responses: std::collections::VecDeque::from([
+                Ok("not json".to_string()),
+                Ok("not json".to_string()),
+                Ok("not json".to_string()),
+            ]),
+            calls: Vec::new(),
+        };
+        let mut client = NcbiClient::new("", "");
+        let error = client.esearch(&mut http, "nuccore", "x", 5, 0).unwrap_err();
+        assert_eq!(error, "Expecting value: line 1 column 1 (char 0)");
+        assert_eq!(http.calls.len(), 3);
     }
 
     #[test]
@@ -1232,6 +1352,34 @@ mod tests {
             Some("7")
         );
         assert!(parsed.get("blast_db_dir").is_some());
+        let _ = std::fs::remove_dir_all(directory);
+    }
+
+    #[test]
+    fn last_directory_config_round_trips_and_preserves_other_keys() {
+        let unique = format!(
+            "gntools-rs-last-dir-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let directory = std::env::temp_dir().join(unique);
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("config.json");
+        std::fs::write(&path, "{\"custom\": \"keep\", \"last_dir\": \"/old/path\"}").unwrap();
+        update_config_at(&path, "last_dir", Json::String("/new/folder".to_string())).unwrap();
+        let parsed = json::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(parsed.get("custom").and_then(Json::as_str), Some("keep"));
+        assert_eq!(
+            parsed.get("last_dir").and_then(Json::as_str),
+            Some("/new/folder")
+        );
+        assert_eq!(
+            last_directory_from(&path),
+            Some(std::path::PathBuf::from("/new/folder"))
+        );
         let _ = std::fs::remove_dir_all(directory);
     }
 }

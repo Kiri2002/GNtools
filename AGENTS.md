@@ -1164,18 +1164,28 @@ on the tree button appears only in that mixed case.
   Split/Patch, CR-only line-ending handling, GXF Select early busy guard, and
   Phase Check report-time timestamps plus local Smart Mixed-ID timestamps.
   Shared literal parsing is in `rust/src/pages/python_numeric.rs` and shared
-  GenBank ID precedence in `rust/src/pages/genbank_utils.rs`. Remaining known
-  differences are listed in `rust/README.md`.
-- Rust regex-separator pages use the `regex` crate; Python regex features such
-  as look-around and backreferences are not supported there.
+  GenBank ID precedence in `rust/src/pages/genbank_utils.rs`.
+  A follow-up parity close-out added shared file choosers with Python
+  `last_dir` persistence, a `fancy-regex` fallback for Python regex
+  constructs plus Go/seqkit regex translation, bzip2/xz/zstd Fasta Extract
+  inputs, `os.path.splitext`-compatible filename stems, CPython
+  repr/Unicode predicates and final-sigma lowercasing, arbitrary-length
+  integer parsing with saturating bounded arithmetic, and NCBI HTTP
+  response-body/`JSONDecodeError` error text. Shared helpers are in
+  `file_chooser.rs`, `python_regex.rs`, `go_regex.rs`, `python_stem.rs`,
+  `python_unicode.rs` and `python_numeric.rs`. Remaining known differences are
+  listed in `rust/README.md`.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9, `flate2` 1,
   `hmmer-pure-rs` 0.8.1 (in-process HMMER 3.4 port), `cairo-rs` 0.22 (png, pdf
   and svg), `losat` 0.2 (in-process BLAST+ reimplementation), `mafft-rs` 0.3
-  (in-process MAFFT alignment), `mmft` 0.9 with default features disabled
-  (in-process FASTA/FASTQ reading/writing), `md-5` 0.10, `muscle` 5.3.0
+  (in-process MAFFT alignment), `mmft` 0.9 with default features disabled and
+  the zstd feature enabled (in-process FASTA/FASTQ reading/writing), `md-5`
+  0.10, `muscle` 5.3.0
   (in-process MUSCLE 5.3; crates.io release yanked and pinned in `Cargo.lock`),
-  `regex` 1 and `zip` 9 (deflate, bzip2 and lzma features).
+  `regex` 1, `fancy-regex` 0.22, `bzip2` 0.6, `lzma-rust2` 0.26,
+  `unicode-general-category` 1, `zstd` 0.13 (mmft feature and tests) and
+  `zip` 9 (deflate, bzip2 and lzma features).
   Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests and the
   NCBI E-utilities client (`GNTOOLS_REMOTE_BLAST_CURL` and
   `GNTOOLS_NCBI_CURL` override their executable paths).
@@ -1254,15 +1264,14 @@ on the tree button appears only in that mixed case.
   the last digits; KEGG Enrichment is REST-based; KEGG maps are new drawings;
   eggNOG-mapper is an external v3 dependency (eggNOG 7 database managed by GO Annotation); a few TBtools crashers (e.g. GO Level Count level 1, short emapper rows) now produce
   empty tables or log-and-skip.
-- Rust port parity notes: Python-only regex constructs and Go/seqkit ASCII
-  Perl classes are not fully supported in Rust regex fields; file choosers do
-  not restore/persist `last_dir`; Fasta Extract does not read seqkit-only
-  bzip2/xz/zstd inputs; default filenames for exotic dot-only names differ via
-  `Path::file_stem`; Python `repr()` of non-printable Unicode, a few Unicode
-  case/alphabetic edges and arbitrary-precision integers are not fully
-  replicated; NCBI HTTP error text omits response bodies; read-first pages
-  keep existing outputs where Python truncates them. See the "Known
-  differences from the Python app" section in `rust/README.md`.
+- Rust port parity notes: user regex fields use the shared `regex`/
+  `fancy-regex` wrapper for Python look-around, backreferences, conditionals
+  and `\Z`, and Fasta Extract translates Go/seqkit ASCII Perl classes and
+  `\Q...\E`; a few engine-specific regex corners remain. Integer fields accept
+  arbitrary-length literals but bounded computations saturate beyond
+  `i64`/`i128`/`usize`. Read-first pages keep existing outputs where Python
+  truncates them. See the "Known differences from the Python app" section in
+  `rust/README.md`.
 
 ## Local TBtools reference (v2.570)
 

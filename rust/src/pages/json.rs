@@ -43,16 +43,14 @@ impl Json {
 
 pub(crate) fn parse(text: &str) -> Result<Json, String> {
     let mut parser = Parser {
+        text,
         bytes: text.as_bytes(),
         index: 0,
     };
     let value = parser.parse_value(0)?;
     parser.skip_whitespace();
     if parser.index != parser.bytes.len() {
-        return Err(format!(
-            "unexpected trailing JSON data at byte {}",
-            parser.index
-        ));
+        return Err(parser.error_at("Extra data", parser.index));
     }
     Ok(value)
 }
@@ -139,11 +137,22 @@ fn write_pretty(value: &Json, depth: usize, output: &mut String) {
 }
 
 struct Parser<'a> {
+    text: &'a str,
     bytes: &'a [u8],
     index: usize,
 }
 
 impl Parser<'_> {
+    fn error_at(&self, message: &str, byte_index: usize) -> String {
+        let byte_index = byte_index.min(self.text.len());
+        let prefix = &self.text[..byte_index];
+        let line = prefix.matches('\n').count() + 1;
+        let line_start = prefix.rfind('\n').map_or(0, |index| index + 1);
+        let column = prefix[line_start..].chars().count() + 1;
+        let character = prefix.chars().count();
+        format!("{message}: line {line} column {column} (char {character})")
+    }
+
     fn skip_whitespace(&mut self) {
         while matches!(
             self.bytes.get(self.index),
@@ -179,8 +188,7 @@ impl Parser<'_> {
                 Ok(Json::Null)
             }
             Some(b'-' | b'0'..=b'9') => Ok(Json::Number(self.parse_number()?)),
-            Some(byte) => Err(format!("unexpected JSON byte {} at {}", byte, self.index)),
-            None => Err("unexpected end of JSON".to_string()),
+            Some(_) | None => Err(self.error_at("Expecting value", self.index)),
         }
     }
 
@@ -195,12 +203,15 @@ impl Parser<'_> {
         loop {
             self.skip_whitespace();
             if self.peek() != Some(b'"') {
-                return Err(format!("expected JSON object key at {}", self.index));
+                return Err(self.error_at(
+                    "Expecting property name enclosed in double quotes",
+                    self.index,
+                ));
             }
             let key = self.parse_string()?;
             self.skip_whitespace();
             if self.peek() != Some(b':') {
-                return Err(format!("expected ':' at {}", self.index));
+                return Err(self.error_at("Expecting ':' delimiter", self.index));
             }
             self.index += 1;
             let value = self.parse_value(depth)?;
@@ -208,14 +219,22 @@ impl Parser<'_> {
             self.skip_whitespace();
             match self.peek() {
                 Some(b',') => {
+                    let comma = self.index;
                     self.index += 1;
+                    self.skip_whitespace();
+                    if self.peek() == Some(b'}') {
+                        return Err(
+                            self.error_at("Illegal trailing comma before end of object", comma)
+                        );
+                    }
                 }
                 Some(b'}') => {
                     self.index += 1;
                     return Ok(Json::Object(entries));
                 }
-                Some(_) => return Err(format!("expected ',' or '}}' at {}", self.index)),
-                None => return Err("unterminated JSON object".to_string()),
+                Some(_) | None => {
+                    return Err(self.error_at("Expecting ',' delimiter", self.index));
+                }
             }
         }
     }
@@ -234,21 +253,30 @@ impl Parser<'_> {
             self.skip_whitespace();
             match self.peek() {
                 Some(b',') => {
+                    let comma = self.index;
                     self.index += 1;
+                    self.skip_whitespace();
+                    if self.peek() == Some(b']') {
+                        return Err(
+                            self.error_at("Illegal trailing comma before end of array", comma)
+                        );
+                    }
                 }
                 Some(b']') => {
                     self.index += 1;
                     return Ok(Json::Array(values));
                 }
-                Some(_) => return Err(format!("expected ',' or ']' at {}", self.index)),
-                None => return Err("unterminated JSON array".to_string()),
+                Some(_) | None => {
+                    return Err(self.error_at("Expecting ',' delimiter", self.index));
+                }
             }
         }
     }
 
     fn parse_string(&mut self) -> Result<String, String> {
+        let start = self.index;
         if self.peek() != Some(b'"') {
-            return Err(format!("expected JSON string at {}", self.index));
+            return Err(self.error_at("Expecting value", self.index));
         }
         self.index += 1;
         let mut output: Vec<u8> = Vec::new();
@@ -261,7 +289,7 @@ impl Parser<'_> {
                 }
                 b'\\' => {
                     let Some(escaped) = self.peek() else {
-                        return Err("unterminated JSON escape".to_string());
+                        return Err(self.error_at("Unterminated string starting at", start));
                     };
                     self.index += 1;
                     match escaped {
@@ -275,30 +303,32 @@ impl Parser<'_> {
                         b't' => output.push(b'\t'),
                         b'u' => {
                             if self.index + 4 > self.bytes.len() {
-                                return Err("incomplete JSON unicode escape".to_string());
+                                return Err(self.error_at("Invalid \\uXXXX escape", self.index - 1));
                             }
                             let hex = std::str::from_utf8(&self.bytes[self.index..self.index + 4])
-                                .map_err(|_| "invalid JSON unicode escape".to_string())?;
-                            let code = u32::from_str_radix(hex, 16)
-                                .map_err(|_| "invalid JSON unicode escape".to_string())?;
+                                .map_err(|_| {
+                                    self.error_at("Invalid \\uXXXX escape", self.index - 1)
+                                })?;
+                            let code = u32::from_str_radix(hex, 16).map_err(|_| {
+                                self.error_at("Invalid \\uXXXX escape", self.index - 1)
+                            })?;
                             self.index += 4;
                             let character = char::from_u32(code).unwrap_or('\u{FFFD}');
                             let mut buffer = [0u8; 4];
                             output.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
                         }
-                        _ => return Err(format!("invalid JSON escape at {}", self.index)),
+                        _ => {
+                            return Err(self.error_at("Invalid \\escape", self.index - 2));
+                        }
                     }
                 }
                 value if value < 0x20 => {
-                    return Err(format!(
-                        "control character in JSON string at {}",
-                        self.index
-                    ));
+                    return Err(self.error_at("Invalid control character at", self.index - 1));
                 }
                 value => output.push(value),
             }
         }
-        Err("unterminated JSON string".to_string())
+        Err(self.error_at("Unterminated string starting at", start))
     }
 
     fn parse_number(&mut self) -> Result<String, String> {
@@ -306,32 +336,33 @@ impl Parser<'_> {
         if self.peek() == Some(b'-') {
             self.index += 1;
         }
-        if matches!(self.peek(), Some(b'0'..=b'9')) {
-            while matches!(self.peek(), Some(b'0'..=b'9')) {
+        match self.peek() {
+            Some(b'0') => self.index += 1,
+            Some(b'1'..=b'9') => {
                 self.index += 1;
+                while matches!(self.peek(), Some(b'0'..=b'9')) {
+                    self.index += 1;
+                }
             }
-        } else {
-            return Err(format!("invalid JSON number at {}", self.index));
+            _ => return Err(self.error_at("Expecting value", start)),
         }
-        if self.peek() == Some(b'.') {
-            self.index += 1;
-            if !matches!(self.peek(), Some(b'0'..=b'9')) {
-                return Err(format!("invalid JSON number at {}", self.index));
-            }
+        if self.peek() == Some(b'.') && matches!(self.bytes.get(self.index + 1), Some(b'0'..=b'9'))
+        {
+            self.index += 2;
             while matches!(self.peek(), Some(b'0'..=b'9')) {
                 self.index += 1;
             }
         }
         if matches!(self.peek(), Some(b'e' | b'E')) {
-            self.index += 1;
-            if matches!(self.peek(), Some(b'+' | b'-')) {
-                self.index += 1;
+            let mut cursor = self.index + 1;
+            if matches!(self.bytes.get(cursor), Some(b'+' | b'-')) {
+                cursor += 1;
             }
-            if !matches!(self.peek(), Some(b'0'..=b'9')) {
-                return Err(format!("invalid JSON number at {}", self.index));
-            }
-            while matches!(self.peek(), Some(b'0'..=b'9')) {
-                self.index += 1;
+            if matches!(self.bytes.get(cursor), Some(b'0'..=b'9')) {
+                self.index = cursor + 1;
+                while matches!(self.peek(), Some(b'0'..=b'9')) {
+                    self.index += 1;
+                }
             }
         }
         Ok(String::from_utf8_lossy(&self.bytes[start..self.index]).into_owned())
@@ -341,7 +372,7 @@ impl Parser<'_> {
         if self.bytes.len() < self.index + expected.len()
             || &self.bytes[self.index..self.index + expected.len()] != expected
         {
-            return Err(format!("invalid JSON literal at {}", self.index));
+            return Err(self.error_at("Expecting value", self.index));
         }
         self.index += expected.len();
         Ok(())
@@ -378,6 +409,58 @@ mod tests {
     fn rejects_truncated_json() {
         assert!(parse("{\"idlist\":[\"1\"").is_err());
         assert!(parse("{\"a\":1} trailing").is_err());
+    }
+
+    #[test]
+    fn errors_match_cpython_json_messages() {
+        assert_eq!(
+            parse("").unwrap_err(),
+            "Expecting value: line 1 column 1 (char 0)"
+        );
+        assert_eq!(
+            parse("{").unwrap_err(),
+            "Expecting property name enclosed in double quotes: line 1 column 2 (char 1)"
+        );
+        assert_eq!(
+            parse("{\"a\":1").unwrap_err(),
+            "Expecting ',' delimiter: line 1 column 7 (char 6)"
+        );
+        assert_eq!(
+            parse("{\"a\":1} trailing").unwrap_err(),
+            "Extra data: line 1 column 9 (char 8)"
+        );
+        assert_eq!(
+            parse("[1,]").unwrap_err(),
+            "Illegal trailing comma before end of array: line 1 column 3 (char 2)"
+        );
+        assert_eq!(
+            parse("\"x\\q\"").unwrap_err(),
+            "Invalid \\escape: line 1 column 3 (char 2)"
+        );
+        assert_eq!(
+            parse("\"x\\u12\"").unwrap_err(),
+            "Invalid \\uXXXX escape: line 1 column 4 (char 3)"
+        );
+        assert_eq!(
+            parse("\"é\" x").unwrap_err(),
+            "Extra data: line 1 column 5 (char 4)"
+        );
+        assert_eq!(
+            parse("{\n  \"a\": }").unwrap_err(),
+            "Expecting value: line 2 column 8 (char 9)"
+        );
+        assert_eq!(
+            parse("{\"é\":1,}").unwrap_err(),
+            "Illegal trailing comma before end of object: line 1 column 7 (char 6)"
+        );
+        assert_eq!(
+            parse("01").unwrap_err(),
+            "Extra data: line 1 column 2 (char 1)"
+        );
+        assert_eq!(
+            parse("1.").unwrap_err(),
+            "Extra data: line 1 column 2 (char 1)"
+        );
     }
 
     #[test]

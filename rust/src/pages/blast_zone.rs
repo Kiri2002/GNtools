@@ -646,10 +646,7 @@ fn discover_databases(db_dir: &Path) -> Vec<(String, String)> {
         if extension != "pin" && extension != "nin" {
             continue;
         }
-        let Some(stem) = path.file_stem() else {
-            continue;
-        };
-        let name = stem.to_string_lossy().into_owned();
+        let name = super::python_stem::python_stem(&path);
         if seen.insert(name.clone()) {
             names.push(name);
         }
@@ -935,9 +932,7 @@ fn start_build_database(
 }
 
 fn open_new_database_chooser(state_rc: &Rc<RefCell<ZoneState>>, ui: &ZoneUi) {
-    let dialog = gtk::FileDialog::new();
-    dialog.set_title("Select FASTA or FastQ File to Build Database");
-    dialog.set_modal(true);
+    let dialog = super::file_chooser::create_dialog("Select FASTA or FastQ File to Build Database");
     let state_for_dialog = state_rc.clone();
     let ui_for_dialog = ui.clone();
     dialog.open(Some(&ui.window), None::<&gio::Cancellable>, move |result| {
@@ -2683,31 +2678,17 @@ fn bind_entry_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn handle_zone_event(state_rc: &Rc<RefCell<ZoneState>>, ui: &ZoneUi, event: ZoneEvent) {

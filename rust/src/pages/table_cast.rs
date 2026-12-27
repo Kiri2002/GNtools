@@ -3,10 +3,11 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::sync::mpsc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
 
 use super::RunState;
+use super::python_unicode::is_printable;
 
 const PREFIX: &str = "[TableCast]";
 
@@ -76,7 +77,7 @@ pub(crate) fn python_repr(value: &str) -> String {
                 repr.push('\\');
                 repr.push(current);
             }
-            current if current.is_control() => {
+            current if !is_printable(current) => {
                 let code = current as u32;
                 if code <= 0xFF {
                     let _ = write!(repr, "\\x{code:02x}");
@@ -311,31 +312,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {
@@ -385,6 +372,19 @@ mod tests {
         );
         assert_eq!(py_splitlines("a\n\n"), vec!["a", ""]);
         assert!(py_splitlines("").is_empty());
+    }
+
+    #[test]
+    fn python_repr_escapes_nonprintable_unicode_like_cpython() {
+        assert_eq!(python_repr("a\u{a0}b"), "'a\\xa0b'");
+        assert_eq!(python_repr("x\u{200b}y"), "'x\\u200by'");
+        assert_eq!(python_repr("l\u{2028}p"), "'l\\u2028p'");
+        assert_eq!(python_repr("del\u{7f}"), "'del\\x7f'");
+        assert_eq!(python_repr("\u{378}"), "'\\u0378'");
+        assert_eq!(python_repr("\u{e000}"), "'\\ue000'");
+        assert_eq!(python_repr("😀"), "'😀'");
+        assert_eq!(python_repr("a'b"), "\"a'b\"");
+        assert_eq!(python_repr("a'\"b"), "'a\\'\"b'");
     }
 
     #[test]

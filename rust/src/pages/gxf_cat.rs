@@ -281,10 +281,7 @@ fn cat_gxf<F: FnMut(&str)>(
 }
 
 fn input_stem(input: &str) -> String {
-    Path::new(input)
-        .file_stem()
-        .map(|stem| stem.to_string_lossy().into_owned())
-        .unwrap_or_default()
+    super::python_stem::python_stem(input)
 }
 
 fn default_output_path(first_input: &str, output: &str) -> String {
@@ -525,9 +522,7 @@ fn bind_multi_file_chooser(
     let text_view = text_view.clone();
     let window = window.clone();
     button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
+        let dialog = super::file_chooser::create_dialog(title);
         let text_view = text_view.clone();
         dialog.open_multiple(Some(&window), None::<&gio::Cancellable>, move |result| {
             let Ok(files) = result else {
@@ -552,21 +547,13 @@ fn bind_save_file_chooser(
     window: &gtk::Window,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
-                    entry.set_text(&path.to_string_lossy());
-                }
-            }
-        });
-    });
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
+        super::file_chooser::ChooserMode::Save,
+        title,
+    );
 }
 
 #[cfg(test)]

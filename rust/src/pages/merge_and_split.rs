@@ -68,7 +68,7 @@ fn records_from_path(path: &Path) -> Result<Vec<(String, String)>, String> {
 fn parse_python_positive_usize(text: &str) -> Option<usize> {
     let value = super::python_numeric::parse_python_int(text)?;
     if value > 0 {
-        usize::try_from(value).ok()
+        Some(usize::try_from(value).unwrap_or(usize::MAX))
     } else {
         None
     }
@@ -387,8 +387,8 @@ fn first_merge_path(text: &str) -> Option<String> {
 }
 
 fn merge_directory_output(first_input: Option<&str>, directory: &str) -> String {
-    let base = match first_input.and_then(|path| Path::new(path).file_stem()) {
-        Some(stem) => format!("{}_merged", stem.to_string_lossy()),
+    let base = match first_input.map(super::python_stem::python_stem) {
+        Some(stem) => format!("{}_merged", stem),
         None => "merged".to_string(),
     };
     Path::new(directory)
@@ -398,8 +398,8 @@ fn merge_directory_output(first_input: Option<&str>, directory: &str) -> String 
 }
 
 fn split_directory_prefix(input_path: Option<&str>, directory: &str) -> String {
-    let base = match input_path.and_then(|path| Path::new(path).file_stem()) {
-        Some(stem) => format!("{}_split", stem.to_string_lossy()),
+    let base = match input_path.map(super::python_stem::python_stem) {
+        Some(stem) => format!("{}_split", stem),
         None => "split".to_string(),
     };
     Path::new(directory)
@@ -726,9 +726,7 @@ fn bind_merge_list_chooser(button: &gtk::Button, text_view: &gtk::TextView, wind
     let text_view = text_view.clone();
     let window = window.clone();
     button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title("Select Fasta Files");
-        dialog.set_modal(true);
+        let dialog = super::file_chooser::create_dialog("Select Fasta Files");
         let text_view = text_view.clone();
         dialog.open_multiple(Some(&window), None::<&gio::Cancellable>, move |result| {
             let Ok(files) = result else {
@@ -753,21 +751,13 @@ fn bind_open_chooser(
     window: &gtk::Window,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
-                    entry.set_text(&path.to_string_lossy());
-                }
-            }
-        });
-    });
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
+        super::file_chooser::ChooserMode::Open,
+        title,
+    );
 }
 
 fn bind_save_chooser(
@@ -776,30 +766,20 @@ fn bind_save_chooser(
     window: &gtk::Window,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
-        dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-            if let Ok(file) = result {
-                if let Some(path) = file.path() {
-                    entry.set_text(&path.to_string_lossy());
-                }
-            }
-        });
-    });
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
+        super::file_chooser::ChooserMode::Save,
+        title,
+    );
 }
 
 fn bind_split_prefix_chooser(button: &gtk::Button, entry: &gtk::Entry, window: &gtk::Window) {
     let entry = entry.clone();
     let window = window.clone();
     button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title("Set Output Fasta File Prefix");
-        dialog.set_modal(true);
+        let dialog = super::file_chooser::create_dialog("Set Output Fasta File Prefix");
         let entry = entry.clone();
         dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
             if let Ok(file) = result {

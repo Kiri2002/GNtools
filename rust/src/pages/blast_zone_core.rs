@@ -9,6 +9,7 @@ use super::blast_defaults::{
     detect_sequence_file_type_default, fastq_to_fasta, sequence_file_format,
 };
 use super::blast_xml;
+use super::python_unicode::is_alpha;
 
 pub(crate) type DbGroups = Vec<(String, String)>;
 
@@ -286,7 +287,7 @@ pub(crate) fn detect_sequence_type_file(path: &Path) -> String {
             continue;
         }
         for character in line.trim().to_uppercase().chars() {
-            if character.is_alphabetic() || character == '*' {
+            if is_alpha(character) || character == '*' {
                 sequence_chars.insert(character);
                 chars_read += 1;
             }

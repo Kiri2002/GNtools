@@ -197,9 +197,7 @@ fn bind_add_files(button: &gtk::Button, text_view: &gtk::TextView, window: &gtk:
     let text_view = text_view.clone();
     let window = window.clone();
     button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title("Add Files");
-        dialog.set_modal(true);
+        let dialog = super::file_chooser::create_dialog("Add Files");
         let text_view = text_view.clone();
         dialog.open_multiple(Some(&window), None::<&gio::Cancellable>, move |result| {
             let Ok(files) = result else {

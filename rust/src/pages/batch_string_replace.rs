@@ -1,12 +1,12 @@
 use std::path::Path;
 use std::sync::mpsc;
 
+use gtk::glib;
 use gtk::prelude::*;
-use gtk::{gio, glib};
-use regex::{Captures, Regex};
 
 use super::RunState;
 use super::file_line_count::split_lines;
+use super::python_regex::{PythonCaptures, PythonRegex};
 use super::table_cast::py_splitlines;
 
 const PREFIX: &str = "[Replace]";
@@ -16,7 +16,7 @@ fn read_text(path: &Path) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-fn build_replacement(replacement: &str, captures: &Captures<'_>) -> String {
+fn build_replacement(replacement: &str, captures: &PythonCaptures<'_>) -> String {
     let characters: Vec<char> = replacement.chars().collect();
     let mut output = String::new();
     let mut index = 0;
@@ -50,7 +50,7 @@ fn build_replacement(replacement: &str, captures: &Captures<'_>) -> String {
     output
 }
 
-fn apply_replacement(pattern: &Regex, replacement: &str, text: &str) -> String {
+fn apply_replacement(pattern: &PythonRegex, replacement: &str, text: &str) -> String {
     let mut output = String::new();
     let mut last = 0;
     for captures in pattern.captures_iter(text) {
@@ -65,7 +65,11 @@ fn apply_replacement(pattern: &Regex, replacement: &str, text: &str) -> String {
     output
 }
 
-fn parse_replacement_map<F>(text: &str, full_word_match: bool, log: &mut F) -> Vec<(Regex, String)>
+fn parse_replacement_map<F>(
+    text: &str,
+    full_word_match: bool,
+    log: &mut F,
+) -> Vec<(PythonRegex, String)>
 where
     F: FnMut(&str),
 {
@@ -91,7 +95,7 @@ where
         } else {
             pattern_text.to_string()
         };
-        match Regex::new(&pattern_source) {
+        match PythonRegex::compile(&pattern_source, false) {
             Ok(pattern) => entries.push((pattern, replacement.to_string())),
             Err(error) => log(&format!("{PREFIX} Skip map line {}: {error}", index + 1)),
         }
@@ -99,7 +103,7 @@ where
     entries
 }
 
-fn replace_lines(lines: Vec<String>, entries: &[(Regex, String)]) -> Vec<String> {
+fn replace_lines(lines: Vec<String>, entries: &[(PythonRegex, String)]) -> Vec<String> {
     lines
         .into_iter()
         .map(|mut line| {
@@ -290,31 +294,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn add_drop_target(entry: &gtk::Entry) {

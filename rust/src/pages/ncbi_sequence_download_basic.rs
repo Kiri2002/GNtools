@@ -347,31 +347,17 @@ fn bind_file_chooser(
     save: bool,
     title: &'static str,
 ) {
-    let entry = entry.clone();
-    let window = window.clone();
-    button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title(title);
-        dialog.set_modal(true);
-        let entry = entry.clone();
+    super::file_chooser::bind_entry_chooser(
+        button,
+        entry,
+        window,
         if save {
-            dialog.save(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
+            super::file_chooser::ChooserMode::Save
         } else {
-            dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
-                if let Ok(file) = result {
-                    if let Some(path) = file.path() {
-                        entry.set_text(&path.to_string_lossy());
-                    }
-                }
-            });
-        }
-    });
+            super::file_chooser::ChooserMode::Open
+        },
+        title,
+    );
 }
 
 fn bind_id_file_chooser(
@@ -384,9 +370,7 @@ fn bind_id_file_chooser(
     let log_view = log_view.clone();
     let window = window.clone();
     button.connect_clicked(move |_| {
-        let dialog = gtk::FileDialog::new();
-        dialog.set_title("Select ID List File");
-        dialog.set_modal(true);
+        let dialog = super::file_chooser::create_dialog("Select ID List File");
         let textview = textview.clone();
         let log_view = log_view.clone();
         dialog.open(Some(&window), None::<&gio::Cancellable>, move |result| {
@@ -500,6 +484,7 @@ fn add_output_drop_target(entry: &gtk::Entry, format_dropdown: &gtk::DropDown) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::ncbi_utils::NcbiHttpError;
     use super::*;
     use std::collections::VecDeque;
     use std::sync::atomic::{AtomicU64, Ordering};
@@ -507,16 +492,20 @@ mod tests {
     static NEXT_ID: AtomicU64 = AtomicU64::new(0);
 
     struct ScriptedHttp {
-        responses: VecDeque<Result<String, String>>,
+        responses: VecDeque<Result<String, NcbiHttpError>>,
         calls: Vec<(String, Vec<(String, String)>)>,
     }
 
     impl NcbiHttp for ScriptedHttp {
-        fn post(&mut self, url: &str, params: &[(String, String)]) -> Result<String, String> {
+        fn post(
+            &mut self,
+            url: &str,
+            params: &[(String, String)],
+        ) -> Result<String, NcbiHttpError> {
             self.calls.push((url.to_string(), params.to_vec()));
             self.responses
                 .pop_front()
-                .unwrap_or_else(|| Err("unexpected request".to_string()))
+                .unwrap_or_else(|| Err(NcbiHttpError::Transport("unexpected request".to_string())))
         }
 
         fn sleep(&mut self, _seconds: f64) {}
