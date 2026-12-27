@@ -1,3 +1,6 @@
+use bio::alignment::AlignmentOperation::{Del, Ins, Match, Subst, Xclip, Yclip};
+use bio::alignment::pairwise::Aligner;
+
 use super::tau_calc::java_double_to_string;
 
 const BLOSUM62_ALPHABET: &str = "ARNDCQEGHILKMFPSTWYVBZX*.";
@@ -96,6 +99,8 @@ const BLOSUM62: [[i32; 25]; 25] = [
 
 const GAP_OPEN: f32 = 10.0;
 const GAP_EXTENSION: f32 = 0.5;
+/// BLOSUM62 scores are integral; scale by two so the 0.5 gap extension stays exact.
+const SCORE_SCALE: i32 = 2;
 
 fn match_score(left: char, right: char) -> i32 {
     let left_index = BLOSUM62_ALPHABET
@@ -110,209 +115,80 @@ fn match_score(left: char, right: char) -> i32 {
     }
 }
 
-fn score(left: char, right: char) -> f32 {
-    match_score(left, right) as f32
-}
-
 fn align_sequences(x_seq: &str, y_seq: &str) -> Result<f32, String> {
-    let x_original: Vec<char> = x_seq.chars().collect();
-    let y_original: Vec<char> = y_seq.chars().collect();
-    let x_aligned: Vec<char> = x_seq.chars().flat_map(char::to_uppercase).collect();
-    let y_aligned: Vec<char> = y_seq.chars().flat_map(char::to_uppercase).collect();
-    let x_len = x_aligned.len();
-    let y_len = y_aligned.len();
-    if x_len == 0 || y_len == 0 {
+    if x_seq.is_empty() || y_seq.is_empty() {
         return Err("Cannot align an empty sequence".to_string());
     }
-
-    let mut match_run = vec![vec![0.0f32; y_len]; x_len];
-    let mut y_gap_run = vec![vec![0.0f32; y_len]; x_len];
-    let mut x_gap_run = vec![vec![0.0f32; y_len]; x_len];
-    match_run[0][0] = score(x_aligned[0], y_aligned[0]);
-    y_gap_run[0][0] = -GAP_OPEN;
-    x_gap_run[0][0] = -GAP_OPEN;
-
-    for x_pos in 1..x_len {
-        match_run[x_pos][0] = score(x_aligned[x_pos], y_aligned[0]);
-        let x_open_gap = match_run[x_pos - 1][0] - GAP_OPEN;
-        let x_extend_gap = x_gap_run[x_pos - 1][0] - GAP_EXTENSION;
-        x_gap_run[x_pos][0] = if x_open_gap > x_extend_gap {
-            x_open_gap
-        } else {
-            x_extend_gap
-        };
-        y_gap_run[x_pos][0] = -GAP_OPEN;
-    }
-    y_gap_run[x_len - 1][0] = 0.0;
-
-    for y_pos in 1..y_len {
-        match_run[0][y_pos] = score(x_aligned[0], y_aligned[y_pos]);
-        let y_open_gap = match_run[0][y_pos - 1] - GAP_OPEN;
-        let y_extend_gap = y_gap_run[0][y_pos - 1] - GAP_EXTENSION;
-        y_gap_run[0][y_pos] = if y_open_gap > y_extend_gap {
-            y_open_gap
-        } else {
-            y_extend_gap
-        };
-        x_gap_run[0][y_pos] = -GAP_OPEN;
-    }
-    x_gap_run[0][y_len - 1] = 0.0;
-
-    for y_pos in 1..y_len {
-        for x_pos in 1..x_len {
-            let cur_match_score = score(x_aligned[x_pos], y_aligned[y_pos]);
-            let pre_match_score = match_run[x_pos - 1][y_pos - 1];
-            let pre_x_gap_score = x_gap_run[x_pos - 1][y_pos - 1];
-            let pre_y_gap_score = y_gap_run[x_pos - 1][y_pos - 1];
-            if pre_match_score > pre_x_gap_score && pre_match_score > pre_y_gap_score {
-                match_run[x_pos][y_pos] = cur_match_score + pre_match_score;
-            } else if pre_x_gap_score > pre_y_gap_score {
-                match_run[x_pos][y_pos] = cur_match_score + pre_x_gap_score;
+    let x_original: Vec<char> = x_seq.chars().collect();
+    let y_original: Vec<char> = y_seq.chars().collect();
+    let x_aligned: Vec<u8> = x_original
+        .iter()
+        .map(|character| {
+            if character.is_ascii() {
+                character.to_ascii_uppercase() as u8
             } else {
-                match_run[x_pos][y_pos] = cur_match_score + pre_y_gap_score;
+                b'X'
             }
-
-            let (cur_y_open_gap, cur_y_extension_gap) = if y_pos == y_len - 1 {
-                (
-                    match_run[x_pos - 1][y_pos],
-                    x_gap_run[x_pos - 1][y_pos] - GAP_EXTENSION,
-                )
+        })
+        .collect();
+    let y_aligned: Vec<u8> = y_original
+        .iter()
+        .map(|character| {
+            if character.is_ascii() {
+                character.to_ascii_uppercase() as u8
             } else {
-                let mut open = match_run[x_pos - 1][y_pos];
-                if match_run[x_pos - 1][y_pos] < y_gap_run[x_pos - 1][y_pos] {
-                    open = y_gap_run[x_pos - 1][y_pos];
-                }
-                (open - GAP_OPEN, x_gap_run[x_pos - 1][y_pos] - GAP_EXTENSION)
-            };
-            x_gap_run[x_pos][y_pos] = if cur_y_open_gap > cur_y_extension_gap {
-                cur_y_open_gap
-            } else {
-                cur_y_extension_gap
-            };
+                b'X'
+            }
+        })
+        .collect();
 
-            let (cur_x_open_gap, cur_x_extension_gap) = if x_pos == x_len - 1 {
-                (
-                    match_run[x_pos][y_pos - 1],
-                    y_gap_run[x_pos][y_pos - 1] - GAP_EXTENSION,
-                )
-            } else {
-                let open = if match_run[x_pos][y_pos - 1] > x_gap_run[x_pos][y_pos - 1] {
-                    match_run[x_pos][y_pos - 1]
-                } else {
-                    x_gap_run[x_pos][y_pos - 1]
-                };
-                (open - GAP_OPEN, y_gap_run[x_pos][y_pos - 1] - GAP_EXTENSION)
-            };
-            y_gap_run[x_pos][y_pos] = if cur_x_open_gap > cur_x_extension_gap {
-                cur_x_open_gap
-            } else {
-                cur_x_extension_gap
-            };
-        }
-    }
+    // Standard global Needleman-Wunsch using bio's affine-gap engine.
+    let mut aligner = Aligner::with_capacity(
+        x_aligned.len(),
+        y_aligned.len(),
+        -((GAP_OPEN * SCORE_SCALE as f32) as i32),
+        -((GAP_EXTENSION * SCORE_SCALE as f32) as i32),
+        |left: u8, right: u8| SCORE_SCALE * match_score(left as char, right as char),
+    );
+    let alignment = aligner.global(&x_aligned, &y_aligned);
 
-    const UP: u8 = 1;
-    const LEFT: u8 = 2;
-    const LEFT_UP: u8 = 3;
-    let mut direct = vec![vec![0u8; y_len]; x_len];
-    let mut previous_direction = 0u8;
-    let mut x_pos = x_len as isize - 1;
-    let mut y_pos = y_len as isize - 1;
-    while x_pos >= 0 && y_pos >= 0 {
-        let x = x_pos as usize;
-        let y = y_pos as usize;
-        let cur_match_score = match_run[x][y];
-        let cur_y_gap_score = y_gap_run[x][y];
-        let cur_x_gap_score = x_gap_run[x][y];
-        if previous_direction == UP
-            && x_pos + 1 < x_len as isize
-            && (if y_pos == 0 { 0.0 } else { GAP_EXTENSION })
-                == x_gap_run[x][y] - x_gap_run[x + 1][y]
-        {
-            direct[x][y] = UP;
-            previous_direction = UP;
-            x_pos -= 1;
-            continue;
-        }
-        if previous_direction == LEFT
-            && y_pos + 1 < y_len as isize
-            && (if x_pos == 0 { 0.0 } else { GAP_EXTENSION })
-                == y_gap_run[x][y] - y_gap_run[x][y + 1]
-        {
-            direct[x][y] = LEFT;
-            previous_direction = LEFT;
-            y_pos -= 1;
-            continue;
-        }
-        if cur_match_score >= cur_y_gap_score && cur_match_score >= cur_x_gap_score {
-            direct[x][y] = LEFT_UP;
-            previous_direction = LEFT_UP;
-            x_pos -= 1;
-            y_pos -= 1;
-            continue;
-        }
-        if cur_y_gap_score > cur_x_gap_score {
-            direct[x][y] = LEFT;
-            previous_direction = LEFT;
-            y_pos -= 1;
-            continue;
-        }
-        direct[x][y] = UP;
-        previous_direction = UP;
-        x_pos -= 1;
-    }
-    while x_pos >= 0 {
-        direct[x_pos as usize][0] = UP;
-        x_pos -= 1;
-    }
-    while y_pos >= 0 {
-        direct[0][y_pos as usize] = LEFT;
-        y_pos -= 1;
-    }
-
-    let mut x_alignment = Vec::new();
-    let mut y_alignment = Vec::new();
-    let mut x_pos = x_len as isize - 1;
-    let mut y_pos = y_len as isize - 1;
-    while x_pos >= 0 && y_pos >= 0 {
-        let direction = direct[x_pos as usize][y_pos as usize];
-        if direction == LEFT_UP {
-            x_alignment.push(x_original[x_pos as usize]);
-            y_alignment.push(y_original[y_pos as usize]);
-            x_pos -= 1;
-            y_pos -= 1;
-        } else if direction == UP {
-            x_alignment.push(x_original[x_pos as usize]);
-            y_alignment.push('-');
-            x_pos -= 1;
-        } else {
-            x_alignment.push('-');
-            y_alignment.push(y_original[y_pos as usize]);
-            y_pos -= 1;
-        }
-    }
-    while x_pos >= 0 {
-        x_alignment.push(x_original[x_pos as usize]);
-        y_alignment.push('-');
-        x_pos -= 1;
-    }
-    while y_pos >= 0 {
-        x_alignment.push('-');
-        y_alignment.push(y_original[y_pos as usize]);
-        y_pos -= 1;
-    }
-    x_alignment.reverse();
-    y_alignment.reverse();
-
+    let mut x_index = 0usize;
+    let mut y_index = 0usize;
     let mut similarity_count = 0usize;
-    for (x_char, y_char) in x_alignment.iter().zip(y_alignment.iter()) {
-        if x_char == y_char
-            || (*x_char != '-' && *y_char != '-' && match_score(*x_char, *y_char) > 0)
-        {
-            similarity_count += 1;
+    let mut align_len = 0usize;
+    for operation in alignment.operations {
+        match operation {
+            Match | Subst => {
+                let x_char = x_original[x_index];
+                let y_char = y_original[y_index];
+                if x_char == y_char
+                    || (x_char != '-' && y_char != '-' && match_score(x_char, y_char) > 0)
+                {
+                    similarity_count += 1;
+                }
+                align_len += 1;
+                x_index += 1;
+                y_index += 1;
+            }
+            Ins => {
+                align_len += 1;
+                x_index += 1;
+            }
+            Del => {
+                align_len += 1;
+                y_index += 1;
+            }
+            Xclip(length) => {
+                align_len += length;
+                x_index += length;
+            }
+            Yclip(length) => {
+                align_len += length;
+                y_index += length;
+            }
         }
     }
-    let align_len = x_alignment.len();
+    debug_assert_eq!((x_index, y_index), (x_original.len(), y_original.len()));
     Ok(similarity_count as f32 / align_len as f32)
 }
 
@@ -427,15 +303,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn needleman_wunsch_similarity_matches_python() {
+    fn similarity_uses_standard_global_alignment() {
         let a = "MKTAYIAKQRQISFVKSHFSRQDILDLWIYHTQGYFP";
         let b = "MKTAYIAKQRQISFVKSHFSRQDILDLWIYHTQGYAA";
         let c = "MKTAYIAKQRQISFVKSHFSAQDILDLWIYHTQGYFP";
         for (left, right, expected) in [
             (a, a, 1.0f32),
-            (a, b, 0.9459459185600281f32),
-            (a, c, 0.9729729890823364f32),
-            (b, c, 0.9189189076423645f32),
+            (a, b, 35.0f32 / 37.0f32),
+            (a, c, 36.0f32 / 37.0f32),
+            (b, c, 34.0f32 / 37.0f32),
         ] {
             let value = similarity(left, right).unwrap();
             assert_eq!(value.to_bits(), expected.to_bits());
@@ -443,6 +319,12 @@ mod tests {
         assert_eq!(
             similarity("", "A").unwrap_err(),
             "Cannot align an empty sequence"
+        );
+        assert_eq!(similarity("JOU", "JOU").unwrap(), 1.0);
+        assert_eq!(similarity("αβ", "αβ").unwrap(), 1.0);
+        assert_eq!(
+            similarity(a, b).unwrap().to_bits(),
+            similarity(b, a).unwrap().to_bits()
         );
     }
 

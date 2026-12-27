@@ -1096,11 +1096,11 @@ differences.
   summary table in `rust/src/pages/quick_protein_anno.rs`. Quick Gene Family
   Identification is ported end-to-end with LOSAT's in-process BLASTP:
   `<db>.s2s` self-BLAST cache,
-  FASTA ID simplification, auto-fill with BLOSUM62 free-end-gap
-  Needleman-Wunsch similarity, ID-set/FASTA/q2s outputs, default prefix and
-  exact result/log text in `rust/src/pages/quick_gene_family.rs`; its DIAMOND
+  FASTA ID simplification, auto-fill with standard global BLOSUM62
+  affine-gap alignment via `bio` 4.2.2, ID-set/FASTA/q2s outputs, default
+  prefix and exact result/log text in `rust/src/pages/quick_gene_family.rs`; its DIAMOND
   checkbox is disabled. Shared FASTA index helpers are in
-  `rust/src/pages/fasta_index.rs` and the NW/BLOSUM62 helpers in
+  `rust/src/pages/fasta_index.rs` and the protein-alignment helpers in
   `rust/src/pages/protein_align.rs`. e-Genome Walking / e-RACE is ported
   end-to-end with LOSAT's in-process `blastn`/`makeblastdb`, reads-database
   creation/reuse (`.nhr` detection), FASTA/FASTQ reads and FASTQ conversion,
@@ -1193,8 +1193,8 @@ differences.
   (in-process MUSCLE 5.3; crates.io release yanked and pinned in `Cargo.lock`),
   `regex` 1, `fancy-regex` 0.22, `bzip2` 0.6, `lzma-rust2` 0.26,
   `unicode-general-category` 1, `zstd` 0.13 (mmft feature and tests),
-  `num-bigint` 0.4, `num-traits` 0.2 and `zip` 9 (deflate, bzip2 and lzma
-  features).
+  `num-bigint` 0.4, `num-traits` 0.2, `bio` 4.2.2 and `zip` 9 (deflate,
+  bzip2 and lzma features).
   Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests and the
   NCBI E-utilities client (`GNTOOLS_REMOTE_BLAST_CURL` and
   `GNTOOLS_NCBI_CURL` override their executable paths).

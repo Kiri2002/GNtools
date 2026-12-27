@@ -337,12 +337,12 @@ behavioral differences and cover correct behavior with tests.
   result/log text and 500-line preview are preserved.
 - **Quick Gene Family Identification** is ported end-to-end with LOSAT's
   in-process `blastp`: `<db>.s2s` self-BLAST cache and `.finished` marker,
-  FASTA ID simplification, auto-fill membership expansion with BLOSUM62
-  free-end-gap Needleman-Wunsch similarities and rounded percentages,
+  FASTA ID simplification, auto-fill membership expansion with standard global
+  BLOSUM62 affine-gap alignment via `bio` 4.2.2 and rounded percentages,
   `<prefix>.q2s.tab.xls`/`.final.IDset.txt`/`.final.Seq.fasta` outputs,
   default `.geneFamily` prefix, result/log text and 500-line preview. The
   shared FASTA index helpers live in `rust/src/pages/fasta_index.rs` and the
-  NW/BLOSUM62 helpers in `rust/src/pages/protein_align.rs`; the DIAMOND
+  protein-alignment helpers in `rust/src/pages/protein_align.rs`; the DIAMOND
   checkbox is disabled.
 - **e-Genome Walking / e-RACE** is ported end-to-end with LOSAT's in-process
   `blastn` and `makeblastdb`: reads-database creation/reuse (`.nhr` detection),
@@ -663,6 +663,11 @@ requirement for porting.
   selection, BLAST HSP coordinates and phase fields (`0`-`2`). Out-of-range
   values may saturate only at those practical boundaries and can affect
   those operations, far beyond real data.
+- Protein similarity for Quick Gene Family uses `bio` 4.2.2's standard global
+  BLOSUM62 affine-gap alignment rather than TBtools' custom free-end-gap
+  implementation. Identical sequences always score 100%, and alignment
+  tie-breaking or terminal-gap behavior may produce different similarity
+  percentages from the Python/TBtools values.
 - Pages that read their input before opening outputs (for example the ORF
   batch pages and several FASTA table pages) keep existing outputs when the
   input cannot be read, where Python truncates them first. Same-path
