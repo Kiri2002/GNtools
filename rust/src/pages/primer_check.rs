@@ -4,10 +4,12 @@ use std::sync::mpsc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use num_bigint::BigInt;
 
 use super::RunState;
 use super::fasta_id_utils::{parse_fasta_text, read_fasta_file, split_header};
 use super::orf_utils::{clean_sequence, normalize_sequence, reverse_complement};
+use super::python_numeric::bigint_is_negative;
 use super::table_cast::{py_splitlines, python_repr};
 
 const PREFIX: &str = "[PrimerCheck]";
@@ -459,12 +461,12 @@ fn read_lossy(path: &Path) -> Result<String, String> {
     Ok(String::from_utf8_lossy(&bytes).into_owned())
 }
 
-fn nonnegative_integer(value: &str) -> Option<usize> {
-    let value = super::python_numeric::parse_python_int(value)?;
-    if value < 0 {
+fn nonnegative_integer(value: &str) -> Option<BigInt> {
+    let value = super::python_numeric::parse_python_bigint(value)?;
+    if bigint_is_negative(&value) {
         return None;
     }
-    Some(usize::try_from(value).unwrap_or(usize::MAX))
+    Some(value)
 }
 
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String> {
@@ -542,6 +544,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 pairs.len()
             ),
         );
+        let max_mismatch_limit = usize::try_from(&max_mismatch).unwrap_or(usize::MAX);
 
         let log_for_update = log_view.clone();
         let log_for_done = log_view.clone();
@@ -554,7 +557,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 run_primer_check(
                     &pairs,
                     Path::new(&subject_path),
-                    max_mismatch,
+                    max_mismatch_limit,
                     &mut emit,
                 )
             },
@@ -807,6 +810,16 @@ mod tests {
             format_product(&pair, &products[0]),
             "F1\tsubj1\t+\t4--ACGT-->>>>>>>--4-->>>>>>>--GGGG--16\nR1\tsubj1\t+\t4--TGCA--<<<<<<<--4--<<<<<<<--CCCC--16\n================================================================================\n"
         );
+    }
+
+    #[test]
+    fn parses_exact_mismatch_limits() {
+        let huge = "340282366920938463463374607431768211456";
+        assert_eq!(nonnegative_integer("0").unwrap().to_string(), "0");
+        assert_eq!(nonnegative_integer("+1_000").unwrap().to_string(), "1000");
+        assert_eq!(nonnegative_integer(huge).unwrap().to_string(), huge);
+        assert_eq!(nonnegative_integer("-1"), None);
+        assert_eq!(nonnegative_integer("1.5"), None);
     }
 
     #[test]

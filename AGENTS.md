@@ -1170,7 +1170,7 @@ on the tree button appears only in that mixed case.
   constructs plus Go/seqkit regex translation, bzip2/xz/zstd Fasta Extract
   inputs, `os.path.splitext`-compatible filename stems, CPython
   repr/Unicode predicates and final-sigma lowercasing, arbitrary-length
-  integer parsing with exact `BigInt` GXF/window handling, and NCBI HTTP
+  integer parsing with exact `BigInt` GXF/window/limit handling, and NCBI HTTP
   response-body/`JSONDecodeError` error text. Shared helpers are in
   `file_chooser.rs`, `python_regex.rs`, `go_regex.rs`, `python_stem.rs`,
   `python_unicode.rs` and `python_numeric.rs`. Remaining known differences are
@@ -1269,11 +1269,13 @@ on the tree button appears only in that mixed case.
   `fancy-regex` wrapper for Python look-around, backreferences, conditionals
   and `\Z`, and Fasta Extract translates Go/seqkit ASCII Perl classes and
   `\Q...\E`; a few engine-specific regex corners remain. GXF
-  coordinates/counts, GXF comparison metrics and window/limit fields use
-  exact arbitrary-precision `BigInt` values through parsing, validation and
-  user-visible outputs; remaining bounded `i64`/`usize` conversions are for
-  values that index in-memory sequences or drive loops (sequence widths,
-  split counts, ORF minimum lengths, BLAST HSP coordinates and phase fields).
+  coordinates/counts, GXF comparison metrics and user-facing window/limit
+  fields (including ORF minimum peptide, merge/split counts and primer
+  mismatch limits) use exact arbitrary-precision `BigInt` values through
+  parsing, validation, logs and user-visible outputs; remaining bounded
+  `i64`/`usize` conversions are for values that index in-memory data or
+  drive loops (sequence widths, table row/column indices, NCBI smart
+  max-record selection, BLAST HSP coordinates and phase fields).
   Read-first pages keep existing outputs where Python
   truncates them. See the "Known differences from the Python app" section in
   `rust/README.md`.

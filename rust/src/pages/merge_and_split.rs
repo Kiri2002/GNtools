@@ -6,10 +6,12 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use num_bigint::BigInt;
 
 use super::RunState;
 use super::fasta_subseq::format_fasta_record;
 use super::id_simplify::{parse_fasta_headers, read_file_text};
+use super::python_numeric::bigint_is_positive;
 use super::sequence_manipulate::{python_abspath, split_universal_lines};
 use super::table_cast::{py_splitlines, python_repr};
 
@@ -54,9 +56,9 @@ impl SplitMode {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum SplitValue {
-    Count(usize),
+    Count(BigInt),
     SizeKb(f64),
 }
 
@@ -65,13 +67,9 @@ fn records_from_path(path: &Path) -> Result<Vec<(String, String)>, String> {
     Ok(parse_fasta_headers(split_universal_lines(&text)))
 }
 
-fn parse_python_positive_usize(text: &str) -> Option<usize> {
-    let value = super::python_numeric::parse_python_int(text)?;
-    if value > 0 {
-        Some(usize::try_from(value).unwrap_or(usize::MAX))
-    } else {
-        None
-    }
+fn parse_positive_bigint(text: &str) -> Option<BigInt> {
+    let value = super::python_numeric::parse_python_bigint(text)?;
+    bigint_is_positive(&value).then_some(value)
 }
 
 fn parse_python_float(text: &str) -> Option<f64> {
@@ -81,15 +79,13 @@ fn parse_python_float(text: &str) -> Option<f64> {
 pub fn parse_split_value(mode: SplitMode, raw: &str) -> Result<SplitValue, String> {
     let raw = raw.trim();
     match mode {
-        SplitMode::RecordPerFile | SplitMode::NumberOfFiles => {
-            match parse_python_positive_usize(raw) {
-                Some(value) => Ok(SplitValue::Count(value)),
-                None => Err(format!(
-                    "Error: Split into must be a positive integer, got {}.",
-                    python_repr(raw)
-                )),
-            }
-        }
+        SplitMode::RecordPerFile | SplitMode::NumberOfFiles => match parse_positive_bigint(raw) {
+            Some(value) => Ok(SplitValue::Count(value)),
+            None => Err(format!(
+                "Error: Split into must be a positive integer, got {}.",
+                python_repr(raw)
+            )),
+        },
         SplitMode::SizeKb => match parse_python_float(raw) {
             Some(value) if value <= 0.0 => Err(format!(
                 "Error: Split into must be a positive number (KB), got {}.",
@@ -205,7 +201,7 @@ pub fn split_records(
                     return Err("Invalid split value for Record Per file.".to_string());
                 }
             };
-            if records_per_file == 0 {
+            if !bigint_is_positive(&records_per_file) {
                 return Err("Records per file must be positive.".to_string());
             }
             let mut current_file: Option<File> = None;
@@ -213,7 +209,7 @@ pub fn split_records(
                 let needs_new_file = current_file.is_none()
                     || files_created
                         .last()
-                        .map(|(_, count)| *count >= records_per_file)
+                        .map(|(_, count)| BigInt::from(*count) >= records_per_file)
                         .unwrap_or(false);
                 if needs_new_file {
                     let path = format!("{prefix}_{}.fasta", files_created.len() + 1);
@@ -243,14 +239,15 @@ pub fn split_records(
             if total_records == 0 {
                 return Err("No FASTA records found in input.".to_string());
             }
-            if number_of_files == 0 {
+            if !bigint_is_positive(&number_of_files) {
                 return Err("Number of files must be positive.".to_string());
             }
-            if number_of_files > total_records {
+            if number_of_files > BigInt::from(total_records) {
                 return Err(format!(
                     "Number of files ({number_of_files}) exceeds number of sequences ({total_records})."
                 ));
             }
+            let number_of_files = usize::try_from(&number_of_files).unwrap_or(total_records);
             let base = total_records / number_of_files;
             let remainder = total_records % number_of_files;
             let targets: Vec<usize> = (0..number_of_files)
@@ -1051,16 +1048,21 @@ mod tests {
     fn split_value_parsing_matches_python() {
         assert_eq!(
             parse_split_value(SplitMode::RecordPerFile, " 2 ").unwrap(),
-            SplitValue::Count(2)
+            SplitValue::Count(2.into())
         );
         assert_eq!(
             parse_split_value(SplitMode::NumberOfFiles, "+3").unwrap(),
-            SplitValue::Count(3)
+            SplitValue::Count(3.into())
         );
         assert_eq!(
             parse_split_value(SplitMode::RecordPerFile, "1_0").unwrap(),
-            SplitValue::Count(10)
+            SplitValue::Count(10.into())
         );
+        let huge = "340282366920938463463374607431768211456";
+        match parse_split_value(SplitMode::RecordPerFile, huge).unwrap() {
+            SplitValue::Count(value) => assert_eq!(value.to_string(), huge),
+            SplitValue::SizeKb(_) => panic!("expected a count"),
+        }
         assert_eq!(
             parse_split_value(SplitMode::RecordPerFile, "0").unwrap_err(),
             "Error: Split into must be a positive integer, got '0'."
@@ -1106,7 +1108,7 @@ mod tests {
             &source,
             &prefix,
             SplitMode::RecordPerFile,
-            SplitValue::Count(2),
+            SplitValue::Count(2.into()),
         )
         .unwrap();
         assert_eq!(
@@ -1140,7 +1142,7 @@ mod tests {
             &source,
             &prefix,
             SplitMode::NumberOfFiles,
-            SplitValue::Count(3),
+            SplitValue::Count(3.into()),
         )
         .unwrap();
         assert_eq!(
@@ -1186,12 +1188,28 @@ mod tests {
             &source,
             &root.join("too_many").to_string_lossy(),
             SplitMode::NumberOfFiles,
-            SplitValue::Count(6),
+            SplitValue::Count(6.into()),
         )
         .unwrap_err();
         assert_eq!(
             error,
             "Number of files (6) exceeds number of sequences (5)."
+        );
+        let huge = "340282366920938463463374607431768211456";
+        let huge_count = match parse_split_value(SplitMode::NumberOfFiles, huge).unwrap() {
+            SplitValue::Count(value) => value,
+            SplitValue::SizeKb(_) => panic!("expected a count"),
+        };
+        let error = split_records(
+            &source,
+            &root.join("huge").to_string_lossy(),
+            SplitMode::NumberOfFiles,
+            SplitValue::Count(huge_count),
+        )
+        .unwrap_err();
+        assert_eq!(
+            error,
+            format!("Number of files ({huge}) exceeds number of sequences (5).")
         );
 
         let empty = root.join("empty.fa");
@@ -1200,7 +1218,7 @@ mod tests {
             &empty,
             &root.join("empty").to_string_lossy(),
             SplitMode::NumberOfFiles,
-            SplitValue::Count(2),
+            SplitValue::Count(2.into()),
         )
         .unwrap_err();
         assert_eq!(error, "No FASTA records found in input.");
@@ -1221,7 +1239,7 @@ mod tests {
             &same_source,
             &same_prefix,
             SplitMode::RecordPerFile,
-            SplitValue::Count(10),
+            SplitValue::Count(10.into()),
         )
         .unwrap();
         assert_eq!(

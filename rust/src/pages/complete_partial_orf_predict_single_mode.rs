@@ -1,9 +1,11 @@
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 
 use super::RunState;
 use super::fasta_id_utils::parse_fasta_text;
 use super::orf_utils::{Orf, clean_sequence, find_orfs, wrap_sequence};
+use super::python_numeric::bigint_is_positive;
 use super::table_cast::python_repr;
 
 const PREFIX: &str = "[ORFSingle]";
@@ -13,7 +15,7 @@ const DISPLAY_LIMIT: usize = 1_000_000;
 pub(crate) struct OrfSingleOptions {
     pub(crate) require_start: bool,
     pub(crate) require_stop: bool,
-    pub(crate) min_pep_len: usize,
+    pub(crate) min_pep_len: BigInt,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,11 +49,12 @@ pub(crate) fn build_single_outcome(
     sequence: &str,
     options: &OrfSingleOptions,
 ) -> OrfSingleOutcome {
+    let min_pep_limit = usize::try_from(&options.min_pep_len).unwrap_or(usize::MAX);
     let orfs = find_orfs(
         sequence,
         options.require_start,
         options.require_stop,
-        options.min_pep_len,
+        min_pep_limit,
         true,
     );
     let summary = format!(
@@ -84,12 +87,12 @@ pub(crate) fn build_single_outcome(
     }
 }
 
-fn plan_positive_min_pep(text: &str) -> Option<usize> {
-    let value = super::python_numeric::parse_python_int(text)?;
-    if value <= 0 {
+fn plan_positive_min_pep(text: &str) -> Option<BigInt> {
+    let value = super::python_numeric::parse_python_bigint(text)?;
+    if !bigint_is_positive(&value) {
         return None;
     }
-    Some(usize::try_from(value).unwrap_or(usize::MAX))
+    Some(value)
 }
 
 fn widget<T: IsA<glib::Object>>(builder: &gtk::Builder, name: &str) -> Result<T, String> {
@@ -280,7 +283,7 @@ mod tests {
         let options = OrfSingleOptions {
             require_start: true,
             require_stop: true,
-            min_pep_len: 3,
+            min_pep_len: 3.into(),
         };
         let outcome = build_single_outcome("test", "ATGGCCACCGGTTAA", &options);
         assert_eq!(outcome.orf_count, 1);
@@ -294,7 +297,7 @@ mod tests {
         );
 
         let empty_options = OrfSingleOptions {
-            min_pep_len: 30,
+            min_pep_len: 30.into(),
             ..options
         };
         let outcome = build_single_outcome("test", "ATGGCCACCGGTTAA", &empty_options);
@@ -307,12 +310,28 @@ mod tests {
 
     #[test]
     fn validates_minimum_peptide_lengths() {
-        assert_eq!(plan_positive_min_pep("30"), Some(30));
-        assert_eq!(plan_positive_min_pep("1_000"), Some(1000));
-        assert_eq!(plan_positive_min_pep("+5"), Some(5));
+        assert_eq!(plan_positive_min_pep("30").unwrap().to_string(), "30");
+        assert_eq!(plan_positive_min_pep("1_000").unwrap().to_string(), "1000");
+        assert_eq!(plan_positive_min_pep("+5").unwrap().to_string(), "5");
         assert_eq!(plan_positive_min_pep("0"), None);
         assert_eq!(plan_positive_min_pep("-1"), None);
         assert_eq!(plan_positive_min_pep("abc"), None);
         assert_eq!(plan_positive_min_pep(""), None);
+
+        let huge = "340282366920938463463374607431768211456";
+        let options = OrfSingleOptions {
+            require_start: true,
+            require_stop: true,
+            min_pep_len: plan_positive_min_pep(huge).unwrap(),
+        };
+        let outcome = build_single_outcome("test", "ATGGCCACCGGTTAA", &options);
+        assert_eq!(outcome.orf_count, 0);
+        assert!(
+            outcome
+                .result_text
+                .contains(&format!("min_pep_len={huge}; ORFs=0")),
+            "{}",
+            outcome.result_text
+        );
     }
 }

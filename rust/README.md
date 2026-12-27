@@ -620,8 +620,10 @@ reaches parity.
 - Shared Python-compatible numeric literal parsing (underscores only between
   digits, Unicode decimal digits, and exact arbitrary-length `BigInt`
   literals) is in `rust/src/pages/python_numeric.rs`; GXF coordinates/counts,
-  GXF comparison metrics and window/limit fields use those exact integers
-  end to end. The Python-compatible regex wrapper is in `python_regex.rs` (Go/seqkit regex
+  GXF comparison metrics and user-facing window/limit fields (including ORF
+  minimum peptide, merge/split counts and primer mismatch limits) use those
+  exact integers end to end. The Python-compatible regex wrapper is in
+  `python_regex.rs` (Go/seqkit regex
   translation in `go_regex.rs`), filename stems in `python_stem.rs`, Unicode
   predicates and case mapping in `python_unicode.rs`, and file dialogs with
   Python `last_dir` behaviour in `file_chooser.rs`. Biopython-compatible
@@ -643,13 +645,15 @@ reaches parity.
   example Python inline ASCII/locale flags or rare Unicode case-folding
   differences) may still differ.
 - Most integer fields accept arbitrary-length Python literals. GXF
-  coordinates/counts, GXF comparison metrics and window/limit fields retain
-  exact `BigInt` values through parsing, validation and user-visible output.
-  A few values still use bounded `i64`/`usize` conversions where they must
-  index in-memory data or drive loops: sequence window/chunk widths, merge/
-  split file counts, ORF minimum peptide lengths, BLAST HSP coordinates and
-  phase fields (`0`-`2`). Out-of-range values may saturate only at those
-  practical boundaries and can affect those operations, far beyond real data.
+  coordinates/counts, GXF comparison metrics and user-facing window/limit
+  fields (including ORF minimum peptide, merge/split counts and primer
+  mismatch limits) retain exact `BigInt` values through parsing, validation,
+  logs and user-visible output. Bounded `i64`/`usize` conversions remain only
+  where a value must index in-memory data or drive loops: sequence
+  window/chunk widths, table row/column indices, NCBI smart max-record
+  selection, BLAST HSP coordinates and phase fields (`0`-`2`). Out-of-range
+  values may saturate only at those practical boundaries and can affect
+  those operations, far beyond real data.
 - Pages that read their input before opening outputs (for example the ORF
   batch pages and several FASTA table pages) keep existing outputs when the
   input cannot be read, where Python truncates them first. Same-path
