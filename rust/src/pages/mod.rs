@@ -64,6 +64,7 @@ pub mod layout_heatmap;
 pub mod merge_and_split;
 pub mod msa_viewer;
 pub mod newick_subtree;
+pub mod one_step_ml_tree;
 pub mod pretty_table;
 pub mod protein_align;
 pub mod qpcr_summary;
@@ -156,6 +157,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Layout Heatmap"
             | "Merge and Split"
             | "Newick SubTree"
+            | "One Step Build a ML Tree"
             | "Simple MSA Viewer"
             | "Simple HMM Search"
             | "Pretty Table"
@@ -242,6 +244,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Layout Heatmap" => layout_heatmap::setup(builder, window),
         "Merge and Split" => merge_and_split::setup(builder, window),
         "Newick SubTree" => newick_subtree::setup(builder, window),
+        "One Step Build a ML Tree" => one_step_ml_tree::setup(builder, window),
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
         "Simple HMM Search" => simple_hmm_search::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
@@ -8662,6 +8665,79 @@ mod tests {
             });
             assert!(
                 log.contains("[HMMSearch] Warning: no HMM record matched Pfam ID 'PF99999'."),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // One Step Build a ML Tree: stub MUSCLE/trimAL/IQ-TREE tools, option
+        // wiring, default output prefix and missing-input validation.
+        #[cfg(unix)]
+        {
+            let work_dir = temp_path("ml-tree-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let tools = super::one_step_ml_tree::install_test_tools(&work_dir).unwrap();
+            let loaded = load_page_in(&["Others", "Phylogenetics"], "One Step Build a ML Tree");
+            super::one_step_ml_tree::setup_with_tools(&loaded.builder, &window, Some(tools))
+                .expect("One Step Build a ML Tree setup should find all widgets");
+            let input = work_dir.join("input.fa");
+            std::fs::write(
+                &input,
+                ">A\nACGTACGTACGTACGTACGTACGTACGTAC\n>B\nACGTACGTACGTACGTACGTACGTACGTAT\n>C\nACGTACGTACGTACGTACGTACGTACGTAG\n>D\nACGTACGTACGTACGTACGTACGTACGTAA\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let model_entry: gtk::Entry = loaded.builder.object("model_entry").unwrap();
+            let bootstrap_spin: gtk::SpinButton = loaded.builder.object("bootstrap_spin").unwrap();
+            let threads_spin: gtk::SpinButton = loaded.builder.object("threads_spin").unwrap();
+            let bootstrap_combo: gtk::DropDown = loaded.builder.object("bootstrap_combo").unwrap();
+            let free_rate_check: gtk::CheckButton =
+                loaded.builder.object("free_rate_check").unwrap();
+            let asc_check: gtk::CheckButton = loaded.builder.object("asc_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(model_entry.text(), "Auto");
+            assert_eq!(bootstrap_spin.value(), 1000.0);
+            assert_eq!(threads_spin.value(), 0.0);
+            assert_eq!(bootstrap_combo.selected(), 0);
+            assert!(!free_rate_check.is_active());
+            assert!(!asc_check.is_active());
+
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[MLTree] Error: select an input FASTA file.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text("");
+            model_entry.set_text("GTR+G");
+            threads_spin.set_value(4.0);
+            bootstrap_combo.set_selected(1);
+            free_rate_check.set_active(true);
+            asc_check.set_active(true);
+            run_button.emit_clicked();
+            let prefix = work_dir.join("input.MLTree");
+            let expected = format!(
+                "# One Step Build a ML Tree\nModel: GTR+G+R+ASC\nBootstrap: 1000 (Standard)\nThreads: 4\nAlignment: {}.aln\nTrimmed: {}.trimAl.fa\nTree: {}.IQtree.treefile\n\n(A:1,B:1);\n",
+                prefix.display(),
+                prefix.display(),
+                prefix.display(),
+            );
+            let result = wait_for_result(&result_view, |text| text.contains("Tree:"));
+            assert_eq!(result, expected);
+            let tree = work_dir.join("input.MLTree.IQtree.treefile");
+            assert!(tree.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[MLTree] Done."));
+            assert!(log.contains("[MUSCLE] MUSCLE stub ok"), "{log:?}");
+            assert!(log.contains("[trimAL] trimAL stub ok"), "{log:?}");
+            assert!(
+                log.contains("[IQ-TREE] IQ-TREE stub model GTR+G+R+ASC"),
                 "{log:?}"
             );
             assert!(run_button.is_sensitive());

@@ -541,6 +541,16 @@ reaches parity.
   defaults to `TBtools.SimpleHMM.Result.xls` next to the protein FASTA or in a
   selected directory, supports explicit output paths, drag-and-drop entries and
   Result/Log summaries.
+- **One Step Build a ML Tree** is ported end-to-end against TBtools'
+  MUSCLE → trimAL → IQ-TREE pipeline: input FASTA, output prefix resolution,
+  Auto model → MFP with optional `+R` and `+ASC`, UltraFast/Standard bootstrap,
+  AUTO or numeric threads, version-detected MUSCLE (v3 `-in/-out/-maxiters` or
+  v5 `-align/-output`), trimAL `-automated1 -fasta -keepheader` and IQ-TREE
+  with `-redo`. Tool output is streamed into the Log, the final Newick is shown
+  in Result, and the default prefix is `<input_stem>.MLTree` next to the input.
+  `GNTOOLS_ML_TREE_TOOL_DIR` overrides the executable directory for tests or
+  non-standard installations. The unused Python `tree_builder.py`
+  modeltest-ng/raxml-ng helper was not followed.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -575,9 +585,9 @@ Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
-UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, Expression
-Calculate (RPKM/FPKM/TPM), Expression Correlation Calc, Simple q-PCR Summary,
-TAU Calc and Genbank Info.
+UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, One Step Build a
+ML Tree, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc,
+Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:

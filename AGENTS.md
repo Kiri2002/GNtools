@@ -853,6 +853,14 @@ on the tree button appears only in that mixed case.
   the protein FASTA or in a chosen output directory, and Result/Log summaries)
   in `rust/src/pages/simple_hmm_search.rs`. HMM fixtures under
   `rust/tests/fixtures/simple_hmm_search/` come from `hmmer-pure-rs` test data.
+  One Step Build a ML Tree is ported end-to-end against TBtools' MUSCLE ->
+  trimAL -> IQ-TREE pipeline (FASTA input; output prefix resolution; Auto
+  model -> MFP plus +R/+ASC; UltraFast/Standard bootstrap; AUTO or numeric
+  threads; MUSCLE v3 `-in/-out/-maxiters` or auto-detected v5 `-align/-output`;
+  trimAL `-automated1 -fasta -keepheader`; IQ-TREE `-redo`; streaming tool
+  logs; final Newick preview; default `<input_stem>.MLTree` prefix; Result/Log
+  text) in `rust/src/pages/one_step_ml_tree.rs`. The unused Python
+  `tree_builder.py` modeltest-ng/raxml-ng helper was not followed.
   Simple
   q-PCR Summary
   is ported
@@ -1100,10 +1108,13 @@ on the tree button appears only in that mixed case.
   Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests
   (`GNTOOLS_REMOTE_BLAST_CURL` overrides the executable path).
   Blast Zone uses LOSAT in-process for database creation/search and
-  `mmft`/`mafft-rs` in-process for tree sequence extraction/alignment; only
-  `modeltest-ng` and `raxml-ng` remain external tree tools, and
+  `mmft`/`mafft-rs` in-process for tree sequence extraction/alignment; its
+  remaining external tree tools are `modeltest-ng` and `raxml-ng`, and
   `GNTOOLS_ZONE_TREE_TOOL_DIR` selects their executable directory for testing
   or non-standard installations.
+  One Step Build a ML Tree runs external `muscle` (v3 or v5 auto-detected),
+  `trimal` and `iqtree` from PATH; `GNTOOLS_ML_TREE_TOOL_DIR` selects their
+  executable directory for testing or non-standard installations.
   For HMMER-based workflows, use the `hmmer-pure-rs` crate in-process instead of
   invoking external `hmmer` executables.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see

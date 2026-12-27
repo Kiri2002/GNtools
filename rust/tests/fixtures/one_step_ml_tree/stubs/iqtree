@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+printf 'iqtree %s\n' "$*" >> "$dir/calls.log"
+pre=""
+model=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -pre) pre="$2"; shift 2 ;;
+        -m) model="$2"; shift 2 ;;
+        *) shift ;;
+    esac
+done
+if [ -z "$pre" ]; then
+    echo "iqtree stub: missing -pre" >&2
+    exit 2
+fi
+printf '(A:1,B:1);\n' > "${pre}.treefile"
+printf 'IQ-TREE stub model %s\n' "$model"
