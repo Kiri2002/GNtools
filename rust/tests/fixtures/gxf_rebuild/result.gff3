@@ -1,0 +1,11 @@
+##gff-version 3
+chr1	TBtools	exon	201	300	.	+	.	ID=exon0;Parent=plusMulti;Info=1,100
+chr1	TBtools	exon	451	550	.	+	.	ID=exon1;Parent=plusMulti;Info=101,200
+chr1	TBtools	exon	1301	1420	.	-	.	ID=exon0;Parent=minusMulti;Info=1,120
+chr1	TBtools	exon	1001	1090	.	-	.	ID=exon1;Parent=minusMulti;Info=121,210
+chr1	TBtools	exon	-18398	-18369	.	+	.	ID=exon0;Parent=plusTails;Info=1,30
+chr1	TBtools	exon	1601	1740	.	+	.	ID=exon1;Parent=plusTails;Info=31,170
+chr1	TBtools	exon	1840	1870	.	+	.	ID=exon2;Parent=plusTails;Info=171,200
+chr1	TBtools	exon	2032	2055	.	-	.	ID=exon0;Parent=minusTails;Info=1,23
+chr1	TBtools	exon	1901	2032	.	-	.	ID=exon1;Parent=minusTails;Info=24,155
+chr1	TBtools	exon	-17998	-17974	.	-	.	ID=exon2;Parent=minusTails;Info=156,180

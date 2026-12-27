@@ -1,0 +1,10 @@
+# GXF Re-build from Sequences
+Queries: 5
+Reconstructed: 4
+Not good IDs: 5
+Exon records: 10
+
+mRNA input: mrna.fa
+Genome input: genome.fa
+GFF3 output: out.gff3
+Not good ID output: out.noGoodIDs.txt

@@ -29,6 +29,7 @@ pub mod gxf_mrna_feature_re_calc;
 pub mod gxf_patch;
 pub mod gxf_phase_check;
 pub mod gxf_quick_diagnosis;
+pub mod gxf_rebuild;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
 pub mod gxf_select;
@@ -82,6 +83,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Patch"
             | "GXF Phase Check"
             | "GXF Quick Diagnosis"
+            | "GXF Re-build from Sequences"
             | "GXF Stat"
             | "GXF Split"
             | "GXF Rename"
@@ -136,6 +138,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Patch" => gxf_patch::setup(builder, window),
         "GXF Phase Check" => gxf_phase_check::setup(builder, window),
         "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
+        "GXF Re-build from Sequences" => gxf_rebuild::setup(builder, window),
         "GXF Stat" => gxf_stat::setup(builder, window),
         "GXF Split" => gxf_split::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
@@ -3944,6 +3947,205 @@ mod tests {
                 text.matches("[GXFExtract] Initialization finished").count() >= 2
             });
             assert!(run_button.is_sensitive(), "{log:?}");
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Re-build from Sequences: LOSAT-backed reconstruction with
+        // validation, inline results, explicit output files and
+        // directory-derived output names.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Re-build from Sequences",
+            );
+            super::setup(&loaded.builder, &window, "GXF Re-build from Sequences")
+                .expect("GXF Re-build setup should find all widgets");
+            let work_dir = temp_path("gxf-rebuild-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let mrna = work_dir.join("mrna.fa");
+            let genome = work_dir.join("genome.fa");
+            std::fs::write(
+                &mrna,
+                include_str!("../../tests/fixtures/gxf_rebuild/mrna.fa"),
+            )
+            .unwrap();
+            std::fs::write(
+                &genome,
+                include_str!("../../tests/fixtures/gxf_rebuild/genome.fa"),
+            )
+            .unwrap();
+            let gff3_fixture = include_str!("../../tests/fixtures/gxf_rebuild/result.gff3");
+            let nogood_fixture =
+                include_str!("../../tests/fixtures/gxf_rebuild/result.noGoodIDs.txt");
+            let inline_fixture = include_str!("../../tests/fixtures/gxf_rebuild/result.inline.txt");
+            let files_fixture = include_str!("../../tests/fixtures/gxf_rebuild/result.files.txt");
+
+            let mrna_entry: gtk::Entry = loaded.builder.object("mrna_entry").unwrap();
+            let dna_entry: gtk::Entry = loaded.builder.object("dna_entry").unwrap();
+            let gff3_entry: gtk::Entry = loaded.builder.object("output_gff3_entry").unwrap();
+            let nogood_entry: gtk::Entry = loaded.builder.object("output_nogood_entry").unwrap();
+            let search_entry: gtk::Entry = loaded.builder.object("search_range_entry").unwrap();
+            let max_hits_entry: gtk::Entry = loaded.builder.object("max_pre_hits_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            mrna_entry.set_text("");
+            dna_entry.set_text(&genome.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFReBuild] Error: mRNA FASTA file not found: (not set)"),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            mrna_entry.set_text(&mrna.to_string_lossy());
+            dna_entry.set_text(&work_dir.join("missing.fa").to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFReBuild] Error: DNA FASTA file not found: {}",
+                    work_dir.join("missing.fa").display()
+                )),
+                "{log:?}"
+            );
+            dna_entry.set_text(&genome.to_string_lossy());
+
+            search_entry.set_text("0");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFReBuild] Error: Search Range must be a positive integer."),
+                "{log:?}"
+            );
+            search_entry.set_text("20000");
+            max_hits_entry.set_text("0");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFReBuild] Error: Max Pre Hits must be a positive integer."),
+                "{log:?}"
+            );
+            max_hits_entry.set_text("500");
+            assert!(run_button.is_sensitive());
+
+            gff3_entry.set_text("");
+            nogood_entry.set_text("");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFReBuild] Finished: 4 reconstructed, 5 not good, 10 exon record(s).",
+                )
+            });
+            assert!(
+                log.contains(
+                    "[GXFReBuild] Running LOSAT blastn (max pre-hits 500, 2 thread(s))..."
+                ),
+                "{log:?}"
+            );
+            assert!(log.contains("[GXFReBuild] Reconstructing gene structures..."));
+            assert!(!log.contains("Building BLAST database"));
+            for event in
+                include_str!("../../tests/fixtures/gxf_rebuild/expected_events.txt").lines()
+            {
+                assert!(log.contains(event), "missing {event:?} in {log:?}");
+            }
+            let expected_inline = inline_fixture
+                .replace(
+                    "mRNA input: mrna.fa",
+                    &format!("mRNA input: {}", mrna.display()),
+                )
+                .replace(
+                    "Genome input: genome.fa",
+                    &format!("Genome input: {}", genome.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_inline);
+            assert!(run_button.is_sensitive());
+
+            let gff3_output = work_dir.join("out.gff3");
+            let nogood_output = work_dir.join("out.noGoodIDs.txt");
+            gff3_entry.set_text(&gff3_output.to_string_lossy());
+            nogood_entry.set_text(&nogood_output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFReBuild] GFF3 written to: {}",
+                    gff3_output.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[GXFReBuild] Not good IDs written to: {}",
+                nogood_output.display()
+            )));
+            assert_eq!(std::fs::read_to_string(&gff3_output).unwrap(), gff3_fixture);
+            assert_eq!(
+                std::fs::read_to_string(&nogood_output).unwrap(),
+                nogood_fixture
+            );
+            let expected_files = files_fixture
+                .replace(
+                    "mRNA input: mrna.fa",
+                    &format!("mRNA input: {}", mrna.display()),
+                )
+                .replace(
+                    "Genome input: genome.fa",
+                    &format!("Genome input: {}", genome.display()),
+                )
+                .replace(
+                    "GFF3 output: out.gff3",
+                    &format!("GFF3 output: {}", gff3_output.display()),
+                )
+                .replace(
+                    "Not good ID output: out.noGoodIDs.txt",
+                    &format!("Not good ID output: {}", nogood_output.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_files);
+            assert!(run_button.is_sensitive());
+
+            gff3_entry.set_text(&work_dir.to_string_lossy());
+            nogood_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let derived_gff3 = work_dir.join("mrna.rebuilt.gff3");
+            let derived_nogood = work_dir.join("mrna.noGoodIDs.txt");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFReBuild] GFF3 written to: {}",
+                    derived_gff3.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[GXFReBuild] Not good IDs written to: {}",
+                derived_nogood.display()
+            )));
+            assert_eq!(
+                std::fs::read_to_string(&derived_gff3).unwrap(),
+                gff3_fixture
+            );
+            assert_eq!(
+                std::fs::read_to_string(&derived_nogood).unwrap(),
+                nogood_fixture
+            );
+            let expected_derived = files_fixture
+                .replace(
+                    "mRNA input: mrna.fa",
+                    &format!("mRNA input: {}", mrna.display()),
+                )
+                .replace(
+                    "Genome input: genome.fa",
+                    &format!("Genome input: {}", genome.display()),
+                )
+                .replace(
+                    "GFF3 output: out.gff3",
+                    &format!("GFF3 output: {}", derived_gff3.display()),
+                )
+                .replace(
+                    "Not good ID output: out.noGoodIDs.txt",
+                    &format!("Not good ID output: {}", derived_nogood.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_derived);
+            assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
 

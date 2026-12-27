@@ -1,0 +1,3 @@
+[GXFReBuild] Warning: query 'plusTails' and genome 'chr1' do not match at the 3' end.
+[GXFReBuild] Warning: query 'minusTails' and genome 'chr1' do not match at the 3' end.
+[GXFReBuild] No BLAST match: noMatch sequence absent from genome

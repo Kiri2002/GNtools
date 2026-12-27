@@ -1,0 +1,4 @@
+queries=5
+reconstructed=4
+no_good=5
+exons=10

@@ -871,7 +871,12 @@ on the tree button appears only in that mixed case.
   feature grouping and count filters, flank extraction with lowercase/N
   padding and reverse-strand handling, TBtools headers, optional output files,
   overwrite checks and Result truncation warnings) in
-  `rust/src/pages/gxf_sequences_extract.rs`; all other tools still open a
+  `rust/src/pages/gxf_sequences_extract.rs`. GXF Re-build from Sequences is
+  ported end-to-end using LOSAT's in-process `blastn` library and typed HSPs
+  (no BLAST+ executables or `makeblastdb`): first-hit strand voting,
+  search-range grouping, internal-gap search, 5'/3' extension quirks, TBtools
+  exon records, no-good IDs, inline/file outputs and directory-derived output
+  names in `rust/src/pages/gxf_rebuild.rs`; all other tools still open a
   placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
@@ -879,9 +884,9 @@ on the tree button appears only in that mixed case.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
-  `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9 and
-  `flate2` 1, `md-5` 0.10, `regex` 1 and `zip` 9 (deflate, bzip2 and lzma
-  features).
+  `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9, `flate2` 1,
+  `losat` 0.2 (in-process BLAST+ reimplementation), `md-5` 0.10, `regex` 1 and
+  `zip` 9 (deflate, bzip2 and lzma features).
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
   `rust/README.md`). Tests: `cargo test --manifest-path rust/Cargo.toml`
   (GTK page test runs under `dbus-run-session` and skips if no display).

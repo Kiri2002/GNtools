@@ -1,0 +1,5 @@
+plusTails plus core with divergent ends
+plusTails plus core with divergent ends
+minusTails minus core with divergent ends
+minusTails minus core with divergent ends
+noMatch sequence absent from genome

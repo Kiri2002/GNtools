@@ -244,6 +244,13 @@ reaches parity.
   TBtools headers with interval/attribute/Location fields, optional output
   files, directory-derived names, overwrite protection, and the 1,000,000
   character Result-preview truncation warning.
+- **GXF Re-build from Sequences** is ported end-to-end: the TBtools
+  `BatchGffReconstructor` chaining/extension algorithm over LOSAT's in-process
+  `blastn` API and typed HSPs (no BLAST+ executables or `makeblastdb`),
+  including first-hit strand voting, search-range grouping, internal-gap
+  search, 5'/3' extension behavior and its quirks, TBtools-format exon records,
+  no-good ID reporting, inline or file outputs, directory-derived names,
+  validation and live worker logs.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -319,15 +326,15 @@ Table Append, Table Merge, Zip Utils, Fasta Extract (Recommended), GXF ID
 Prefix, GXF Rename, GXF Select, GXF Region Overlap, GXF Quick Diagnosis, GXF
 mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, GXF Split,
 GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
-Sequences Extract, Sequence Manipulate (Rev&Comp), Sequence Pattern Locate,
-SSRminer, Fasta Get
+Sequences Extract, GXF Re-build from Sequences, Sequence Manipulate (Rev&Comp),
+Sequence Pattern Locate, SSRminer, Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
 Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all forty-nine embedded
+Extract behaviour, plus menu-path mapping. It also loads all fifty embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
 
