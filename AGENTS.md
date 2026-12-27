@@ -764,7 +764,16 @@ on the tree button appears only in that mixed case.
   matching and unknown-ID logs, max-gene truncation, tab20 multi-line Cairo
   PNG with markers/rotated sample labels/outside legend/title, default
   `ExpressionPlot.png` output and suffix completion, Result/Log text) in
-  `rust/src/pages/expression_plot.rs`. Simple q-PCR Summary is ported
+  `rust/src/pages/expression_plot.rs`. Volcano Plot is ported end-to-end
+  (tab-separated gene/fold-change/p-value columns with Python parsing and
+  validation errors, optional log2 fold-change and -log10 p-value axes,
+  strict cutoff classification, top-significance labels, tab20-independent
+  alpha scatter groups with dashed cutoffs, 150-dpi Cairo PNG, default
+  `VolcanoPlot.png` output, and Result/Log text) in
+  `rust/src/pages/volcano_plot.rs`. Its full UI was moved from the obsolete
+  `graphics/volcano_plot.ui` path to the active
+  `graphics/omic_data_viz/volcano_plot.ui` path so both apps can load it.
+  Simple q-PCR Summary is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
   preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported

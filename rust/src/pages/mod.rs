@@ -80,6 +80,7 @@ pub mod table_row_manipulate;
 pub mod table_transposition;
 pub mod tau_calc;
 pub mod text_block_extract;
+pub mod volcano_plot;
 pub mod zip_utils;
 
 pub fn is_implemented(title: &str) -> bool {
@@ -154,6 +155,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Transposition"
             | "Tissue Specificity Index (TAU) Calc"
             | "Text Block Extract"
+            | "Volcano Plot"
             | "Zip Utils"
     )
 }
@@ -228,6 +230,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Transposition" => table_transposition::setup(builder, window),
         "Tissue Specificity Index (TAU) Calc" => tau_calc::setup(builder, window),
         "Text Block Extract" => text_block_extract::setup(builder, window),
+        "Volcano Plot" => volcano_plot::setup(builder, window),
         "Zip Utils" => zip_utils::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
@@ -7839,6 +7842,88 @@ mod tests {
                 log.contains("[ExpressionPlot] Gene not in matrix: NOPE"),
                 "{log:?}"
             );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Volcano Plot: the full UI moved to the active Omic Data Viz menu
+        // path, default VolcanoPlot.png output, up/down/NS counts, log text,
+        // missing-input validation and the non-numeric error path.
+        {
+            let loaded = load_page_in(&["Graphics", "Omic Data Viz"], "Volcano Plot");
+            super::setup(&loaded.builder, &window, "Volcano Plot")
+                .expect("Volcano Plot setup should find all widgets");
+            let work_dir = temp_path("volcano-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let table = work_dir.join("volcano.tsv");
+            std::fs::write(
+                &table,
+                "gene\tFC\tp\nG1\t4\t0.001\nG2\t0.25\t0.0001\nG3\t1.5\t0.02\nG4\t0.125\t0.005\nG5\t2\t0.01\nG6\t0.5\t0.00001\nG7\t8\t0.003\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let log2_check: gtk::CheckButton = loaded.builder.object("log2_check").unwrap();
+            let neglogp_check: gtk::CheckButton = loaded.builder.object("neglogp_check").unwrap();
+            let pcut_spin: gtk::SpinButton = loaded.builder.object("pcut_spin").unwrap();
+            let fccut_spin: gtk::SpinButton = loaded.builder.object("fccut_spin").unwrap();
+            let top_spin: gtk::SpinButton = loaded.builder.object("top_spin").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(neglogp_check.is_active());
+            input_entry.set_text(&table.to_string_lossy());
+            log2_check.set_active(true);
+            pcut_spin.set_value(0.01);
+            fccut_spin.set_value(2.0);
+            top_spin.set_value(2.0);
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Points: 7"));
+            let output_png = work_dir.join("VolcanoPlot.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# Volcano Plot\nPoints: 7\nUp: 2\nDown: 2\nNot significant: 3\nOutput: {}\n",
+                    output_png.display()
+                )
+            );
+            assert!(output_png.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[Volcano] Done."));
+            assert!(
+                log.contains(&format!("[Volcano] Plotting {} ...", table.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Volcano] Up: 2, down: 2, not significant: 3"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[Volcano] Wrote {}", output_png.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[Volcano] Error: select a data table.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let invalid = work_dir.join("invalid.tsv");
+            std::fs::write(&invalid, "gene\tFC\tp\nG1\t2\tbad\n").unwrap();
+            input_entry.set_text(&invalid.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error"));
+            assert_eq!(
+                result,
+                "# Volcano Plot\n\nError:\nNon-numeric value on line 2.\n"
+            );
+            assert!(read_view(&log_view).contains("[Volcano] Error: Non-numeric value on line 2."));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
