@@ -319,6 +319,15 @@ reaches parity.
   definitions (the record ID is removed from each definition), and the
   e-value 0.001, user hit limit, default `.proteinAnno.xls` output,
   result/log text and 500-line preview are preserved.
+- **Quick Gene Family Identification** is ported end-to-end with LOSAT's
+  in-process `blastp`: `<db>.s2s` self-BLAST cache and `.finished` marker,
+  FASTA ID simplification, auto-fill membership expansion with BLOSUM62
+  free-end-gap Needleman-Wunsch similarities and rounded percentages,
+  `<prefix>.q2s.tab.xls`/`.final.IDset.txt`/`.final.Seq.fasta` outputs,
+  default `.geneFamily` prefix, result/log text and 500-line preview. The
+  shared FASTA index helpers live in `rust/src/pages/fasta_index.rs` and the
+  NW/BLOSUM62 helpers in `rust/src/pages/protein_align.rs`; the DIAMOND
+  checkbox is disabled.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -397,8 +406,9 @@ GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
 Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
 Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
 Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
-ID Converter, Regions Between Two Genomes, Quick Protein Anno, Sequence
-Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer,
+ID Converter, Regions Between Two Genomes, Quick Protein Anno, Quick Gene
+Family Identification, Sequence Manipulate (Rev&Comp), Sequence Pattern
+Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID

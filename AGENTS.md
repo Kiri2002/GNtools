@@ -32,8 +32,10 @@ change. The human reviews and tests the pushed result.
 8. **Verify before committing**: for Python changes, run `python3 -m py_compile`
    on changed files, a headless GTK harness for the page, and
    `meson test -C build` (must be 3/3); for Rust changes, run
-   `cargo fmt --check` and `cargo test` (run the GTK test under
-   `dbus-run-session`). Remove all temporary files, `__pycache__` and
+   `cargo fmt --check` and only the new/changed module tests while developing
+   (run the GTK test under `dbus-run-session`). Batch the full
+   `cargo test`/`cargo build`/launch verification after five new tools, then
+   fix any failures. Remove all temporary files, `__pycache__` and
    screenshots afterwards.
 9. **When moving/renaming files**, update every import and run a static check.
 10. **Keep the user's data safe.** Never touch `~/.config/tbtools` or the real
@@ -920,8 +922,15 @@ on the tree button appears only in that mixed case.
   text in `rust/src/pages/regions_between_two_genomes.rs`. Quick Protein Anno
   is ported end-to-end with LOSAT in-process blastp, retained intermediate
   XML, DIAMOND-compatible summary definitions and the e-value 0.001 hit-limited
-  summary table in `rust/src/pages/quick_protein_anno.rs`. All other tools
-  still open a placeholder.
+  summary table in `rust/src/pages/quick_protein_anno.rs`. Quick Gene Family
+  Identification is ported end-to-end with LOSAT's in-process BLASTP:
+  `<db>.s2s` self-BLAST cache,
+  FASTA ID simplification, auto-fill with BLOSUM62 free-end-gap
+  Needleman-Wunsch similarity, ID-set/FASTA/q2s outputs, default prefix and
+  exact result/log text in `rust/src/pages/quick_gene_family.rs`; its DIAMOND
+  checkbox is disabled. Shared FASTA index helpers are in
+  `rust/src/pages/fasta_index.rs` and the NW/BLOSUM62 helpers in
+  `rust/src/pages/protein_align.rs`. All other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.
@@ -931,6 +940,8 @@ on the tree button appears only in that mixed case.
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9, `flate2` 1,
   `losat` 0.2 (in-process BLAST+ reimplementation), `md-5` 0.10, `regex` 1 and
   `zip` 9 (deflate, bzip2 and lzma features).
+  For HMMER-based workflows, use the `hmmer-pure-rs` crate in-process instead of
+  invoking external `hmmer` executables.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
   `rust/README.md`). Tests: `cargo test --manifest-path rust/Cargo.toml`
   (GTK page test runs under `dbus-run-session` and skips if no display).

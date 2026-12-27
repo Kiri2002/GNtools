@@ -18,6 +18,7 @@ pub mod expression_calculate;
 pub mod expression_correlation;
 pub mod fasta_extract_recommended;
 pub mod fasta_get_representative;
+pub mod fasta_index;
 pub mod fasta_stats;
 pub mod fasta_subseq;
 pub mod fasta_to_table;
@@ -52,7 +53,9 @@ pub mod id_simplify;
 pub mod invalid_char_clean;
 pub mod merge_and_split;
 pub mod pretty_table;
+pub mod protein_align;
 pub mod qpcr_summary;
+pub mod quick_gene_family;
 pub mod quick_protein_anno;
 pub mod regions_between_two_genomes;
 pub mod sequence_manipulate;
@@ -81,6 +84,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "The Best ID Converter"
             | "Regions Between Two Genomes"
             | "Quick Protein Anno"
+            | "Quick Gene Family Identification"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
             | "Fasta Extract (Recommended)"
@@ -146,6 +150,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "The Best ID Converter" => best_id_converter::setup(builder, window),
         "Regions Between Two Genomes" => regions_between_two_genomes::setup(builder, window),
         "Quick Protein Anno" => quick_protein_anno::setup(builder, window),
+        "Quick Gene Family Identification" => quick_gene_family::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
@@ -6062,6 +6067,124 @@ mod tests {
             assert!(
                 read_view(&log_view)
                     .contains("[QuickProteinAnno] Error: hits must be greater than 0")
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Quick Gene Family Identification: validation, disabled DIAMOND
+        // mode, auto-fill, cache files, exact outputs and result text.
+        {
+            let loaded = load_page_in(
+                &["BLAST", "BLAST GUI Wrapper"],
+                "Quick Gene Family Identification",
+            );
+            super::setup(&loaded.builder, &window, "Quick Gene Family Identification")
+                .expect("Quick Gene Family Identification setup should find all widgets");
+            let work_dir = temp_path("quick-gene-family-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/quick_gene_family");
+            let query = work_dir.join("query.fa");
+            let db = work_dir.join("db.fa");
+            let family = work_dir.join("family_ids.txt");
+            std::fs::copy(fixture_dir.join("query.fa"), &query).unwrap();
+            std::fs::copy(fixture_dir.join("db.fa"), &db).unwrap();
+            std::fs::copy(fixture_dir.join("family_ids.txt"), &family).unwrap();
+            let query_text = query.to_string_lossy().into_owned();
+            let db_text = db.to_string_lossy().into_owned();
+            let family_text = family.to_string_lossy().into_owned();
+            let prefix = work_dir.join("query.geneFamily");
+            let id_set = work_dir.join("query.geneFamily.final.IDset.txt");
+            let seq_file = work_dir.join("query.geneFamily.final.Seq.fasta");
+            let q2s = work_dir.join("query.geneFamily.q2s.tab.xls");
+
+            let query_entry: gtk::Entry = loaded.builder.object("query_entry").unwrap();
+            let db_entry: gtk::Entry = loaded.builder.object("db_entry").unwrap();
+            let family_entry: gtk::Entry = loaded.builder.object("family_ids_entry").unwrap();
+            let prefix_entry: gtk::Entry = loaded.builder.object("output_prefix_entry").unwrap();
+            let autofill_spin: gtk::SpinButton = loaded.builder.object("autofill_spin").unwrap();
+            let diamond_check: gtk::CheckButton =
+                loaded.builder.object("use_diamond_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(autofill_spin.value(), 2.0);
+            assert!(!diamond_check.is_active());
+            assert!(!diamond_check.is_sensitive());
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[QuickGeneFamily] Error: query file not found: (not set)")
+            );
+            query_entry.set_text(&query_text);
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[QuickGeneFamily] Error: reference file not found: (not set)")
+            );
+            db_entry.set_text(&db_text);
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[QuickGeneFamily] Error: family ID list file not found: (not set)")
+            );
+
+            family_entry.set_text(&family_text);
+            prefix_entry.set_text("");
+            autofill_spin.set_value(1.0);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Family members: 2\n"));
+            assert_eq!(
+                std::fs::read_to_string(&q2s).unwrap(),
+                std::fs::read_to_string(fixture_dir.join("out.q2s.tab.xls")).unwrap()
+            );
+            assert_eq!(
+                std::fs::read_to_string(&id_set).unwrap(),
+                std::fs::read_to_string(fixture_dir.join("out.final.IDset.txt")).unwrap()
+            );
+            assert_eq!(
+                std::fs::read_to_string(&seq_file).unwrap(),
+                std::fs::read_to_string(fixture_dir.join("out.final.Seq.fasta")).unwrap()
+            );
+            assert_eq!(
+                std::fs::read(work_dir.join("db.fa.s2s")).unwrap(),
+                std::fs::read(fixture_dir.join("db.fa.s2s")).unwrap()
+            );
+            assert!(work_dir.join("db.fa.s2s.finished").is_file());
+            for name in [
+                "db.fa.TBtools.fa",
+                "db.fa.TBtools.fa.fai",
+                "query.fa.TBtools.fa",
+                "query.fa.TBtools.fa.fai",
+            ] {
+                assert_eq!(
+                    std::fs::read(work_dir.join(name)).unwrap(),
+                    std::fs::read(fixture_dir.join(name)).unwrap(),
+                    "mismatch for {name}"
+                );
+            }
+            let log = read_view(&log_view);
+            assert!(log.contains(&format!(
+                "[QuickGeneFamily] Starting: {query_text} vs {db_text} -> {}",
+                prefix.display()
+            )));
+            assert!(log.contains("Min Target Protein Sim:94.59"));
+            assert!(log.contains("Add New ID to Target Family:outC"));
+            assert!(log.contains("[QuickGeneFamily] Finished: 2 family member(s)."));
+            assert!(log.contains(&format!("[QuickGeneFamily] Output: {}", id_set.display())));
+            assert!(log.contains(&format!("[QuickGeneFamily] Output: {}", seq_file.display())));
+            assert!(log.contains(&format!("[QuickGeneFamily] Output: {}", q2s.display())));
+            let preview = crate::pages::blast_defaults::head_lines(&q2s, 500);
+            assert_eq!(
+                result,
+                format!(
+                    "# Quick Gene Family Identification\nQuery: {query_text}\nReference: {db_text}\nFamily ID list: {family_text}\nMode: BLASTP\nAuto-fill iterations: 1\nFamily members: 2\nIDs: outC, famA\n\nOutput files:\n  {}\n  {}\n  {}\n\nResult preview (first 500 lines):\n{preview}\n",
+                    id_set.display(),
+                    seq_file.display(),
+                    q2s.display()
+                )
             );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
