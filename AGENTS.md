@@ -759,7 +759,12 @@ on the tree button appears only in that mixed case.
   ported end-to-end (Pearson sample-column matrix, Python-compatible NaN
   handling, Java/TBtools four-decimal formatting, default
   `CorrelationMatrix.tab` output, 100k-character result preview) in
-  `rust/src/pages/expression_correlation.rs`. Simple q-PCR Summary is ported
+  `rust/src/pages/expression_correlation.rs`. Expression Plot is ported
+  end-to-end (matrix header/row parsing with Python errors, optional gene-list
+  matching and unknown-ID logs, max-gene truncation, tab20 multi-line Cairo
+  PNG with markers/rotated sample labels/outside legend/title, default
+  `ExpressionPlot.png` output and suffix completion, Result/Log text) in
+  `rust/src/pages/expression_plot.rs`. Simple q-PCR Summary is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
   preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported

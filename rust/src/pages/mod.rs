@@ -21,6 +21,7 @@ pub mod blast_zone_core;
 pub mod e_genome_walking;
 pub mod expression_calculate;
 pub mod expression_correlation;
+pub mod expression_plot;
 pub mod fasta_extract_recommended;
 pub mod fasta_get_representative;
 pub mod fasta_index;
@@ -99,6 +100,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Quick Protein Anno"
             | "Quick Gene Family Identification"
             | "e-Genome Walking or e-Race"
+            | "Expression Plot"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
             | "Fasta Extract (Recommended)"
@@ -172,6 +174,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Quick Protein Anno" => quick_protein_anno::setup(builder, window),
         "Quick Gene Family Identification" => quick_gene_family::setup(builder, window),
         "e-Genome Walking or e-Race" => e_genome_walking::setup(builder, window),
+        "Expression Plot" => expression_plot::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
@@ -7764,6 +7767,80 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(output);
+        }
+
+        // Expression Plot: blank output falls back to ExpressionPlot.png,
+        // the gene list logs unknown IDs, max_genes truncates, and a
+        // gene list with no matches reports the Python error text.
+        {
+            let loaded = load_page_in(&["Others", "Gene Expression"], "Expression Plot");
+            super::setup(&loaded.builder, &window, "Expression Plot")
+                .expect("Expression Plot setup should find all widgets");
+            let work_dir = temp_path("exprplot-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let matrix = work_dir.join("matrix.tsv");
+            std::fs::write(
+                &matrix,
+                "gene\tS1\tS2\tS3\nG1\t1\t2\t3\nG2\t3\t2\t1\nG3\t2\t2\t2\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let ids_view: gtk::TextView = loaded.builder.object("ids_textview").unwrap();
+            let max_spin: gtk::SpinButton = loaded.builder.object("max_spin").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&matrix.to_string_lossy());
+            ids_view.buffer().set_text("G1\nMISSING\nG2\nG3\n");
+            max_spin.set_value(2.0);
+            title_entry.set_text("GTK Plot");
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Genes: 2"));
+            let output_png = work_dir.join("ExpressionPlot.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# Expression Plot\nGenes: 2\nSamples: 3\nOutput: {}\n",
+                    output_png.display()
+                )
+            );
+            assert!(output_png.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[ExpressionPlot] Done."));
+            assert!(
+                log.contains("[ExpressionPlot] Gene not in matrix: MISSING"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[ExpressionPlot] Drawing the first 2 gene(s) of 3."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[ExpressionPlot] Wrote {}", output_png.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            ids_view.buffer().set_text("NOPE\n");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error"));
+            assert_eq!(
+                result,
+                "# Expression Plot\n\nError:\nNone of the listed genes occur in the matrix.\n"
+            );
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[ExpressionPlot] Error: None of the listed genes")
+            });
+            assert!(
+                log.contains("[ExpressionPlot] Gene not in matrix: NOPE"),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
         }
 
         // Expression Calculate: default output path with RPKM, then an

@@ -438,6 +438,12 @@ reaches parity.
   matrices of sample columns, Python-compatible NaN handling, Java/TBtools
   four-decimal formatting, default `CorrelationMatrix.tab` output and
   directory fallback, 100k-character result preview, and Result/Log tabs.
+- **Expression Plot** is ported end-to-end: matrix header/row parsing with
+  Python-compatible errors, optional gene-list matching with unknown-ID logs,
+  max-gene truncation, tab20 multi-line Cairo PNG rendering with markers,
+  rotated sample labels, an outside legend and title, default
+  `ExpressionPlot.png` output with suffix completion, drag-and-drop entries,
+  and the same Result/Log text as Python.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -469,8 +475,9 @@ Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
-Batch String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
-Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
+Batch String Replace, Text Block Extract, Expression Plot, Expression Calculate
+(RPKM/FPKM/TPM), Expression Correlation Calc, Simple q-PCR Summary, TAU Calc
+and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
