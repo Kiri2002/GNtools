@@ -5,6 +5,7 @@ const PAGES_RESOURCE_PREFIX: &str = "/io/github/Kiri2002/GNtools/pages";
 pub struct LoadedPage {
     pub builder: gtk::Builder,
     pub root: gtk::Widget,
+    pub result_notebook: Option<gtk::Notebook>,
 }
 
 /// Mirrors `src/page_loader.py`'s `to_snake` for menu paths and tool titles.
@@ -69,8 +70,28 @@ pub fn load(menu_path: &[String], title: &str) -> Result<LoadedPage, String> {
         label.set_label(&description);
     }
 
+    let result_notebook = builder
+        .object::<gtk::Widget>("result_textview")
+        .and_then(|view| ancestor_notebook(&view));
+
     make_text_selectable(&root);
-    Ok(LoadedPage { builder, root })
+    Ok(LoadedPage {
+        builder,
+        root,
+        result_notebook,
+    })
+}
+
+/// Finds the Result/Log notebook that contains the page's `result_textview`.
+fn ancestor_notebook(widget: &gtk::Widget) -> Option<gtk::Notebook> {
+    let mut parent = widget.parent();
+    while let Some(current) = parent {
+        if let Some(notebook) = current.downcast_ref::<gtk::Notebook>() {
+            return Some(notebook.clone());
+        }
+        parent = current.parent();
+    }
+    None
 }
 
 /// Makes labels selectable and read-only text views focusable, like the

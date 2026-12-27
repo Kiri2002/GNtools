@@ -10354,5 +10354,7 @@ mod tests {
             let _ = std::fs::remove_dir_all(work_dir);
             let _ = std::fs::remove_file(explicit_output);
         }
+
+        crate::window::test_main_window_shell();
     }
 }

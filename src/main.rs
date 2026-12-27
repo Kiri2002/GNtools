@@ -12,6 +12,12 @@ const APP_ID: &str = "io.github.Kiri2002.GNtools";
 const APP_NAME: &str = "GNtools";
 const APP_VERSION: &str = "0.1.0";
 const APP_RESOURCE_BASE: &str = "/io/github/Kiri2002/GNtools";
+const DEVELOPMENT_DATE: &str = "2026.12.14";
+const PROJECT_WEBSITE: &str = "https://github.com/Kiri2002/GNtools";
+const DEVELOPERS: [(&str, &str); 2] = [
+    ("Kiri", "kiri@vern.cc"),
+    ("William Goodspeed", "goodspeed@posteo.net"),
+];
 
 fn load_resource() -> gio::Resource {
     // Meson installs the GResource bundle beside the application data. Direct
@@ -77,16 +83,29 @@ fn main() -> glib::ExitCode {
         let about = gio::SimpleAction::new("about", None);
         let app_for_about = app.clone();
         about.connect_activate(move |_, _| {
+            let developer_names = DEVELOPERS
+                .iter()
+                .map(|(name, email)| format!("{name} ({email})"))
+                .collect::<Vec<_>>()
+                .join(", ");
             let dialog = adw::AboutDialog::builder()
                 .application_name(APP_NAME)
                 .application_icon(APP_ID)
                 .developer_name("Kiri")
                 .version(APP_VERSION)
-                .comments(
+                .comments(format!(
                     "A comprehensive toolkit for biological data analysis.\n\n\
-                     Rust/GTK4 port in progress.",
+                         Development time: {DEVELOPMENT_DATE}\n\
+                         Developers: {developer_names}"
+                ))
+                .developers(
+                    DEVELOPERS
+                        .iter()
+                        .map(|(name, email)| format!("{name} <{email}>"))
+                        .collect::<Vec<_>>(),
                 )
-                .website("https://github.com/Kiri2002/GNtools")
+                .copyright("© 2026 Kiri, William Goodspeed")
+                .website(PROJECT_WEBSITE)
                 .license_type(gtk::License::Gpl30)
                 .build();
             dialog.present(app_for_about.active_window().as_ref());

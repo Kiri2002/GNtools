@@ -28,6 +28,9 @@
 .navigation-sidebar-button:hover {
     background-color: alpha(currentColor, 0.08);
 }
+.navigation-sidebar-button.active-tool {
+    background-color: alpha(currentColor, 0.15);
+}
 
 /* Style the search results */
 .search-result-btn {

@@ -91,7 +91,10 @@ dbus-run-session -- cargo test
 - `src/main.rs` — `Adw.Application`, app actions (Quit, Preferences, Keyboard
   Shortcuts, About), CSS provider, and GResource loading.
 - `src/window.rs` + `src/window.ui` — the main `AdwApplicationWindow` shell;
-  `src/shortcuts-dialog.ui` holds the shortcuts dialog.
+  `src/shortcuts-dialog.ui` holds the shortcuts dialog. The window caches and
+  reuses tool tabs, remembers closed tabs and sidebar width, syncs the active
+  sidebar item and Result/Log toggle, and installs the `Ctrl+W`/`Ctrl+Shift+T`/
+  `Ctrl+B`/`Ctrl+J` shortcuts.
 - `src/page_loader.rs` — maps sidebar menu paths/titles to snake_case page UI
   paths under `src/ui/pages/`, loads pages from the GResource prefix
   `/io/github/Kiri2002/GNtools/pages/`, sets titles/descriptions and makes

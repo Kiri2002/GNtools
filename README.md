@@ -24,6 +24,11 @@ with tests.
 - Builds the full sidebar tree from `src/menu.rs`, which mirrors the archived
   Python menu definition.
 - Sidebar search and tool tabs work.
+- Restores the Python shell shortcuts (`Ctrl+W` close tab, `Ctrl+Shift+T`
+  restore the last closed tab, `Ctrl+B` sidebar, `Ctrl+J` Result/Log panel,
+  `Ctrl+Q` quit). Pages are cached and reused instead of opening duplicate
+  tabs, the Result/Log toggle follows the active page, and sidebar search
+  expands and focuses the matching tool.
 - `src/page_loader.rs` maps a menu path/title to the same snake_case `.ui`
   path as the Python loader, loads the real page from the GResource,
   applies the page title/description, and makes labels and read-only text
