@@ -86,6 +86,7 @@ pub mod table_row_manipulate;
 pub mod table_transposition;
 pub mod tau_calc;
 pub mod text_block_extract;
+pub mod unrooted_tree_view;
 pub mod volcano_plot;
 pub mod zip_utils;
 
@@ -156,6 +157,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Simple q-PCR Summary"
             | "Simple Tree View"
             | "SSRminer"
+            | "Unrooted Tree Viz"
             | "Table Append"
             | "Table Cast"
             | "Table Column(Batch) Manipulate"
@@ -237,6 +239,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "Simple Tree View" => simple_tree_view::setup(builder, window),
         "SSRminer" => ssrminer::setup(builder, window),
+        "Unrooted Tree Viz" => unrooted_tree_view::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
         "Table Column(Batch) Manipulate" => table_column_batch_select::setup(builder, window),
@@ -8079,6 +8082,102 @@ mod tests {
             );
             assert!(read_view(&log_view).contains(
                 "[SimpleTree] Error: Could not parse the Newick tree: Mismatch, 2 open vs 1 close parentheses."
+            ));
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Unrooted Tree Viz: default radial branch-length output, then a
+        // custom radial cladogram with branch lengths off, then missing-input
+        // and malformed-Newick validation errors.
+        {
+            let loaded = load_page_in(&["Others", "Phylogenetics"], "Unrooted Tree Viz");
+            super::setup(&loaded.builder, &window, "Unrooted Tree Viz")
+                .expect("Unrooted Tree Viz setup should find all widgets");
+            let work_dir = temp_path("unrooted-tree-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let newick = work_dir.join("tree.nwk");
+            std::fs::write(&newick, "((A:1,B:2):3,(C:2,D:1):1,E:4);").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let branch_check: gtk::CheckButton = loaded.builder.object("branch_check").unwrap();
+            let ladderize_check: gtk::CheckButton =
+                loaded.builder.object("ladderize_check").unwrap();
+            let labels_check: gtk::CheckButton = loaded.builder.object("labels_check").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(branch_check.is_active());
+            assert!(ladderize_check.is_active());
+            assert!(labels_check.is_active());
+            assert_eq!(title_entry.text().as_str(), "Unrooted Tree");
+            input_entry.set_text(&newick.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Leaves: 5"));
+            let default_output = work_dir.join("UnrootedTree.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# Unrooted Tree Viz\nLeaves: 5\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[UnrootedTree] Done."));
+            assert!(
+                log.contains(&format!("[UnrootedTree] Drawing {} ...", newick.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[UnrootedTree] 5 leaf/leaves"), "{log:?}");
+            assert!(
+                log.contains(&format!(
+                    "[UnrootedTree] Wrote {}",
+                    default_output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            branch_check.set_active(false);
+            title_entry.set_text("Radial GTK");
+            let custom_output = work_dir.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("custom.png"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Unrooted Tree Viz\nLeaves: 5\nOutput: {}\n",
+                    custom_output.with_extension("png").display()
+                )
+            );
+            assert!(custom_output.with_extension("png").is_file());
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[UnrootedTree] Error: select a Newick tree file.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let invalid = work_dir.join("invalid.nwk");
+            std::fs::write(&invalid, "((A,B);").unwrap();
+            input_entry.set_text(&invalid.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error"));
+            assert_eq!(
+                result,
+                "# Unrooted Tree Viz\n\nError:\nCould not parse the Newick tree: Mismatch, 2 open vs 1 close parentheses.\n"
+            );
+            assert!(read_view(&log_view).contains(
+                "[UnrootedTree] Error: Could not parse the Newick tree: Mismatch, 2 open vs 1 close parentheses."
             ));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);

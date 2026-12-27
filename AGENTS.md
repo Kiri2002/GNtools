@@ -809,7 +809,15 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/simple_tree_view.rs`. The Python source passes the obsolete
   Biopython singular `unit_branch_length` keyword for cladograms and the
   branchless fallback; the Rust port uses the intended unit-branch behavior,
-  so both modes render instead of raising a TypeError. Simple q-PCR Summary
+  so both modes render instead of raising a TypeError. Unrooted Tree Viz is
+  ported end-to-end (reuses the shared Newick parser and ladderizer,
+  Biopython-compatible branch/unit depths and leaf-count angular sectors,
+  radial equal-angle layout, horizontal left/right leaf labels, optional
+  title, 8x8-inch fit followed by tight cropping, default `UnrootedTree.png`
+  output and Result/Log text) in `rust/src/pages/unrooted_tree_view.rs`. The
+  Python source has the same obsolete unit-branch keyword, so its radial
+  cladogram and branchless fallback fail; the Rust port renders them. Simple
+  q-PCR Summary
   is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result

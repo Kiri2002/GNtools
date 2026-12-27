@@ -15,14 +15,14 @@ const TREE_COLOR: (f64, f64, f64) = (0.2, 0.2, 0.2);
 const BLACK: (f64, f64, f64) = (0.0, 0.0, 0.0);
 
 #[derive(Clone, Debug, Default, PartialEq)]
-struct Tree {
-    name: Option<String>,
-    branch_length: Option<f64>,
-    children: Vec<Tree>,
+pub(crate) struct Tree {
+    pub(crate) name: Option<String>,
+    pub(crate) branch_length: Option<f64>,
+    pub(crate) children: Vec<Tree>,
 }
 
 impl Tree {
-    fn leaf_count(&self) -> usize {
+    pub(crate) fn leaf_count(&self) -> usize {
         if self.children.is_empty() {
             1
         } else {
@@ -234,7 +234,7 @@ fn check_parentheses(input: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn parse_newick(input: &str) -> Result<Tree, String> {
+pub(crate) fn parse_newick(input: &str) -> Result<Tree, String> {
     check_parentheses(input)?;
     let mut parser = NewickParser::new(input);
     parser.skip_ws_and_comments()?;
@@ -260,7 +260,7 @@ fn parse_newick(input: &str) -> Result<Tree, String> {
     Ok(tree)
 }
 
-fn ladderize(tree: &mut Tree) {
+pub(crate) fn ladderize(tree: &mut Tree) {
     for child in &mut tree.children {
         ladderize(child);
     }

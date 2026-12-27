@@ -491,6 +491,14 @@ reaches parity.
   singular `unit_branch_length` keyword to Biopython, so its cladogram and
   branchless fallback paths fail; the Rust port implements the intended
   unit-branch behavior for those modes.
+- **Unrooted Tree Viz** is ported end-to-end: it reuses the shared Newick
+  parser and ladderizer, assigns Biopython-compatible radial angular sectors
+  from leaf counts, supports branch-length and unit-depth modes, draws leaf
+  labels on the outward-facing side, fits an equal-aspect 8×8-inch figure and
+  crops it, defaults to `UnrootedTree.png`, and reports the same Result/Log
+  summaries. The Python source has the same obsolete `unit_branch_length`
+  keyword, so its radial cladogram and branchless fallback fail; the Rust port
+  renders them.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -524,8 +532,8 @@ Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
-Tree View, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc,
-Simple q-PCR Summary, TAU Calc and Genbank Info.
+Tree View, Unrooted Tree Viz, Expression Calculate (RPKM/FPKM/TPM), Expression
+Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
