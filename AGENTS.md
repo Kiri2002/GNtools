@@ -778,7 +778,12 @@ on the tree button appears only in that mixed case.
   grouped red/blue bars, 45-degree comparison labels, Matplotlib-compatible
   sticky-zero limits, variable figure sizing, collision-aware legend, default
   `DEGsDistPlot.png` output, Result/Log totals) in
-  `rust/src/pages/degs_dist_plot.rs`. Simple q-PCR Summary is ported
+  `rust/src/pages/degs_dist_plot.rs`. HeatMap is ported end-to-end (shared
+  Python-compatible matrix reader, population-std row z-scores, Viridis/RdBu/
+  Coolwarm/YlGnBu/Magma colormaps, clipped Cairo cells with nearest-neighbour
+  edges, row/column labels, colorbar with Matplotlib-style expansion and
+  labels, variable figure sizing, default `HeatMap.png` output, Result/Log
+  summaries) in `rust/src/pages/heatmap.rs`. Simple q-PCR Summary is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
   preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported

@@ -54,6 +54,7 @@ pub mod gxf_sequences_extract;
 pub mod gxf_split;
 pub mod gxf_stat;
 pub mod gxf_struct_compare;
+pub mod heatmap;
 pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
@@ -135,6 +136,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Region Overlap"
             | "GXF Select"
             | "GXF Sequences Extract"
+            | "HeatMap"
             | "ID Prefix"
             | "ID Rename"
             | "ID Simplify"
@@ -211,6 +213,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
         "GXF Select" => gxf_select::setup(builder, window),
         "GXF Sequences Extract" => gxf_sequences_extract::setup(builder, window),
+        "HeatMap" => heatmap::setup(builder, window),
         "ID Prefix" => id_prefix::setup(builder, window),
         "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
@@ -7845,6 +7848,97 @@ mod tests {
                 log.contains("[ExpressionPlot] Gene not in matrix: NOPE"),
                 "{log:?}"
             );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // HeatMap: default HeatMap.png output, then scaled output with a
+        // selected colormap and suffix completion, then missing-input and
+        // malformed-matrix errors.
+        {
+            let loaded = load_page_in(&["Graphics", "HeatMap Illustrator"], "HeatMap");
+            super::setup(&loaded.builder, &window, "HeatMap")
+                .expect("HeatMap setup should find all widgets");
+            let work_dir = temp_path("heatmap-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let matrix = work_dir.join("matrix.tsv");
+            std::fs::write(
+                &matrix,
+                "gene\tS1\tS2\tS3\nG1\t1\t2\t3\nG2\t3\t2\t1\nG3\t2\t2\t2\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let scale_check: gtk::CheckButton = loaded.builder.object("scale_check").unwrap();
+            let colormap_dropdown: gtk::DropDown =
+                loaded.builder.object("colormap_dropdown").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(colormap_dropdown.selected(), 0);
+            assert!(!scale_check.is_active());
+            assert_eq!(title_entry.text(), "HeatMap");
+            input_entry.set_text(&matrix.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Rows: 3"));
+            let default_output = work_dir.join("HeatMap.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# HeatMap\nRows: 3\nColumns: 3\nRow scaling: off\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[HeatMap] Done."));
+            assert!(
+                log.contains(&format!("[HeatMap] Drawing {} ...", matrix.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[HeatMap] 3 row(s) x 3 column(s)"), "{log:?}");
+            assert!(
+                log.contains(&format!("[HeatMap] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            scale_check.set_active(true);
+            colormap_dropdown.set_selected(2);
+            title_entry.set_text("Scaled HeatMap");
+            let scaled_output = work_dir.join("scaled");
+            output_entry.set_text(&scaled_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Row scaling: on"));
+            assert_eq!(
+                result,
+                format!(
+                    "# HeatMap\nRows: 3\nColumns: 3\nRow scaling: on\nOutput: {}\n",
+                    scaled_output.with_extension("png").display()
+                )
+            );
+            assert!(scaled_output.with_extension("png").is_file());
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[HeatMap] Error: select a numeric matrix.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let invalid = work_dir.join("invalid.tsv");
+            std::fs::write(&invalid, "gene\tS1\nG1\tnope\n").unwrap();
+            input_entry.set_text(&invalid.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error"));
+            assert_eq!(result, "# HeatMap\n\nError:\nNon-numeric value on row 2.\n");
+            assert!(read_view(&log_view).contains("[HeatMap] Error: Non-numeric value on row 2."));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

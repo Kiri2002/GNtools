@@ -457,6 +457,12 @@ reaches parity.
   comparison labels, Matplotlib-compatible sticky-zero y limits, variable
   figure sizing, a collision-aware legend, default `DEGsDistPlot.png` output,
   drag-and-drop entries, and the same Result/Log totals as Python.
+- **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
+  optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
+  YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
+  cells with row/column labels, a colorbar with label/value-tick formatting,
+  variable figure sizing, default `HeatMap.png` output with suffix completion,
+  drag-and-drop entries, and the same Result/Log summaries as Python.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -489,8 +495,8 @@ Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
-Dist Plot, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc,
-Simple q-PCR Summary, TAU Calc and Genbank Info.
+Dist Plot, HeatMap, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation
+Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
