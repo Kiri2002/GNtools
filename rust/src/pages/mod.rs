@@ -29,6 +29,7 @@ pub mod gxf_quick_diagnosis;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
 pub mod gxf_select;
+pub mod gxf_split;
 pub mod gxf_stat;
 pub mod id_prefix;
 pub mod id_rename;
@@ -75,6 +76,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Phase Check"
             | "GXF Quick Diagnosis"
             | "GXF Stat"
+            | "GXF Split"
             | "GXF Rename"
             | "GXF Region Overlap"
             | "GXF Select"
@@ -124,6 +126,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Phase Check" => gxf_phase_check::setup(builder, window),
         "GXF Quick Diagnosis" => gxf_quick_diagnosis::setup(builder, window),
         "GXF Stat" => gxf_stat::setup(builder, window),
+        "GXF Split" => gxf_split::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
         "GXF Select" => gxf_select::setup(builder, window),
@@ -3123,6 +3126,108 @@ mod tests {
             assert!(
                 log.contains(&format!(
                     "[GXFCat] Error: input file(s) not found: {}",
+                    missing.display()
+                )),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Split: default prefix, multiple rolled-over files (including an
+        // empty trailing file), live logs, result paths and missing input.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "GFF3/GTF Manipulate"], "GXF Split");
+            super::setup(&loaded.builder, &window, "GXF Split")
+                .expect("GXF Split setup should find all widgets");
+            let work_dir = temp_path("gxf-split-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            std::fs::write(
+                &input,
+                include_str!("../../tests/fixtures/gxf_split/gff.in.gff3"),
+            )
+            .unwrap();
+            let prefix = work_dir.join("input.split");
+            let files: Vec<PathBuf> = (1..=3)
+                .map(|index| work_dir.join(format!("input.split.split.{index}.gxf")))
+                .collect();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_prefix_entry").unwrap();
+            let num_spin: gtk::SpinButton = loaded.builder.object("num_files_spin").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            num_spin.set_value(2.0);
+            input_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&files[0]).unwrap(),
+                include_str!("../../tests/fixtures/gxf_split/gff.split.1.gxf")
+            );
+            assert_eq!(
+                std::fs::read_to_string(&files[1]).unwrap(),
+                include_str!("../../tests/fixtures/gxf_split/gff.split.2.gxf")
+            );
+            assert_eq!(
+                std::fs::read_to_string(&files[2]).unwrap(),
+                include_str!("../../tests/fixtures/gxf_split/gff.split.3.gxf")
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Split\nInput: {}\nGenes: 3\nGenes per file: 1\nRecords: 13\n\nOutput files:\n  {}\n  {}\n  {}\n",
+                    input.display(),
+                    files[0].display(),
+                    files[1].display(),
+                    files[2].display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFSplit] Starting: {} -> {}.split.*.gxf (2 file(s))",
+                    input.display(),
+                    prefix.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFSplit] Running GXF Fix first..."),
+                "{log:?}"
+            );
+            assert!(log.contains("[GXFSplit] Total genes: 3"), "{log:?}");
+            assert!(log.contains("[GXFSplit] Genes per file: 1"), "{log:?}");
+            assert!(log.contains("[GXFSplit] Wrote 3 file(s)."), "{log:?}");
+            assert!(
+                log.contains("[GXFSplit] Finished: 3 gene(s), 13 record(s), 3 file(s)."),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFSplit] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let missing = work_dir.join("missing.gff3");
+            input_entry.set_text(&missing.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFSplit] Error: input GXF file not found: {}",
                     missing.display()
                 )),
                 "{log:?}"

@@ -1,0 +1,4 @@
+[GXFSplit] Running GXF Fix first...
+[GXFSplit] Total genes: 2
+[GXFSplit] Genes per file: 2
+[GXFSplit] Wrote 1 file(s).

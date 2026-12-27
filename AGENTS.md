@@ -852,7 +852,11 @@ on the tree button appears only in that mixed case.
   Fix stage logs) in `rust/src/pages/gxf_stat.rs`. GXF Cat is ported end-to-end
   (Fix each input, `.dupflag.N` ID/Parent suffixing, cross-file overlap
   regions, conflict files with `DupSource`, merge output and live logs) in
-  `rust/src/pages/gxf_cat.rs`; all other tools still open a placeholder.
+  `rust/src/pages/gxf_cat.rs`. GXF Split is ported end-to-end (Fix, keep
+  transcript/exon/CDS features, original-order attribute emission,
+  multi-`Parent` expansion, overlap groups, rollover split files, GTF
+  conversion, dropped-final-record and empty-trailing-file quirks) in
+  `rust/src/pages/gxf_split.rs`; all other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

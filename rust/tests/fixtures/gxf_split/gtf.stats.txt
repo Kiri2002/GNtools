@@ -1,0 +1,4 @@
+genes=2
+genes_per_file=2
+records=7
+files=1
