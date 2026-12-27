@@ -53,6 +53,7 @@ pub mod invalid_char_clean;
 pub mod merge_and_split;
 pub mod pretty_table;
 pub mod qpcr_summary;
+pub mod regions_between_two_genomes;
 pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
 pub mod ssrminer;
@@ -77,6 +78,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "BLASTXML to Table"
             | "Reciprocal BLAST"
             | "The Best ID Converter"
+            | "Regions Between Two Genomes"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
             | "Fasta Extract (Recommended)"
@@ -140,6 +142,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
         "Reciprocal BLAST" => blast_reciprocal::setup(builder, window),
         "The Best ID Converter" => best_id_converter::setup(builder, window),
+        "Regions Between Two Genomes" => regions_between_two_genomes::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
@@ -5835,6 +5838,138 @@ mod tests {
                     mapping.display()
                 )
             );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Regions Between Two Genomes: validation, default e-value, blastn
+        // and tblastx runs, explicit/default output paths, exact result text
+        // and worker errors.
+        {
+            let loaded = load_page_in(
+                &["BLAST", "BLAST GUI Wrapper"],
+                "Regions Between Two Genomes",
+            );
+            super::setup(&loaded.builder, &window, "Regions Between Two Genomes")
+                .expect("Regions Between Two Genomes setup should find all widgets");
+            let work_dir = temp_path("regions-between-two-genomes-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/regions_between_two_genomes");
+            let genome_a = work_dir.join("genome_a.fa");
+            let genome_b = work_dir.join("genome_b.fa");
+            let regions = work_dir.join("regions.tsv");
+            std::fs::copy(fixture_dir.join("genome_a.fa"), &genome_a).unwrap();
+            std::fs::copy(fixture_dir.join("genome_b.fa"), &genome_b).unwrap();
+            std::fs::copy(fixture_dir.join("regions.tsv"), &regions).unwrap();
+            let blastn_expected =
+                std::fs::read_to_string(fixture_dir.join("regions_blastn.tsv")).unwrap();
+            let tblastx_expected =
+                std::fs::read_to_string(fixture_dir.join("regions_tblastx.tsv")).unwrap();
+            let genome_a_text = genome_a.to_string_lossy().into_owned();
+            let genome_b_text = genome_b.to_string_lossy().into_owned();
+            let regions_text = regions.to_string_lossy().into_owned();
+
+            let genome_a_entry: gtk::Entry = loaded.builder.object("genome_a_entry").unwrap();
+            let genome_b_entry: gtk::Entry = loaded.builder.object("genome_b_entry").unwrap();
+            let region_entry: gtk::Entry = loaded.builder.object("region_info_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_tab6_entry").unwrap();
+            let blast_combo: gtk::ComboBoxText = loaded.builder.object("blast_type_combo").unwrap();
+            let evalue_entry: gtk::Entry = loaded.builder.object("evalue_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(evalue_entry.text().to_string(), "1 × 10⁻⁵");
+            assert_eq!(blast_combo.active_id().as_deref(), Some("blastn"));
+
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[GenomeRegions] Error: genome A file not found: (not set)")
+            );
+            genome_a_entry.set_text(&genome_a_text);
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[GenomeRegions] Error: genome B file not found: (not set)")
+            );
+            genome_b_entry.set_text(&genome_b_text);
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[GenomeRegions] Error: region info file not found: (not set)")
+            );
+
+            region_entry.set_text(&regions_text);
+            let blastn_out = work_dir.join("regions_blastn.tsv");
+            output_entry.set_text(&blastn_out.to_string_lossy());
+            run_button.emit_clicked();
+            let blastn_result = wait_for_result(&result_view, |text| text.contains("Rows: 3\n"));
+            assert_eq!(
+                std::fs::read_to_string(&blastn_out).unwrap(),
+                blastn_expected
+            );
+            let blastn_log = read_view(&log_view);
+            assert!(blastn_log.contains(&format!(
+                "[GenomeRegions] Starting: blastn {genome_a_text} vs {genome_b_text} -> {}",
+                blastn_out.display()
+            )));
+            assert!(blastn_log.contains("[GenomeRegions] Finished: 4 region(s), 3 row(s)."));
+            assert!(
+                blastn_log.contains(&format!("[GenomeRegions] Output: {}", blastn_out.display()))
+            );
+            let preview = crate::pages::blast_defaults::head_lines(&blastn_out, 500);
+            assert_eq!(
+                blastn_result,
+                format!(
+                    "# Regions Between Two Genomes\nGenome A: {genome_a_text}\nGenome B: {genome_b_text}\nRegion info: {regions_text}\nProgram: blastn\nOutput table: {}\nRegions: 4\nRows: 3\n\nResult preview (first 500 lines):\n{preview}\n",
+                    blastn_out.display()
+                )
+            );
+            assert!(run_button.is_sensitive());
+
+            blast_combo.set_active_id(Some("tblastx"));
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let tblastx_out = work_dir.join("genome_a.regions.blast.txt");
+            let tblastx_result = wait_for_result(&result_view, |text| text.contains("Rows: 18\n"));
+            assert_eq!(
+                std::fs::read_to_string(&tblastx_out).unwrap(),
+                tblastx_expected
+            );
+            let tblastx_log = read_view(&log_view);
+            assert!(tblastx_log.contains(&format!(
+                "[GenomeRegions] Starting: tblastx {genome_a_text} vs {genome_b_text} -> {}",
+                tblastx_out.display()
+            )));
+            assert!(tblastx_log.contains("[GenomeRegions] Finished: 4 region(s), 18 row(s)."));
+            let preview = crate::pages::blast_defaults::head_lines(&tblastx_out, 500);
+            assert_eq!(
+                tblastx_result,
+                format!(
+                    "# Regions Between Two Genomes\nGenome A: {genome_a_text}\nGenome B: {genome_b_text}\nRegion info: {regions_text}\nProgram: tblastx\nOutput table: {}\nRegions: 4\nRows: 18\n\nResult preview (first 500 lines):\n{preview}\n",
+                    tblastx_out.display()
+                )
+            );
+            assert!(run_button.is_sensitive());
+
+            let bad_regions = work_dir.join("bad.tsv");
+            std::fs::write(&bad_regions, "chrX\t0\t10\tchrB1\t0\t10\n").unwrap();
+            region_entry.set_text(&bad_regions.to_string_lossy());
+            output_entry.set_text(&work_dir.join("bad.tsv.out").to_string_lossy());
+            blast_combo.set_active_id(Some("blastn"));
+            run_button.emit_clicked();
+            let error_result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Regions Between Two Genomes\n\nError:\n")
+            });
+            assert_eq!(
+                error_result,
+                "# Regions Between Two Genomes\n\nError:\nRegion sequence not found in genome A: chrX 0 10\n"
+            );
+            assert!(read_view(&log_view).contains(
+                "[GenomeRegions] Error: Region sequence not found in genome A: chrX 0 10"
+            ));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

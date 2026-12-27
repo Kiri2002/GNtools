@@ -307,6 +307,12 @@ reaches parity.
   (Excellent/Good/Average/Fair/Poor), header-ordered ID-converted output,
   default `.bestID` prefix and exact result/log text. It shares the Reciprocal
   BLAST backend; Stop and DIAMOND remain disabled.
+- **Regions Between Two Genomes** is ported end-to-end with LOSAT's in-process
+  per-region searches: TBtools-compatible `.TBtools.fa`/`.fai` genome indexes,
+  indexed 0-based end-exclusive extraction (reverse complements when start >
+  end), `blastn`/`tblastx` selection, tab6 rows with region offsets added to
+  columns 7-10, short-region warnings, default `<genome_a_stem>.regions.blast.txt`
+  output, exact result/log text and the 500-line preview.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -385,7 +391,8 @@ GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
 Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
 Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
 Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
-ID Converter, Sequence Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer,
+ID Converter, Regions Between Two Genomes, Sequence Manipulate (Rev&Comp),
+Sequence Pattern Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID

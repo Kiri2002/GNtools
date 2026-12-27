@@ -913,7 +913,12 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/best_id_converter.rs`; their Stop buttons and DIAMOND
   checkboxes are disabled. The current Python `best_id_converter` helper is
   missing from `blast_wrappers.py`; the Rust page follows the last working
-  implementation. All other tools still open a placeholder.
+  implementation. Regions Between Two Genomes is ported end-to-end with
+  LOSAT's in-process per-region searches, TBtools-compatible `.TBtools.fa`/
+  `.fai` genome indexes, indexed region extraction, blastn/tblastx tab6
+  output with offset adjustment, default output naming and exact result/log
+  text in `rust/src/pages/regions_between_two_genomes.rs`. All other tools
+  still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.
