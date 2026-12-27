@@ -562,6 +562,25 @@ reaches parity.
   (`GNTOOLS_NCBI_CURL` overrides the executable); `ncbi_email`/
   `ncbi_api_key` are read from `~/.config/tbtools/config.json` or
   `GNTOOLS_NCBI_EMAIL`/`GNTOOLS_NCBI_API_KEY`.
+- **Complete/Partial ORF Predict (Single Mode)** is ported end-to-end:
+  six-frame ORF search with start/stop codon toggles, a positive minimum
+  peptide length, 0-based end-exclusive coordinates, partial 5'/3' markers,
+  wrapped `>nt`/`>aa` blocks, 1,000,000-character Result preview and the
+  exact Result/Log text.
+- **Complete ORF Predict (Batch Mode)** is ported end-to-end: complete ORFs
+  of at least 33 aa, longest ORF per sequence, three output files
+  (`<output>`, `.Pep.fa`, `.NoORF`), `.ORF.fa` directory fallback,
+  input-overwrite protection, section previews and Result/Log text.
+- **Batch Translate CDS to Protein** is ported end-to-end: frame-1
+  translation of complete codons, `*` stops, header preservation, trailing
+  partial-codon warnings, `<input_stem>_protein.fasta` directory fallback,
+  overwrite protection and 1,000,000-character Result preview.
+- **Six Frame Translate** is ported end-to-end: file or pasted input, six
+  ordered frame translations, a longest stop-free ORF per sequence, the
+  `.LongestORF` side file, `<input_stem>.six_frame.fa` directory fallback,
+  overwrite protection and 1,000,000-character Result preview.
+- Shared Python-compatible FASTA and ORF logic is in
+  `rust/src/pages/fasta_id_utils.rs` and `rust/src/pages/orf_utils.rs`.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -597,8 +616,10 @@ Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
-Download (Basic), One Step Build a ML Tree, Expression Calculate
-(RPKM/FPKM/TPM), Expression Correlation Calc,
+Download (Basic), Complete/Partial ORF Predict (Single Mode), Complete ORF
+Predict (Batch Mode), Batch Translate CDS to Protein, Six Frame Translate,
+One Step Build a ML Tree, Expression Calculate (RPKM/FPKM/TPM), Expression
+Correlation Calc,
 Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when

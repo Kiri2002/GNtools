@@ -8,6 +8,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 pub mod batch_string_replace;
+pub mod batch_translate_cds_to_protein;
 pub mod best_id_converter;
 pub mod blast_defaults;
 pub mod blast_query_vs_subject;
@@ -18,6 +19,8 @@ pub mod blast_xml_plots;
 pub mod blast_xml_to_table;
 pub mod blast_zone;
 pub mod blast_zone_core;
+pub mod complete_orf_predict_batch_mode;
+pub mod complete_partial_orf_predict_single_mode;
 pub mod cubic_heatmap;
 pub mod degs_dist_plot;
 pub mod e_genome_walking;
@@ -26,6 +29,7 @@ pub mod expression_correlation;
 pub mod expression_plot;
 pub mod fasta_extract_recommended;
 pub mod fasta_get_representative;
+pub mod fasta_id_utils;
 pub mod fasta_index;
 pub mod fasta_stats;
 pub mod fasta_subseq;
@@ -68,6 +72,7 @@ pub mod ncbi_sequence_download_basic;
 pub mod ncbi_utils;
 pub mod newick_subtree;
 pub mod one_step_ml_tree;
+pub mod orf_utils;
 pub mod pretty_table;
 pub mod protein_align;
 pub mod qpcr_summary;
@@ -80,6 +85,7 @@ pub mod sequence_pattern_locate;
 pub mod simple_hmm_search;
 pub mod simple_pca;
 pub mod simple_tree_view;
+pub mod six_frame_translate;
 pub mod ssrminer;
 pub mod table_append;
 pub mod table_cast;
@@ -103,7 +109,10 @@ pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
         "Batch String Replace"
+            | "Batch Translate CDS to Protein"
             | "Basic PCA Analysis"
+            | "Complete ORF Predict (Batch Mode)"
+            | "Complete/Partial ORF Predict (Single Mode)"
             | "Cubic HeatMap"
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
@@ -169,6 +178,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Sequence Pattern Locate"
             | "Simple q-PCR Summary"
             | "Simple Tree View"
+            | "Six Frame Translate"
             | "SSRminer"
             | "UpSet Plot (Up to Any Sets)"
             | "UpSet Plot (Batch)"
@@ -193,6 +203,13 @@ pub fn is_implemented(title: &str) -> bool {
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Result<(), String> {
     match title {
         "Batch String Replace" => batch_string_replace::setup(builder, window),
+        "Batch Translate CDS to Protein" => batch_translate_cds_to_protein::setup(builder, window),
+        "Complete ORF Predict (Batch Mode)" => {
+            complete_orf_predict_batch_mode::setup(builder, window)
+        }
+        "Complete/Partial ORF Predict (Single Mode)" => {
+            complete_partial_orf_predict_single_mode::setup(builder, window)
+        }
         "Cubic HeatMap" => cubic_heatmap::setup(builder, window),
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
@@ -258,6 +275,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Basic PCA Analysis" => simple_pca::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "Simple Tree View" => simple_tree_view::setup(builder, window),
+        "Six Frame Translate" => six_frame_translate::setup(builder, window),
         "SSRminer" => ssrminer::setup(builder, window),
         "UpSet Plot (Up to Any Sets)" => upset_plot::setup(builder, window),
         "UpSet Plot (Batch)" => upset_plot_batch::setup(builder, window),
@@ -8670,6 +8688,328 @@ mod tests {
             });
             assert!(
                 log.contains("[HMMSearch] Warning: no HMM record matched Pfam ID 'PF99999'."),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // ORF Prediction: Complete/Partial Single Mode, Complete Batch Mode,
+        // Batch Translate CDS and Six Frame Translate.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "ORF Prediction"],
+                "Complete/Partial ORF Predict (Single Mode)",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Complete/Partial ORF Predict (Single Mode)",
+            )
+            .expect("Complete/Partial ORF Predict (Single Mode) setup should find all widgets");
+            let input_view: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            let start_check: gtk::CheckButton = loaded.builder.object("start_codon_check").unwrap();
+            let stop_check: gtk::CheckButton = loaded.builder.object("stop_codon_check").unwrap();
+            let min_entry: gtk::Entry = loaded.builder.object("min_pep_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(start_check.is_active());
+            assert!(stop_check.is_active());
+            assert_eq!(min_entry.text().as_str(), "30");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[ORFSingle] Error: Input sequence is empty.")
+            });
+            assert!(
+                log.contains("[ORFSingle] Error: Input sequence is empty."),
+                "{log:?}"
+            );
+
+            input_view
+                .buffer()
+                .set_text(">seq1 desc\nATGGCCACCGGTTAA\n>seq2\nATG\n");
+            min_entry.set_text("abc");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Min Pep Len must be a positive integer, got 'abc'.")
+            });
+            assert!(
+                log.contains(
+                    "[ORFSingle] Error: Min Pep Len must be a positive integer, got 'abc'."
+                ),
+                "{log:?}"
+            );
+            min_entry.set_text("3");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("ORFs=1"));
+            assert_eq!(
+                result,
+                "# Sequence: seq1 desc (15 bp); startCodon=True; stopCodon=True; min_pep_len=3; ORFs=1\n\n#ORF info\nORF{start=0, end=15, frame=1, length=15, info=, pep=MATG*}\n>nt\nATGGCCACCGGTTAA\n>aa\nMATG*\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[ORFSingle] Warning: 2 FASTA records found; Single Mode uses only the first record."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[ORFSingle] Starting: seq1 desc (15 nt), startCodon=True, stopCodon=True, min_pep_len=3"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[ORFSingle] Finished: 1 ORF(s) found in seq1 desc."),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+        }
+        {
+            let work_dir = temp_path("orf-batch-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            let valid = format!("ATG{}TAA", "GCC".repeat(33));
+            std::fs::write(&input, format!(">seq1 desc\n{valid}\n>seq2\nCCCCCC\n")).unwrap();
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "ORF Prediction"],
+                "Complete ORF Predict (Batch Mode)",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Complete ORF Predict (Batch Mode)",
+            )
+            .expect("Complete ORF Predict (Batch Mode) setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[ORFBatch] Error: Input FASTA file not found: (not set)")
+            });
+            assert!(
+                log.contains("[ORFBatch] Error: Input FASTA file not found: (not set)"),
+                "{log:?}"
+            );
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Output files must not overwrite the input file.")
+            });
+            assert!(
+                log.contains("[ORFBatch] Error: Output files must not overwrite the input file."),
+                "{log:?}"
+            );
+            output_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("# NoORF IDs (1)"));
+            let resolved = work_dir.join("input.ORF.fa");
+            assert_eq!(output_entry.text().as_str(), resolved.to_string_lossy());
+            assert!(
+                result.starts_with("# CDS (1 record(s))\n>seq1 predicted ORF\n"),
+                "{result:?}"
+            );
+            assert!(
+                result.contains("\n# Protein (1 record(s))\n>seq1 predicted ORF protein\n"),
+                "{result:?}"
+            );
+            assert!(result.ends_with("\n# NoORF IDs (1)\nseq2\n"), "{result:?}");
+            assert!(resolved.is_file());
+            assert!(work_dir.join("input.ORF.fa.Pep.fa").is_file());
+            assert_eq!(
+                std::fs::read_to_string(work_dir.join("input.ORF.fa.NoORF")).unwrap(),
+                "seq2\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[ORFBatch] Starting: {}, minimum ORF length=33 aa -> {}",
+                    input.display(),
+                    resolved.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[ORFBatch] Finished: 2 sequence(s); 1 predicted ORF(s) and 1 sequence(s) without a valid ORF. Minimum ORF length: 33 aa.\n[ORFBatch] Output files:\n  {}\n  {}.Pep.fa\n  {}.NoORF",
+                    resolved.display(),
+                    resolved.display(),
+                    resolved.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+        {
+            let work_dir = temp_path("orf-translate-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("cds.fa");
+            std::fs::write(&input, ">cds1\nATGGCCTAA\n>cds2\nATGGCCA\n").unwrap();
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "ORF Prediction"],
+                "Batch Translate CDS to Protein",
+            );
+            super::setup(&loaded.builder, &window, "Batch Translate CDS to Protein")
+                .expect("Batch Translate CDS to Protein setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[TranslateCDS] Error: Input FASTA file not found: (not set)")
+            });
+            assert!(
+                log.contains("[TranslateCDS] Error: Input FASTA file not found: (not set)"),
+                "{log:?}"
+            );
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[TranslateCDS] Error: Output file must not overwrite the input file.",
+                )
+            });
+            assert!(
+                log.contains(
+                    "[TranslateCDS] Error: Output file must not overwrite the input file."
+                ),
+                "{log:?}"
+            );
+            output_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains(">cds2\nMA\n"));
+            let resolved = work_dir.join("cds_protein.fasta");
+            assert_eq!(result, ">cds1\nMA*\n>cds2\nMA\n");
+            assert_eq!(output_entry.text().as_str(), resolved.to_string_lossy());
+            assert_eq!(
+                std::fs::read_to_string(&resolved).unwrap(),
+                ">cds1\nMA*\n>cds2\nMA\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[TranslateCDS] Starting: {} -> {}",
+                    input.display(),
+                    resolved.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[TranslateCDS] Finished: 2 sequence(s) translated.\n[TranslateCDS] Warning: 1 sequence(s) had extra bases after the last complete codon; those bases were ignored.\n[TranslateCDS] Output written to: {}",
+                    resolved.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+        {
+            let work_dir = temp_path("orf-six-frame-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.fa");
+            std::fs::write(&input, ">seq1\nATGGCCACCGGTTAA\n").unwrap();
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "ORF Prediction"],
+                "Six Frame Translate",
+            );
+            super::setup(&loaded.builder, &window, "Six Frame Translate")
+                .expect("Six Frame Translate setup should find all widgets");
+            let input_notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let input_textview: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_notebook.set_current_page(Some(1));
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[SixFrame] Error: Paste Input is empty.")
+            });
+            assert!(
+                log.contains("[SixFrame] Error: Paste Input is empty."),
+                "{log:?}"
+            );
+            input_notebook.set_current_page(Some(0));
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[SixFrame] Error: Input FASTA file not found: (not set)")
+            });
+            assert!(
+                log.contains("[SixFrame] Error: Input FASTA file not found: (not set)"),
+                "{log:?}"
+            );
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("Output files must not overwrite the input file.")
+            });
+            assert!(
+                log.contains("[SixFrame] Error: Output files must not overwrite the input file."),
+                "{log:?}"
+            );
+
+            input_notebook.set_current_page(Some(1));
+            input_textview.buffer().set_text(">seq1\nATGGCCACCGGTTAA\n");
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains("# Longest ORF per sequence")
+            });
+            assert!(
+                result.contains("# Six-frame translations (1 sequence(s))\n>seq1 - frame 1\nMATG*\n>seq1 - frame 2\nWPPV\n"),
+                "{result:?}"
+            );
+            assert!(
+                result.ends_with("\n# Longest ORF per sequence\n>seq1 - frame -1\nLTGGH\n"),
+                "{result:?}"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[SixFrame] Starting: Paste Input (Result only)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[SixFrame] Finished: 1 sequence(s), 6 frame translation record(s) and 1 longest-ORF record(s)."
+                ),
+                "{log:?}"
+            );
+
+            input_notebook.set_current_page(Some(0));
+            output_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let resolved = work_dir.join("input.six_frame.fa");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[SixFrame] Output files:\n  {}\n  {}.LongestORF",
+                    resolved.display(),
+                    resolved.display()
+                ))
+            });
+            assert_eq!(output_entry.text().as_str(), resolved.to_string_lossy());
+            assert!(resolved.is_file());
+            assert_eq!(
+                std::fs::read_to_string(format!("{}.LongestORF", resolved.display())).unwrap(),
+                ">seq1 - frame -1\nLTGGH\n"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[SixFrame] Starting: {} -> {}",
+                    input.display(),
+                    resolved.display()
+                )),
                 "{log:?}"
             );
             assert!(run_button.is_sensitive());

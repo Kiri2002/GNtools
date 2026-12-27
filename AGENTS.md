@@ -873,6 +873,24 @@ on the tree button appears only in that mixed case.
   `~/.config/tbtools/config.json` or `GNTOOLS_NCBI_EMAIL`/
   `GNTOOLS_NCBI_API_KEY`; `GNTOOLS_NCBI_CURL` overrides the runtime curl
   executable for tests.
+  The four Sequence Toolkit ORF Prediction pages are ported end-to-end.
+  Complete/Partial ORF Predict (Single Mode) performs six-frame ORF searches
+  with start/stop toggles, a positive minimum peptide length, 0-based
+  end-exclusive coordinates and partial-end markers, formatting wrapped
+  `>nt`/`>aa` blocks with the 1,000,000-character Result preview. Complete
+  ORF Predict (Batch Mode) requires complete ≥33 aa ORFs, picks the longest
+  per sequence, writes CDS/`.Pep.fa`/`.NoORF` files, protects the input from
+  overwrite and previews all three sections. Batch Translate CDS to Protein
+  translates complete frame-1 codons, preserves headers, warns about trailing
+  partial codons and uses `<input_stem>_protein.fasta`. Six Frame Translate
+  supports file/paste input, writes the six ordered frame records plus a
+  longest stop-free ORF per sequence, and uses
+  `<input_stem>.six_frame.fa`/`.LongestORF`. Shared Python-compatible FASTA
+  and ORF logic is in `rust/src/pages/fasta_id_utils.rs` and
+  `rust/src/pages/orf_utils.rs`; the pages are
+  `complete_partial_orf_predict_single_mode.rs`,
+  `complete_orf_predict_batch_mode.rs`, `batch_translate_cds_to_protein.rs`
+  and `six_frame_translate.rs`.
   Simple
   q-PCR Summary
   is ported
