@@ -8,10 +8,12 @@ use std::sync::LazyLock;
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 use regex::Regex;
 
 use super::RunState;
-use super::gxf_io::{GxfType, detect_gxf_type, parse_python_int, read_gxf_text};
+use super::gxf_io::{GxfType, detect_gxf_type, parse_python_bigint, read_gxf_text};
+use super::python_numeric::{bigint_is_negative, bigint_is_positive, bigint_is_zero};
 use super::sequence_manipulate::{decode_utf8_ignore, python_abspath};
 use super::table_cast::{py_splitlines, python_repr};
 
@@ -22,8 +24,8 @@ static SANITIZE_TAG_RE: LazyLock<Regex> =
 struct PositionRecord {
     chrom: String,
     feature: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: String,
     attrs: Vec<(String, Vec<String>)>,
 }
@@ -53,10 +55,10 @@ struct Group {
 
 #[derive(Clone, Debug)]
 struct ExtractOptions {
-    max_counts: Option<usize>,
-    min_counts: Option<usize>,
-    upstream: i64,
-    downstream: i64,
+    max_counts: Option<BigInt>,
+    min_counts: Option<BigInt>,
+    upstream: BigInt,
+    downstream: BigInt,
     retain_attrs: bool,
     retain_only: bool,
 }
@@ -186,10 +188,10 @@ fn parse_records_with_type(text: &str, file_type: GxfType) -> Vec<PositionRecord
         if columns.len() < 8 {
             continue;
         }
-        let Ok(mut start) = parse_python_int(columns[3]) else {
+        let Ok(mut start) = parse_python_bigint(columns[3]) else {
             continue;
         };
-        let Ok(mut end) = parse_python_int(columns[4]) else {
+        let Ok(mut end) = parse_python_bigint(columns[4]) else {
             continue;
         };
         if start > end {
@@ -394,71 +396,88 @@ fn revcomp(sequence: &[char]) -> Vec<char> {
         .collect()
 }
 
+fn flank_usize(value: &BigInt) -> Result<usize, String> {
+    usize::try_from(value)
+        .map_err(|_| "Flank coordinates exceed the addressable sequence size.".to_string())
+}
+
 fn flank_low(
     sequence: &[char],
-    anchor_start: i64,
-    bases: i64,
+    anchor_start: &BigInt,
+    bases: &BigInt,
     label: &str,
     force_text: &str,
-) -> (String, Vec<char>) {
-    if bases <= 0 {
-        return (String::new(), Vec::new());
+) -> Result<(String, Vec<char>), String> {
+    let zero = BigInt::from(0);
+    if bases <= &zero {
+        return Ok((String::new(), Vec::new()));
     }
-    let chromosome_length = sequence.len() as i64;
-    let (field, mut raw) = if anchor_start - bases < 0 {
-        let (value, raw) = if anchor_start == 1 {
-            (0, Vec::new())
+    let chromosome_length = BigInt::from(sequence.len());
+    let one = BigInt::from(1);
+    let (field, mut raw) = if anchor_start - bases < zero {
+        let (value, raw) = if anchor_start == &one {
+            (zero, Vec::new())
         } else {
-            (
-                anchor_start,
-                sequence[..(anchor_start - 1) as usize].to_vec(),
-            )
+            let end = flank_usize(&(anchor_start - &one))?;
+            (anchor_start.clone(), sequence[..end].to_vec())
         };
         (format!("\t{label}_Stream_Len {value} {force_text}"), raw)
     } else {
-        let start = (anchor_start - bases - 1).max(0) as usize;
-        let end = (anchor_start - 1).min(chromosome_length) as usize;
+        let start_big = (anchor_start - bases - &one).max(zero);
+        let end_big = (anchor_start - &one).min(chromosome_length);
+        let start = flank_usize(&start_big)?;
+        let end = flank_usize(&end_big)?;
         (
             format!("\t{label}_Stream_Len {bases}"),
             sequence[start..end].to_vec(),
         )
     };
     raw = lowercase(&raw);
-    if raw.len() < bases as usize {
-        let padding = vec!['N'; bases as usize - raw.len()];
+    let raw_length = BigInt::from(raw.len());
+    if &raw_length < bases {
+        let padding = flank_usize(&(bases - &raw_length))?;
+        let padding = vec!['N'; padding];
         raw = padding.into_iter().chain(raw).collect();
     }
-    (field, raw)
+    Ok((field, raw))
 }
 
 fn flank_high(
     sequence: &[char],
-    anchor_end: i64,
-    bases: i64,
+    anchor_end: &BigInt,
+    bases: &BigInt,
     label: &str,
     force_text: &str,
-) -> (String, Vec<char>) {
-    if bases <= 0 {
-        return (String::new(), Vec::new());
+) -> Result<(String, Vec<char>), String> {
+    let zero = BigInt::from(0);
+    if bases <= &zero {
+        return Ok((String::new(), Vec::new()));
     }
-    let chromosome_length = sequence.len() as i64;
+    let chromosome_length = BigInt::from(sequence.len());
     let (field, mut raw) = if anchor_end + bases >= chromosome_length {
-        let value = chromosome_length - anchor_end;
+        let value = &chromosome_length - anchor_end;
+        let start = flank_usize(anchor_end)?;
+        let end = flank_usize(&chromosome_length)?;
         (
             format!("\t{label}_Stream_Len {value} {force_text}"),
-            sequence[anchor_end as usize..chromosome_length as usize].to_vec(),
+            sequence[start..end].to_vec(),
         )
     } else {
+        let end_big = anchor_end + bases;
+        let start = flank_usize(anchor_end)?;
+        let end = flank_usize(&end_big)?;
         (
             format!("\t{label}_Stream_Len {bases}"),
-            sequence[anchor_end as usize..(anchor_end + bases) as usize].to_vec(),
+            sequence[start..end].to_vec(),
         )
     };
     raw = lowercase(&raw);
-    if raw.len() < bases as usize {
-        raw.extend(std::iter::repeat_n('N', bases as usize - raw.len()));
+    let raw_length = BigInt::from(raw.len());
+    if &raw_length < bases {
+        let padding = flank_usize(&(bases - &raw_length))?;
+        raw.extend(std::iter::repeat_n('N', padding));
     }
-    (field, raw)
+    Ok((field, raw))
 }
 
 fn format_fasta_record(header: &str, sequence: &[char]) -> String {
@@ -493,10 +512,13 @@ fn extract_group(
     options: &ExtractOptions,
 ) -> Result<(String, Vec<char>), String> {
     let mut features: Vec<&PositionRecord> = group.features.iter().collect();
-    features.sort_by_key(|feature| feature.start);
-    let chromosome_length = genome_sequence.len() as i64;
+    features.sort_by_key(|feature| feature.start.clone());
+    let chromosome_length = BigInt::from(genome_sequence.len());
     for feature in &features {
-        if feature.start < 1 || feature.end > chromosome_length || feature.start > feature.end {
+        if feature.start < BigInt::from(1)
+            || feature.end > chromosome_length
+            || feature.start > feature.end
+        {
             return Err(format!(
                 "feature {} has coordinates outside {}",
                 group.id, group.chrom
@@ -508,76 +530,77 @@ fn extract_group(
     let reverse = first.strand == "-";
     let strand = if reverse { "-" } else { "+" };
     let mut header = format!("{}\t{}\t", group.id, strand);
-    let mut intervals: Vec<i64> = Vec::new();
+    let mut intervals: Vec<BigInt> = Vec::new();
     let mut feature_chunks: Vec<Vec<char>> = Vec::new();
     if !options.retain_only {
-        let mut previous_end = 0i64;
+        let mut previous_end = BigInt::from(0);
         for feature in &features {
-            feature_chunks
-                .push(genome_sequence[feature.start as usize - 1..feature.end as usize].to_vec());
-            intervals.push(feature.start - previous_end);
-            previous_end = feature.end;
+            let start = flank_usize(&(&feature.start - 1))?;
+            let end = flank_usize(&feature.end)?;
+            feature_chunks.push(genome_sequence[start..end].to_vec());
+            intervals.push(&feature.start - &previous_end);
+            previous_end = feature.end.clone();
         }
         if !intervals.is_empty() {
             intervals.remove(0);
         }
     }
-    let min_start = first.start;
-    let max_end = last.end;
+    let min_start = first.start.clone();
+    let max_end = last.end.clone();
     let feature_text: Vec<char> = feature_chunks.iter().flatten().copied().collect();
     let mut chunks: Vec<Vec<char>> = Vec::new();
     let sequence;
     if reverse {
-        if options.downstream > 0 {
+        if bigint_is_positive(&options.downstream) {
             let (field, raw) = flank_low(
                 genome_sequence,
-                first.start,
-                options.downstream,
+                &first.start,
+                &options.downstream,
                 "Down",
                 "Force_Down_Stream_to_ChrLen",
-            );
+            )?;
             header.push_str(&field);
             chunks.push(raw);
         }
         if !feature_text.is_empty() {
             chunks.push(feature_text);
         }
-        if options.upstream > 0 {
+        if bigint_is_positive(&options.upstream) {
             let (field, raw) = flank_high(
                 genome_sequence,
-                last.end,
-                options.upstream,
+                &last.end,
+                &options.upstream,
                 "Up",
                 "Force_Up_Stream_to_Chr_Start",
-            );
+            )?;
             header.push_str(&field);
             chunks.push(raw);
         }
         let combined: Vec<char> = chunks.iter().flatten().copied().collect();
         sequence = revcomp(&combined);
     } else {
-        if options.upstream > 0 {
+        if bigint_is_positive(&options.upstream) {
             let (field, raw) = flank_low(
                 genome_sequence,
-                first.start,
-                options.upstream,
+                &first.start,
+                &options.upstream,
                 "Up",
                 "Force_Up_Stream_to_Chr_Start",
-            );
+            )?;
             header.push_str(&field);
             chunks.push(raw);
         }
         if !feature_text.is_empty() {
             chunks.push(feature_text);
         }
-        if options.downstream > 0 {
+        if bigint_is_positive(&options.downstream) {
             let (field, raw) = flank_high(
                 genome_sequence,
-                last.end,
-                options.downstream,
+                &last.end,
+                &options.downstream,
                 "Down",
                 "Force_Down_Stream_to_ChrLen",
-            );
+            )?;
             header.push_str(&field);
             chunks.push(raw);
         }
@@ -589,7 +612,7 @@ fn extract_group(
             "[{}]",
             intervals
                 .iter()
-                .map(i64::to_string)
+                .map(ToString::to_string)
                 .collect::<Vec<_>>()
                 .join(", ")
         );
@@ -674,14 +697,14 @@ fn extract_sequences(
         processed_chroms.insert(chrom);
         for group in groups {
             let count = group.features.len();
-            if let Some(max_counts) = options.max_counts {
-                if count > max_counts {
+            if let Some(max_counts) = &options.max_counts {
+                if &BigInt::from(count) > max_counts {
                     filtered += 1;
                     continue;
                 }
             }
-            if let Some(min_counts) = options.min_counts {
-                if count < min_counts {
+            if let Some(min_counts) = &options.min_counts {
+                if &BigInt::from(count) < min_counts {
                     filtered += 1;
                     continue;
                 }
@@ -893,26 +916,28 @@ fn parse_count_error(label: &str, raw: &str) -> String {
     )
 }
 
-fn parse_optional_count(entry: &gtk::Entry, label: &str) -> Result<Option<i64>, String> {
+fn parse_optional_count(entry: &gtk::Entry, label: &str) -> Result<Option<BigInt>, String> {
     let raw = entry.text().trim().to_string();
     if raw.is_empty() {
         return Ok(None);
     }
-    let value = parse_python_int(&raw).map_err(|_| parse_count_error(label, &raw))?;
-    if value < 0 {
+    let value = super::python_numeric::parse_python_bigint(&raw)
+        .ok_or_else(|| parse_count_error(label, &raw))?;
+    if bigint_is_negative(&value) {
         return Err(parse_count_error(label, &raw));
     }
     Ok(Some(value))
 }
 
-fn parse_nonnegative_int(entry: &gtk::Entry, label: &str) -> Result<i64, String> {
+fn parse_nonnegative_int(entry: &gtk::Entry, label: &str) -> Result<BigInt, String> {
     let raw = entry.text().trim().to_string();
     let value = if raw.is_empty() {
-        0
+        BigInt::from(0)
     } else {
-        parse_python_int(&raw).map_err(|_| parse_count_error(label, &raw))?
+        super::python_numeric::parse_python_bigint(&raw)
+            .ok_or_else(|| parse_count_error(label, &raw))?
     };
-    if value < 0 {
+    if bigint_is_negative(&value) {
         return Err(parse_count_error(label, &raw));
     }
     Ok(value)
@@ -1190,14 +1215,14 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 return;
             }
             let max_counts = match parse_optional_count(&max_counts_entry, "Max Feature Counts") {
-                Ok(value) => value.map(|value| value as usize),
+                Ok(value) => value,
                 Err(error) => {
                     append_log(&log_textview, &format!("[GXFExtract] Error: {error}"));
                     return;
                 }
             };
             let min_counts = match parse_optional_count(&min_counts_entry, "Min Feature Counts") {
-                Ok(value) => value.map(|value| value as usize),
+                Ok(value) => value,
                 Err(error) => {
                     append_log(&log_textview, &format!("[GXFExtract] Error: {error}"));
                     return;
@@ -1219,7 +1244,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
             };
             let retain_attrs = retain_attrs_check.is_active();
             let retain_only = retain_only_check.is_active();
-            if retain_only && upstream == 0 && downstream == 0 {
+            if retain_only && bigint_is_zero(&upstream) && bigint_is_zero(&downstream) {
                 append_log(
                     &log_textview,
                     "[GXFExtract] Error: Retain Only requires Up Stream Bases or Down Stream Bases to be greater than 0.",
@@ -1489,20 +1514,20 @@ mod tests {
         let base = ExtractOptions {
             max_counts: None,
             min_counts: None,
-            upstream: 3,
-            downstream: 4,
+            upstream: 3.into(),
+            downstream: 4.into(),
             retain_attrs: true,
             retain_only: false,
         };
         let flanks = ExtractOptions {
             retain_attrs: false,
             retain_only: true,
-            upstream: 5,
-            downstream: 2,
+            upstream: 5.into(),
+            downstream: 2.into(),
             ..base.clone()
         };
         let filters = ExtractOptions {
-            max_counts: Some(2),
+            max_counts: Some(BigInt::from(2)),
             ..base.clone()
         };
         let cases: Vec<(&str, &str, GxfType, ExtractOptions, usize)> = vec![
@@ -1586,9 +1611,9 @@ mod tests {
     fn min_count_filter_no_results_and_path_helpers_match_python() {
         let options = ExtractOptions {
             max_counts: None,
-            min_counts: Some(3),
-            upstream: 0,
-            downstream: 0,
+            min_counts: Some(BigInt::from(3)),
+            upstream: 0.into(),
+            downstream: 0.into(),
             retain_attrs: false,
             retain_only: false,
         };
@@ -1607,7 +1632,7 @@ mod tests {
         assert_eq!(stats.filtered, 3);
 
         let zero = ExtractOptions {
-            max_counts: Some(0),
+            max_counts: Some(BigInt::from(0)),
             ..options
         };
         let stats = extract_sequences(
@@ -1653,5 +1678,18 @@ mod tests {
         assert_eq!(records[0].header, "chr1");
         assert_eq!(records[0].sequence.iter().collect::<String>(), "ACGT");
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn huge_gxf_coordinates_are_parsed_exactly_for_extraction() {
+        let start = "100000000000000000000000000000000000000000";
+        let end = "100000000000000000000000000000000000000100";
+        let records = parse_records_with_type(
+            &format!("chr1\tsrc\tCDS\t{start}\t{end}\t.\t+\t0\tID=c1;Parent=t1\n"),
+            GxfType::Gff3,
+        );
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].start.to_string(), start);
+        assert_eq!(records[0].end.to_string(), end);
     }
 }

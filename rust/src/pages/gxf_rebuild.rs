@@ -5,8 +5,11 @@ use std::rc::Rc;
 
 use gtk::prelude::*;
 use losat::api::{FastaRecord, Inputs, Program, Role, read_fasta, run_collect, validate};
+use num_bigint::BigInt;
+use num_traits::Signed;
 
 use super::RunState;
+use super::python_numeric::{bigint_is_positive, parse_python_bigint};
 
 const PREVIEW_LIMIT: usize = 1_000_000;
 const THREADS: usize = 2;
@@ -43,7 +46,7 @@ impl FastaIndex {
         self.records.get(seq_id)
     }
 
-    fn subseq(&self, seq_id: &str, start: i64, end: i64) -> Vec<char> {
+    fn subseq(&self, seq_id: &str, start: BigInt, end: BigInt) -> Vec<char> {
         let Some(sequence) = self.records.get(seq_id) else {
             return Vec::new();
         };
@@ -53,17 +56,20 @@ impl FastaIndex {
         if is_rc {
             std::mem::swap(&mut start, &mut end);
         }
-        if start < 1 {
-            start = 1;
+        let one = BigInt::from(1);
+        if start < one {
+            start = one;
         }
-        let length = sequence.len() as i64;
+        let length = BigInt::from(sequence.len());
         if end > length {
-            end = length;
+            end = length.clone();
         }
         if start > length || start > end {
             return Vec::new();
         }
-        let mut bases = sequence[(start - 1) as usize..end as usize].to_vec();
+        let start_index = usize::try_from(&start - 1).unwrap_or(0);
+        let end_index = usize::try_from(&end).unwrap_or(0);
+        let mut bases = sequence[start_index..end_index].to_vec();
         if is_rc {
             bases = reverse_complement(&bases);
         }
@@ -163,8 +169,8 @@ struct RebuildResult {
 
 fn make_exon(
     chr_id: &str,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: &str,
     exon_id: i64,
     parent: &str,
@@ -185,8 +191,8 @@ fn reconstruct_gxf(
     genome_path: &Path,
     gff3_path: Option<&Path>,
     no_good_path: Option<&Path>,
-    search_range: i64,
-    max_pre_hits: i64,
+    search_range: BigInt,
+    max_pre_hits: BigInt,
     threads: usize,
     mut log: impl FnMut(&str),
 ) -> Result<RebuildResult, String> {
@@ -301,7 +307,7 @@ fn reconstruct_gxf(
         }
 
         let best_start = kept[0].sstart;
-        kept.retain(|item| (item.sstart - best_start).abs() <= search_range);
+        kept.retain(|item| BigInt::from(item.sstart - best_start).abs() <= search_range);
         kept.sort_by_key(|item| (item.qstart, -(item.qend - item.qstart + 1)));
         if kept.is_empty() {
             no_good_lines.push(query_def);
@@ -341,8 +347,8 @@ fn reconstruct_gxf(
                 ));
                 let subject = normalize_subject(&genome_index.subseq(
                     &genome_id,
-                    first.sstart,
-                    first.sstart + search_range,
+                    BigInt::from(first.sstart),
+                    BigInt::from(first.sstart) + &search_range,
                 ));
                 let found = find_chars(&subject, &start_seq, 0)
                     .map(|position| position as i64)
@@ -354,8 +360,8 @@ fn reconstruct_gxf(
                 let cur_pos = first.sstart + found + 1;
                 gff_lines.push(make_exon(
                     &genome_id,
-                    cur_pos,
-                    cur_pos + start_seq.len() as i64,
+                    BigInt::from(cur_pos),
+                    BigInt::from(cur_pos + start_seq.len() as i64),
                     "-",
                     exon_id,
                     &mrna_id,
@@ -367,8 +373,8 @@ fn reconstruct_gxf(
                 let start_seq = &query_seq[..(first.qstart - 1) as usize];
                 let subject = normalize_subject(&genome_index.subseq(
                     &genome_id,
-                    first.sstart - search_range,
-                    first.sstart - 1,
+                    BigInt::from(first.sstart) - &search_range,
+                    BigInt::from(first.sstart - 1),
                 ));
                 let mut max_k: i64 = 0;
                 let mut cur_k: i64 = 0;
@@ -382,11 +388,11 @@ fn reconstruct_gxf(
                     no_good_lines.push(query_def.clone());
                     result.no_good += 1;
                 }
-                max_k = max_k + first.sstart - search_range;
+                let max_k_coord = BigInt::from(max_k + first.sstart) - &search_range;
                 gff_lines.push(make_exon(
                     &genome_id,
-                    max_k + 1,
-                    max_k + first.qstart - 1,
+                    &max_k_coord + 1,
+                    &max_k_coord + BigInt::from(first.qstart - 1),
                     "+",
                     exon_id,
                     &mrna_id,
@@ -433,12 +439,12 @@ fn reconstruct_gxf(
                 continue;
             }
             if !is_rc {
-                if (pre.send - cur.sstart).abs() > search_range {
+                if BigInt::from(pre.send - cur.sstart).abs() > search_range {
                     included.push(cur_index);
                     cur_index += 1;
                     continue;
                 }
-            } else if (pre.sstart - cur.send).abs() > search_range {
+            } else if BigInt::from(pre.sstart - cur.send).abs() > search_range {
                 included.push(cur_index);
                 cur_index += 1;
                 continue;
@@ -467,8 +473,11 @@ fn reconstruct_gxf(
                 } else {
                     search_seq_slice.to_vec()
                 };
-                let subject =
-                    normalize_subject(&genome_index.subseq(&genome_id, pre.send, cur.sstart - 1));
+                let subject = normalize_subject(&genome_index.subseq(
+                    &genome_id,
+                    BigInt::from(pre.send),
+                    BigInt::from(cur.sstart - 1),
+                ));
                 let found = find_chars(&subject, &search_seq, 0)
                     .map(|position| position as i64)
                     .unwrap_or(-1);
@@ -476,8 +485,8 @@ fn reconstruct_gxf(
                 let strand = if is_rc { "-" } else { "+" };
                 gff_lines.push(make_exon(
                     &genome_id,
-                    cur_start + 1,
-                    cur_start + search_seq.len() as i64 - 1,
+                    BigInt::from(cur_start + 1),
+                    BigInt::from(cur_start + search_seq.len() as i64 - 1),
                     strand,
                     exon_id,
                     &mrna_id,
@@ -509,8 +518,8 @@ fn reconstruct_gxf(
             if is_rc {
                 gff_lines.push(make_exon(
                     &genome_id,
-                    item.send,
-                    item.sstart,
+                    BigInt::from(item.send),
+                    BigInt::from(item.sstart),
                     "-",
                     exon_id,
                     &mrna_id,
@@ -519,8 +528,8 @@ fn reconstruct_gxf(
             } else {
                 gff_lines.push(make_exon(
                     &genome_id,
-                    item.sstart,
-                    item.send,
+                    BigInt::from(item.sstart),
+                    BigInt::from(item.send),
                     "+",
                     exon_id,
                     &mrna_id,
@@ -538,8 +547,8 @@ fn reconstruct_gxf(
                     uppercase_chars(&reverse_complement(&query_seq[last.qend as usize..]));
                 let subject = normalize_subject(&genome_index.subseq(
                     &genome_id,
-                    last.send - search_range,
-                    last.send,
+                    BigInt::from(last.send) - &search_range,
+                    BigInt::from(last.send),
                 ));
                 let mut found = find_chars(&subject, &end_seq, 0)
                     .map(|position| position as i64)
@@ -552,11 +561,11 @@ fn reconstruct_gxf(
                     no_good_lines.push(query_def);
                     result.no_good += 1;
                 }
-                let end_pos = found + last.send - search_range;
+                let end_pos = BigInt::from(found + last.send) - &search_range;
                 gff_lines.push(make_exon(
                     &genome_id,
-                    end_pos + 1,
-                    end_pos + end_seq.len() as i64,
+                    &end_pos + 1,
+                    &end_pos + BigInt::from(end_seq.len()),
                     "-",
                     exon_id,
                     &mrna_id,
@@ -566,8 +575,8 @@ fn reconstruct_gxf(
                 let end_seq = &query_seq[last.qend as usize..];
                 let subject = normalize_subject(&genome_index.subseq(
                     &genome_id,
-                    last.send,
-                    last.send + search_range,
+                    BigInt::from(last.send),
+                    BigInt::from(last.send) + &search_range,
                 ));
                 let mut found = find_chars(&subject, end_seq, 0)
                     .map(|position| position as i64)
@@ -583,8 +592,8 @@ fn reconstruct_gxf(
                 let end_pos = found + last.send;
                 gff_lines.push(make_exon(
                     &genome_id,
-                    end_pos,
-                    end_pos + end_seq.len() as i64,
+                    BigInt::from(end_pos),
+                    BigInt::from(end_pos + end_seq.len() as i64),
                     "+",
                     exon_id,
                     &mrna_id,
@@ -696,13 +705,13 @@ fn resolve_output(text: &str, default_name: &str) -> Option<PathBuf> {
     }
 }
 
-fn parse_positive_int(text: &str) -> Option<i64> {
+fn parse_positive_int(text: &str) -> Option<BigInt> {
     let text = text.trim();
     if text.is_empty() {
         return None;
     }
-    let value = super::gxf_io::parse_python_int(text).ok()?;
-    (value > 0).then_some(value)
+    let value = parse_python_bigint(text)?;
+    bigint_is_positive(&value).then_some(value)
 }
 
 fn widget<T: IsA<gtk::glib::Object>>(builder: &gtk::Builder, name: &str) -> Result<T, String> {
@@ -1036,8 +1045,8 @@ mod tests {
             &fixture("genome.fa"),
             Some(&gff3),
             Some(&nogood),
-            20_000,
-            500,
+            BigInt::from(20_000),
+            BigInt::from(500),
             2,
             |message| events.push(message.to_string()),
         )
@@ -1111,13 +1120,32 @@ mod tests {
             index.sequence("chr1").unwrap().iter().collect::<String>(),
             "ACGTacgt"
         );
-        assert_eq!(index.subseq("chr1", 2, 4).iter().collect::<String>(), "CGT");
-        assert_eq!(index.subseq("chr1", 4, 2).iter().collect::<String>(), "ACG");
         assert_eq!(
-            index.subseq("chr1", 0, 100).iter().collect::<String>(),
+            index
+                .subseq("chr1", BigInt::from(2), BigInt::from(4))
+                .iter()
+                .collect::<String>(),
+            "CGT"
+        );
+        assert_eq!(
+            index
+                .subseq("chr1", BigInt::from(4), BigInt::from(2))
+                .iter()
+                .collect::<String>(),
+            "ACG"
+        );
+        assert_eq!(
+            index
+                .subseq("chr1", BigInt::from(0), BigInt::from(100))
+                .iter()
+                .collect::<String>(),
             "ACGTacgt"
         );
-        assert!(index.subseq("missing", 1, 2).is_empty());
+        assert!(
+            index
+                .subseq("missing", BigInt::from(1), BigInt::from(2))
+                .is_empty()
+        );
         assert_eq!(
             index.sequence("chr2").unwrap().iter().collect::<String>(),
             "NN"
@@ -1130,7 +1158,17 @@ mod tests {
         std::fs::write(&mrna, ">q\nACGT\n").unwrap();
         let missing = work_dir.join("missing.fa");
         assert_eq!(
-            reconstruct_gxf(&mrna, &missing, None, None, 20_000, 500, 2, |_| {}).unwrap_err(),
+            reconstruct_gxf(
+                &mrna,
+                &missing,
+                None,
+                None,
+                BigInt::from(20_000),
+                BigInt::from(500),
+                2,
+                |_| {}
+            )
+            .unwrap_err(),
             format!("Input DNA file not found: {}", missing.display())
         );
         assert_eq!(file_stem("dir/foo.bar.fa"), "foo.bar");
@@ -1141,7 +1179,7 @@ mod tests {
         );
         let directory = resolve_output(&work_dir.to_string_lossy(), "default.gff3").unwrap();
         assert_eq!(directory, work_dir.join("default.gff3"));
-        assert_eq!(parse_positive_int("20_000"), Some(20_000));
+        assert_eq!(parse_positive_int("20_000").unwrap().to_string(), "20000");
         assert_eq!(parse_positive_int("0"), None);
         assert_eq!(parse_positive_int("bad"), None);
         let _ = std::fs::remove_dir_all(work_dir);

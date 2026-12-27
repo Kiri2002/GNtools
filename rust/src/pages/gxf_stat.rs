@@ -5,11 +5,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 use regex::Regex;
 
 use super::RunState;
 use super::gxf_fix::fix_gxf;
-use super::gxf_io::{GxfRecord, GxfType, parse_gxf_records, parse_python_int, read_gxf_text};
+use super::gxf_io::{GxfRecord, GxfType, parse_gxf_records, parse_python_bigint, read_gxf_text};
 
 static GENE_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)gene").unwrap());
 static MRNA_RE: LazyLock<Regex> =
@@ -47,7 +48,7 @@ fn first_attr(record: &GxfRecord, key: &str) -> Option<String> {
         .cloned()
 }
 
-fn range_string(ranges: &[(i64, i64)]) -> String {
+fn range_string(ranges: &[(BigInt, BigInt)]) -> String {
     ranges
         .iter()
         .map(|(start, end)| format!("{start}:{end}"))
@@ -93,10 +94,10 @@ fn stat_gxf<F: FnMut(&str)>(
         let mut gene2chr: HashMap<String, String> = HashMap::new();
         let mut genes: HashMap<String, GeneInfo> = HashMap::new();
         let mut gene_order: Vec<String> = Vec::new();
-        let mut mrna2range: HashMap<String, (i64, i64)> = HashMap::new();
-        let mut mrna2exon: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
-        let mut mrna2cds: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
-        let mut mrna2utr: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
+        let mut mrna2range: HashMap<String, (BigInt, BigInt)> = HashMap::new();
+        let mut mrna2exon: HashMap<String, Vec<(BigInt, BigInt)>> = HashMap::new();
+        let mut mrna2cds: HashMap<String, Vec<(BigInt, BigInt)>> = HashMap::new();
+        let mut mrna2utr: HashMap<String, Vec<(BigInt, BigInt)>> = HashMap::new();
 
         for record in &records {
             if GENE_RE.is_match(&record.feature) {
@@ -125,8 +126,8 @@ fn stat_gxf<F: FnMut(&str)>(
                 mrna2range.insert(
                     mrna_id,
                     (
-                        parse_python_int(&record.start)?,
-                        parse_python_int(&record.end)?,
+                        parse_python_bigint(&record.start)?,
+                        parse_python_bigint(&record.end)?,
                     ),
                 );
                 continue;
@@ -136,8 +137,8 @@ fn stat_gxf<F: FnMut(&str)>(
                 continue;
             };
             let span = (
-                parse_python_int(&record.start)?,
-                parse_python_int(&record.end)?,
+                parse_python_bigint(&record.start)?,
+                parse_python_bigint(&record.end)?,
             );
             if EXON_RE.is_match(&record.feature) {
                 mrna2exon.entry(parent).or_default().push(span);
@@ -184,15 +185,15 @@ fn stat_gxf<F: FnMut(&str)>(
             if gene.mrnas.is_empty() {
                 continue;
             }
-            let mut gene_start: Option<i64> = None;
-            let mut gene_end: Option<i64> = None;
+            let mut gene_start: Option<BigInt> = None;
+            let mut gene_end: Option<BigInt> = None;
             for mrna_id in &gene.mrnas {
-                let (start, end) = mrna2range.get(mrna_id).copied().unwrap();
-                if gene_start.is_none_or(|current| start < current) {
-                    gene_start = Some(start);
+                let (start, end) = mrna2range.get(mrna_id).unwrap();
+                if gene_start.as_ref().is_none_or(|current| start < current) {
+                    gene_start = Some(start.clone());
                 }
-                if gene_end.is_none_or(|current| end > current) {
-                    gene_end = Some(end);
+                if gene_end.as_ref().is_none_or(|current| end > current) {
+                    gene_end = Some(end.clone());
                 }
             }
             let gene_start = gene_start.unwrap();
@@ -201,10 +202,10 @@ fn stat_gxf<F: FnMut(&str)>(
                 let exon_arr = mrna2exon.get(mrna_id).cloned().unwrap_or_default();
                 let cds_arr = mrna2cds.get(mrna_id).cloned().unwrap_or_default();
                 let utr_arr = mrna2utr.get(mrna_id).cloned().unwrap_or_default();
-                let (start, end) = mrna2range.get(mrna_id).copied().unwrap();
+                let (start, end) = mrna2range.get(mrna_id).unwrap();
                 let mut introns = Vec::new();
                 for index in 0..exon_arr.len().saturating_sub(1) {
-                    introns.push((exon_arr[index].1 + 1, exon_arr[index + 1].0 - 1));
+                    introns.push((&exon_arr[index].1 + 1, &exon_arr[index + 1].0 - 1));
                 }
                 let columns = [
                     gene_id.clone(),
@@ -542,6 +543,26 @@ mod tests {
             resolve_output_path("/tmp/in/sample.gff3", "/tmp/explicit.xls"),
             "/tmp/explicit.xls"
         );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn huge_coordinates_are_preserved_in_stat_ranges() {
+        let root = temp_path("huge");
+        std::fs::create_dir_all(&root).unwrap();
+        let input = root.join("huge.gff3");
+        let output = root.join("out.xls");
+        let start = "100000000000000000000000000000000000000000";
+        let end = "100000000000000000000000000000000000000100";
+        let gff = format!(
+            "##gff-version 3\nchr1\tsrc\tgene\t{start}\t{end}\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t{start}\t{end}\t.\t+\t.\tID=m1;Parent=g1\nchr1\tsrc\texon\t{start}\t{end}\t.\t+\t.\tID=e1;Parent=m1\nchr1\tsrc\tCDS\t{start}\t{end}\t.\t+\t0\tID=c1;Parent=m1\n"
+        );
+        std::fs::write(&input, gff).unwrap();
+        let stats = stat_gxf(&input, &output, |_| {}).unwrap();
+        assert_eq!(stats.rows, 1);
+        let text = std::fs::read_to_string(&output).unwrap();
+        assert!(text.contains(&format!("{start}:{end}")), "{text}");
+        assert!(!text.contains(&i64::MAX.to_string()));
         let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -6,6 +6,8 @@
 // the port uses these helpers wherever input fields are validated with the
 // Python literal syntax.
 
+use num_bigint::{BigInt, Sign};
+
 const DECIMAL_DIGIT_RANGES: &[(u32, u32)] = &[
     (0x30, 0x39),
     (0x660, 0x669),
@@ -179,6 +181,76 @@ pub(crate) fn parse_python_int_i64(text: &str) -> Option<i64> {
     Some(i64::try_from(value).unwrap_or(if value < 0 { i64::MIN } else { i64::MAX }))
 }
 
+fn parse_python_decimal_digits(text: &str) -> Option<(bool, String)> {
+    let trimmed = text.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let mut characters = trimmed.chars().peekable();
+    let negative = match characters.peek().copied() {
+        Some('-') => {
+            characters.next();
+            true
+        }
+        Some('+') => {
+            characters.next();
+            false
+        }
+        _ => false,
+    };
+    let mut digits = String::new();
+    let mut saw_digit = false;
+    let mut previous_was_digit = false;
+    while let Some(character) = characters.next() {
+        if let Some(value) = digit_value(character) {
+            digits.push(char::from(b'0' + value));
+            saw_digit = true;
+            previous_was_digit = true;
+        } else if character == '_' {
+            if !previous_was_digit {
+                return None;
+            }
+            let next = characters.peek().copied()?;
+            if digit_value(next).is_none() {
+                return None;
+            }
+            previous_was_digit = false;
+        } else {
+            return None;
+        }
+    }
+    if !saw_digit || !previous_was_digit {
+        return None;
+    }
+    Some((negative, digits))
+}
+
+pub(crate) fn parse_python_bigint(text: &str) -> Option<BigInt> {
+    let (negative, digits) = parse_python_decimal_digits(text)?;
+    let value = BigInt::parse_bytes(digits.as_bytes(), 10)?;
+    if negative && value.sign() != Sign::NoSign {
+        Some(-value)
+    } else {
+        Some(value)
+    }
+}
+
+pub(crate) fn bigint_is_positive(value: &BigInt) -> bool {
+    value.sign() == Sign::Plus
+}
+
+pub(crate) fn bigint_is_negative(value: &BigInt) -> bool {
+    value.sign() == Sign::Minus
+}
+
+pub(crate) fn bigint_is_zero(value: &BigInt) -> bool {
+    value.sign() == Sign::NoSign
+}
+
+pub(crate) fn bigint_to_usize_saturating(value: &BigInt) -> usize {
+    usize::try_from(value).unwrap_or(usize::MAX)
+}
+
 /// Parse a non-empty run of Python decimal digits (the `\d+`/`isdigit` case,
 /// without signs or underscores).
 pub(crate) fn parse_python_digits(text: &str) -> Option<i128> {
@@ -286,6 +358,20 @@ mod tests {
         assert_eq!(normalize_python_digits("١٢"), Some("12".to_string()));
         assert_eq!(normalize_python_digits("000"), Some("0".to_string()));
         assert_eq!(normalize_python_digits("+12"), None);
+        assert_eq!(
+            parse_python_bigint("1234567890123456789012345678901234567890")
+                .unwrap()
+                .to_string(),
+            "1234567890123456789012345678901234567890"
+        );
+        assert_eq!(
+            parse_python_bigint("-١٢_٣٤٥٦٧٨٩٠١٢٣٤٥٦٧٨٩٠١٢٣٤٥٦٧٨٩٠")
+                .unwrap()
+                .to_string(),
+            "-123456789012345678901234567890"
+        );
+        assert_eq!(parse_python_bigint("1__2"), None);
+        assert_eq!(parse_python_bigint("1_x"), None);
     }
 
     #[test]

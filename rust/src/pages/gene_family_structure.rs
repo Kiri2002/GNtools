@@ -9,9 +9,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
+use num_traits::{Signed, ToPrimitive, Zero};
 
 use super::RunState;
-use super::gxf_io::parse_python_int;
+use super::gxf_io::{parse_python_bigint, parse_python_int};
 use super::orf_utils::translate_sequence;
 use super::table_cast::py_splitlines;
 
@@ -99,8 +101,8 @@ impl JavaHashOrder {
 struct GxfRecord {
     chr: String,
     feature: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: String,
     attrs: Vec<(String, Vec<String>)>,
 }
@@ -253,19 +255,15 @@ fn iter_gxf_records(path: &Path, file_type: GffType) -> Result<Vec<GxfRecord>, S
                 "Invalid GFF3/GTF line (expected at least 8 tab-separated columns): {line}"
             ));
         }
-        let mut start_text = columns[3];
-        let mut end_text = columns[4];
-        let start_value = parse_python_float(start_text)
-            .map_err(|_| format!("Invalid GFF3/GTF start/end coordinate: {line}"))?;
-        let end_value = parse_python_float(end_text)
-            .map_err(|_| format!("Invalid GFF3/GTF start/end coordinate: {line}"))?;
-        if start_value > end_value {
-            std::mem::swap(&mut start_text, &mut end_text);
+        let Ok(mut start) = parse_python_bigint(columns[3]) else {
+            return Err(format!("Invalid GFF3/GTF start/end coordinate: {line}"));
+        };
+        let Ok(mut end) = parse_python_bigint(columns[4]) else {
+            return Err(format!("Invalid GFF3/GTF start/end coordinate: {line}"));
+        };
+        if start > end {
+            std::mem::swap(&mut start, &mut end);
         }
-        let start = parse_python_int(start_text)
-            .map_err(|_| format!("Invalid GFF3/GTF start/end coordinate: {line}"))?;
-        let end = parse_python_int(end_text)
-            .map_err(|_| format!("Invalid GFF3/GTF start/end coordinate: {line}"))?;
         let attrs = if columns.len() >= 9 {
             let parsed = match file_type {
                 GffType::Gff3 => parse_gff3_attributes(columns[8]),
@@ -390,25 +388,28 @@ fn genome_sequences(path: &Path) -> Result<Vec<GenomeSequence>, String> {
     Ok(entries)
 }
 
-fn genome_slice(sequence: &str, start: i64, end: i64) -> Result<String, String> {
+fn genome_slice(sequence: &str, start: &BigInt, end: &BigInt) -> Result<String, String> {
+    let zero = BigInt::from(0);
     let mut begin = start - 1;
-    if begin < 0 {
-        begin = 0;
+    if begin < zero {
+        begin = zero;
     }
     let characters: Vec<char> = sequence.chars().collect();
-    let length = characters.len() as i64;
+    let length = BigInt::from(characters.len());
     if begin > length {
         return Err(format!(
             "Feature start {start} is beyond the chromosome length {length}."
         ));
     }
-    let end_position = end.min(length);
+    let end_position = end.min(&length).clone();
     if end_position <= begin {
         return Ok(String::new());
     }
-    Ok(characters[begin as usize..end_position as usize]
-        .iter()
-        .collect())
+    let begin = usize::try_from(&begin)
+        .map_err(|_| "Feature coordinate exceeds the addressable sequence size.".to_string())?;
+    let end_position = usize::try_from(&end_position)
+        .map_err(|_| "Feature coordinate exceeds the addressable sequence size.".to_string())?;
+    Ok(characters[begin..end_position].iter().collect())
 }
 
 fn gsaq_complement(character: char) -> Option<char> {
@@ -449,7 +450,7 @@ fn extract_cds_records(gff_path: &Path, genome_path: &Path) -> Result<Vec<CdsRec
     let file_type = predict_file_type(gff_path)?;
     let records = iter_gxf_records(gff_path, file_type)?;
     let (feature_id, uniq_id) = predict_ids(&records, file_type, &gff_path.to_string_lossy())?;
-    let mut id_to_features: HashMap<String, Vec<(i64, i64, String)>> = HashMap::new();
+    let mut id_to_features: HashMap<String, Vec<(BigInt, BigInt, String)>> = HashMap::new();
     let mut chr_to_ids: HashMap<String, JavaHashOrder> = HashMap::new();
     for record in &records {
         if record.feature != feature_id {
@@ -466,8 +467,8 @@ fn extract_cds_records(gff_path: &Path, genome_path: &Path) -> Result<Vec<CdsRec
             identifier = format!("{}{}{}", record.chr, SEP, identifier);
         }
         id_to_features.entry(identifier.clone()).or_default().push((
-            record.start,
-            record.end,
+            record.start.clone(),
+            record.end.clone(),
             record.strand.clone(),
         ));
         chr_to_ids
@@ -498,11 +499,11 @@ fn extract_cds_records(gff_path: &Path, genome_path: &Path) -> Result<Vec<CdsRec
                 identifier.clone()
             };
             let mut sorted = features.clone();
-            sorted.sort_by_key(|feature| feature.0);
+            sorted.sort_by_key(|feature| feature.0.clone());
             let strand = if sorted[0].2 == "-" { "-" } else { "+" };
             let mut cds = String::new();
             for (start, end, _strand) in &sorted {
-                cds.push_str(&genome_slice(&entry.sequence, *start, *end)?);
+                cds.push_str(&genome_slice(&entry.sequence, start, end)?);
             }
             if strand == "-" {
                 cds = revcomp_gsaq(&cds);
@@ -724,14 +725,14 @@ fn run_diamond(
 
 #[derive(Clone)]
 struct Cds {
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     phase: i64,
 }
 
 impl Cds {
-    fn length(&self) -> i64 {
-        self.end - self.start + 1
+    fn length(&self) -> BigInt {
+        &self.end - &self.start + 1
     }
 }
 
@@ -776,9 +777,9 @@ fn load_gene_structures(gff_path: &Path) -> Result<(HashMap<String, Gene>, usize
             let Some(gene_id) = extract_attribute(parts[8], "ID") else {
                 continue;
             };
-            let start = parse_python_int(parts[3])
+            let start = parse_python_bigint(parts[3])
                 .map_err(|_| format!("Invalid mRNA coordinate in line: {line}"))?;
-            let end = parse_python_int(parts[4])
+            let end = parse_python_bigint(parts[4])
                 .map_err(|_| format!("Invalid mRNA coordinate in line: {line}"))?;
             genes.insert(
                 gene_id.clone(),
@@ -801,9 +802,9 @@ fn load_gene_structures(gff_path: &Path) -> Result<(HashMap<String, Gene>, usize
         }
         let phase = parse_python_int(parts[7])
             .map_err(|_| format!("Invalid CDS phase value '{}' in line: {line}", parts[7]))?;
-        let start = parse_python_int(parts[3])
+        let start = parse_python_bigint(parts[3])
             .map_err(|_| format!("Invalid CDS coordinate in line: {line}"))?;
-        let end = parse_python_int(parts[4])
+        let end = parse_python_bigint(parts[4])
             .map_err(|_| format!("Invalid CDS coordinate in line: {line}"))?;
         if let Some(gene) = genes.get_mut(&parent_id) {
             gene.cds.push(Cds { start, end, phase });
@@ -900,15 +901,16 @@ fn load_homologous_pairs(
     Ok(pairs)
 }
 
-fn java_remainder(value: i64, divisor: i64) -> i64 {
-    value - (value / divisor) * divisor
+fn java_remainder(value: &BigInt, divisor: i64) -> BigInt {
+    value % BigInt::from(divisor)
 }
 
 fn phase_consistent(cds: &Cds, next_cds: Option<&Cds>) -> bool {
     let Some(next_cds) = next_cds else {
         return true;
     };
-    java_remainder(cds.length() - cds.phase, 3) == next_cds.phase
+    let shifted = cds.length() - BigInt::from(cds.phase);
+    java_remainder(&shifted, 3) == BigInt::from(next_cds.phase)
 }
 
 fn levenshtein_int(a: &[i64], b: &[i64]) -> usize {
@@ -971,7 +973,7 @@ fn structure_count_similarity(reference: &[Cds], query: &[Cds]) -> f64 {
     similarity.max(0.0)
 }
 
-fn dtw_alignment(reference: &[i64], query: &[i64]) -> f64 {
+fn dtw_alignment(reference: &[BigInt], query: &[BigInt]) -> f64 {
     let ref_len = reference.len();
     let query_len = query.len();
     let mut dtw = vec![vec![0.0f64; query_len + 1]; ref_len + 1];
@@ -984,11 +986,13 @@ fn dtw_alignment(reference: &[i64], query: &[i64]) -> f64 {
     dtw[0][0] = 0.0;
     for i in 1..=ref_len {
         for j in 1..=query_len {
-            let maximum = reference[i - 1].max(query[j - 1]);
-            let cost = if maximum == 0 {
+            let maximum = reference[i - 1].clone().max(query[j - 1].clone());
+            let cost = if maximum.is_zero() {
                 0.0
             } else {
-                (reference[i - 1] - query[j - 1]).abs() as f64 / maximum as f64
+                let difference = (&reference[i - 1] - &query[j - 1]).abs();
+                difference.to_f64().unwrap_or(f64::INFINITY)
+                    / maximum.to_f64().unwrap_or(f64::INFINITY)
             };
             dtw[i][j] = cost + dtw[i - 1][j].min(dtw[i][j - 1]).min(dtw[i - 1][j - 1]);
         }
@@ -1001,18 +1005,23 @@ fn length_pattern_similarity(reference: &[Cds], query: &[Cds]) -> f64 {
     if reference.is_empty() || query.is_empty() {
         return 0.0;
     }
-    let reference_lengths: Vec<i64> = reference.iter().map(Cds::length).collect();
-    let query_lengths: Vec<i64> = query.iter().map(Cds::length).collect();
+    let reference_lengths: Vec<BigInt> = reference.iter().map(Cds::length).collect();
+    let query_lengths: Vec<BigInt> = query.iter().map(Cds::length).collect();
     dtw_alignment(&reference_lengths, &query_lengths)
 }
 
 fn total_length_similarity(reference: &[Cds], query: &[Cds]) -> f64 {
-    let ref_total: i64 = reference.iter().map(Cds::length).sum();
-    let query_total: i64 = query.iter().map(Cds::length).sum();
-    if ref_total == 0 && query_total == 0 {
+    let ref_total: BigInt = reference.iter().map(Cds::length).sum();
+    let query_total: BigInt = query.iter().map(Cds::length).sum();
+    if ref_total.is_zero() && query_total.is_zero() {
         return 0.0;
     }
-    ref_total.min(query_total) as f64 / ref_total.max(query_total) as f64
+    ref_total
+        .clone()
+        .min(query_total.clone())
+        .to_f64()
+        .unwrap_or(f64::INFINITY)
+        / ref_total.max(query_total).to_f64().unwrap_or(f64::INFINITY)
 }
 
 fn phase_pattern_similarity(reference: &[i64], query: &[i64]) -> f64 {
@@ -1056,12 +1065,12 @@ fn codon_phase_similarity(reference: &[Cds], query: &[Cds]) -> f64 {
     (pattern + transition) / 2.0
 }
 
-fn categorize_length(length: i64) -> char {
-    if length < 100 {
+fn categorize_length(length: BigInt) -> char {
+    if length < BigInt::from(100) {
         'S'
-    } else if length < 300 {
+    } else if length < BigInt::from(300) {
         'M'
-    } else if length < 600 {
+    } else if length < BigInt::from(600) {
         'L'
     } else {
         'X'
@@ -2286,13 +2295,13 @@ mod tests {
             gene_id: "ref".to_string(),
             cds: vec![
                 Cds {
-                    start: 1,
-                    end: 80,
+                    start: 1.into(),
+                    end: 80.into(),
                     phase: 0,
                 },
                 Cds {
-                    start: 101,
-                    end: 140,
+                    start: 101.into(),
+                    end: 140.into(),
                     phase: 0,
                 },
             ],
@@ -2301,13 +2310,13 @@ mod tests {
             gene_id: "qry".to_string(),
             cds: vec![
                 Cds {
-                    start: 1,
-                    end: 70,
+                    start: 1.into(),
+                    end: 70.into(),
                     phase: 0,
                 },
                 Cds {
-                    start: 81,
-                    end: 130,
+                    start: 81.into(),
+                    end: 130.into(),
                     phase: 1,
                 },
             ],
@@ -2320,6 +2329,32 @@ mod tests {
         assert!((score.codon_phase - 0.25).abs() < 1e-12);
         assert!((score.edit_distance - 0.75).abs() < 1e-12);
         assert_eq!(java_fmt1(12.34), "12.3");
+    }
+
+    #[test]
+    fn huge_gxf_coordinates_are_preserved_in_models() {
+        let work = temp_directory("huge");
+        std::fs::create_dir_all(&work).unwrap();
+        let gff = work.join("huge.gff3");
+        let start = "100000000000000000000000000000000000000000";
+        let end = "100000000000000000000000000000000000000100";
+        std::fs::write(
+            &gff,
+            format!(
+                "##gff-version 3\nchr1\tsrc\tmRNA\t{start}\t{end}\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\tCDS\t{start}\t{end}\t.\t+\t0\tID=c1;Parent=t1\n"
+            ),
+        )
+        .unwrap();
+        let records = iter_gxf_records(&gff, GffType::Gff3).unwrap();
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].start.to_string(), start);
+        assert_eq!(records[0].end.to_string(), end);
+        let (genes, parsed) = load_gene_structures(&gff).unwrap();
+        assert_eq!(parsed, 1);
+        let gene = genes.get("t1").unwrap();
+        assert_eq!(gene.cds[0].start.to_string(), start);
+        assert_eq!(gene.cds[0].end.to_string(), end);
+        let _ = fs::remove_dir_all(work);
     }
 
     #[test]

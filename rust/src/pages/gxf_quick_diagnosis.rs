@@ -5,12 +5,15 @@ use std::path::{Path, PathBuf};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
+use num_traits::ToPrimitive;
 
 use super::RunState;
 use super::gxf_io::{
-    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int,
+    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_bigint,
     read_gxf_text,
 };
+use super::python_numeric::{bigint_is_positive, bigint_is_zero};
 
 const MIN_CDS_NT: i64 = 90;
 const MAX_CDS_NT: i64 = 10_500;
@@ -29,22 +32,22 @@ struct DiagnosisStats {
 #[derive(Debug, Clone)]
 struct Agg {
     id: String,
-    cds: i64,
-    utr5: i64,
-    utr3: i64,
-    trans_start: Option<i64>,
-    trans_end: Option<i64>,
-    min_span: Option<i64>,
-    max_span: Option<i64>,
+    cds: BigInt,
+    utr5: BigInt,
+    utr3: BigInt,
+    trans_start: Option<BigInt>,
+    trans_end: Option<BigInt>,
+    min_span: Option<BigInt>,
+    max_span: Option<BigInt>,
 }
 
 impl Agg {
     fn new(id: String) -> Self {
         Self {
             id,
-            cds: 0,
-            utr5: 0,
-            utr3: 0,
+            cds: BigInt::from(0),
+            utr5: BigInt::from(0),
+            utr3: BigInt::from(0),
             trans_start: None,
             trans_end: None,
             min_span: None,
@@ -52,29 +55,29 @@ impl Agg {
         }
     }
 
-    fn update_span(&mut self, start: i64, end: i64) {
-        self.min_span = Some(match self.min_span {
-            Some(existing) if existing <= start => existing,
-            _ => start,
+    fn update_span(&mut self, start: &BigInt, end: &BigInt) {
+        self.min_span = Some(match self.min_span.take() {
+            Some(existing) if &existing <= start => existing,
+            _ => start.clone(),
         });
-        self.max_span = Some(match self.max_span {
-            Some(existing) if existing >= end => existing,
-            _ => end,
+        self.max_span = Some(match self.max_span.take() {
+            Some(existing) if &existing >= end => existing,
+            _ => end.clone(),
         });
     }
 
-    fn transcript_len(&self) -> i64 {
-        if let (Some(start), Some(end)) = (self.trans_start, self.trans_end) {
+    fn transcript_len(&self) -> BigInt {
+        if let (Some(start), Some(end)) = (&self.trans_start, &self.trans_end) {
             if end >= start {
                 return end - start + 1;
             }
         }
-        if let (Some(min), Some(max)) = (self.min_span, self.max_span) {
+        if let (Some(min), Some(max)) = (&self.min_span, &self.max_span) {
             if max >= min {
                 return max - min + 1;
             }
         }
-        -1
+        BigInt::from(-1)
     }
 }
 
@@ -97,8 +100,8 @@ fn first_attr(record: &GxfRecord, key: &str) -> Option<String> {
 }
 
 struct CdsRecord {
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: String,
     phase: i64,
 }
@@ -121,8 +124,8 @@ fn phase_issues(records: &[GxfRecord]) -> Vec<(Option<String>, String)> {
             continue;
         }
         let (start, end) = match (
-            parse_python_int(&record.start),
-            parse_python_int(&record.end),
+            parse_python_bigint(&record.start),
+            parse_python_bigint(&record.end),
         ) {
             (Ok(start), Ok(end)) => (start, end),
             _ => {
@@ -133,7 +136,7 @@ fn phase_issues(records: &[GxfRecord]) -> Vec<(Option<String>, String)> {
                 continue;
             }
         };
-        if start <= 0 || end <= 0 || end < start {
+        if !bigint_is_positive(&start) || !bigint_is_positive(&end) || end < start {
             issues.push((
                 Some(parent.clone()),
                 format!("Invalid start/end: {}-{}", record.start, record.end),
@@ -178,18 +181,22 @@ fn phase_issues(records: &[GxfRecord]) -> Vec<(Option<String>, String)> {
         } else {
             cds_list.sort_by(|left, right| left.start.cmp(&right.start));
         }
-        let mut cum = 0i64;
+        let mut cum = BigInt::from(0);
         for cds in cds_list.iter() {
-            let expected = (3 - cum % 3) % 3;
+            let remainder = i64::try_from(&cum % 3).unwrap_or(0);
+            let expected = (3 - remainder) % 3;
             if cds.phase != expected {
                 issues.push((
                     Some(parent.clone()),
                     format!("Phase={} but expected={expected}, cumLen={cum}", cds.phase),
                 ));
             }
-            cum += (cds.end - cds.start + 1).max(0);
+            let length = &cds.end - &cds.start + 1;
+            if length > BigInt::from(0) {
+                cum += length;
+            }
         }
-        if cum % 3 != 0 {
+        if !bigint_is_zero(&(&cum % 3)) {
             issues.push((
                 Some(parent.clone()),
                 format!("Total CDS length not multiple of 3: {cum}"),
@@ -203,12 +210,12 @@ fn length_issues(records: &[GxfRecord], relax: f64) -> Vec<(String, String)> {
     let mut id_to_agg: HashMap<String, Agg> = HashMap::new();
     for record in records {
         let (Ok(start), Ok(end)) = (
-            parse_python_int(&record.start),
-            parse_python_int(&record.end),
+            parse_python_bigint(&record.start),
+            parse_python_bigint(&record.end),
         ) else {
             continue;
         };
-        if start <= 0 || end <= 0 || end < start {
+        if !bigint_is_positive(&start) || !bigint_is_positive(&end) || end < start {
             continue;
         }
         let type_lc = record.feature.to_lowercase();
@@ -219,9 +226,9 @@ fn length_issues(records: &[GxfRecord], relax: f64) -> Vec<(String, String)> {
             let agg = id_to_agg
                 .entry(trans_id.clone())
                 .or_insert_with(|| Agg::new(trans_id));
-            agg.trans_start = Some(start);
-            agg.trans_end = Some(end);
-            agg.update_span(start, end);
+            agg.trans_start = Some(start.clone());
+            agg.trans_end = Some(end.clone());
+            agg.update_span(&start, &end);
             continue;
         }
         let Some(parents) = attribute_values(record, "Parent").filter(|values| !values.is_empty())
@@ -236,13 +243,13 @@ fn length_issues(records: &[GxfRecord], relax: f64) -> Vec<(String, String)> {
             let agg = id_to_agg
                 .entry(parent.to_string())
                 .or_insert_with(|| Agg::new(parent.to_string()));
-            agg.update_span(start, end);
+            agg.update_span(&start, &end);
             if type_lc == "cds" {
-                agg.cds += end - start + 1;
+                agg.cds += &end - &start + 1;
             } else if UTR5_TYPES.contains(&type_lc.as_str()) {
-                agg.utr5 += end - start + 1;
+                agg.utr5 += &end - &start + 1;
             } else if UTR3_TYPES.contains(&type_lc.as_str()) {
-                agg.utr3 += end - start + 1;
+                agg.utr3 += &end - &start + 1;
             }
         }
     }
@@ -251,39 +258,42 @@ fn length_issues(records: &[GxfRecord], relax: f64) -> Vec<(String, String)> {
     let utr3_max = UTR3_FRAC_MAX * (1.0 + relax.max(0.0));
     let mut issues = Vec::new();
     for agg in id_to_agg.values() {
-        if agg.cds > 0 && agg.cds < MIN_CDS_NT {
+        if bigint_is_positive(&agg.cds) && agg.cds < BigInt::from(MIN_CDS_NT) {
             issues.push((
                 agg.id.clone(),
                 format!("CDS too short: {} nt (< {MIN_CDS_NT})", agg.cds),
             ));
         }
-        if agg.cds > MAX_CDS_NT {
+        if agg.cds > BigInt::from(MAX_CDS_NT) {
             issues.push((
                 agg.id.clone(),
                 format!("CDS too long: {} nt (> {MAX_CDS_NT})", agg.cds),
             ));
         }
         let tlen = agg.transcript_len();
-        if tlen <= 0 {
+        if !bigint_is_positive(&tlen) {
             continue;
         }
-        if agg.utr5 > 0 && agg.utr5 as f64 / tlen as f64 > utr5_max {
+        let utr5 = agg.utr5.to_f64().unwrap_or(0.0);
+        let utr3 = agg.utr3.to_f64().unwrap_or(0.0);
+        let tlen_f64 = tlen.to_f64().unwrap_or(0.0);
+        if bigint_is_positive(&agg.utr5) && utr5 / tlen_f64 > utr5_max {
             issues.push((
                 agg.id.clone(),
                 format!(
                     "5'UTR fraction {:.2}% exceeds {:.2}% (utr5={}, transcript={tlen})",
-                    100.0 * agg.utr5 as f64 / tlen as f64,
+                    100.0 * utr5 / tlen_f64,
                     100.0 * utr5_max,
                     agg.utr5
                 ),
             ));
         }
-        if agg.utr3 > 0 && agg.utr3 as f64 / tlen as f64 > utr3_max {
+        if bigint_is_positive(&agg.utr3) && utr3 / tlen_f64 > utr3_max {
             issues.push((
                 agg.id.clone(),
                 format!(
                     "3'UTR fraction {:.2}% exceeds {:.2}% (utr3={}, transcript={tlen})",
-                    100.0 * agg.utr3 as f64 / tlen as f64,
+                    100.0 * utr3 / tlen_f64,
                     100.0 * utr3_max,
                     agg.utr3
                 ),

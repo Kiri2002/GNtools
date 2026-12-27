@@ -7,10 +7,15 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use gtk::prelude::*;
+use num_bigint::BigInt;
+use num_traits::ops::euclid::Euclid;
 
 use super::RunState;
-use super::gxf_io::{GxfType, detect_gxf_type, parse_gxf_records, parse_python_int, read_gxf_text};
+use super::gxf_io::{
+    GxfType, detect_gxf_type, parse_gxf_records, parse_python_bigint, read_gxf_text,
+};
 use super::gxf_representative_gxf::representative_gxf;
+use super::python_numeric::bigint_is_positive;
 use super::sequence_pattern_locate::python_float_str;
 use super::table_cast::{py_splitlines, python_repr};
 
@@ -26,16 +31,16 @@ struct DensityStats {
 
 #[derive(Default)]
 struct ChrBins {
-    counts: HashMap<i64, usize>,
-    order: Vec<i64>,
+    counts: HashMap<BigInt, usize>,
+    order: Vec<BigInt>,
 }
 
 impl ChrBins {
-    fn add(&mut self, bin: i64) {
+    fn add(&mut self, bin: BigInt) {
         if let Some(count) = self.counts.get_mut(&bin) {
             *count += 1;
         } else {
-            self.order.push(bin);
+            self.order.push(bin.clone());
             self.counts.insert(bin, 1);
         }
     }
@@ -43,12 +48,12 @@ impl ChrBins {
 
 #[derive(Default)]
 struct OrderedMax {
-    order: Vec<(String, i64)>,
+    order: Vec<(String, BigInt)>,
     index: HashMap<String, usize>,
 }
 
 impl OrderedMax {
-    fn update(&mut self, chr_id: &str, value: i64) {
+    fn update(&mut self, chr_id: &str, value: BigInt) {
         if let Some(index) = self.index.get(chr_id).copied() {
             if self.order[index].1 >= value {
                 return;
@@ -73,15 +78,15 @@ fn temp_gxf_path() -> PathBuf {
 fn write_bin(
     writer: &mut File,
     chr_id: &str,
-    bin_size: i64,
-    max_end: i64,
-    cur_bin: i64,
+    bin_size: &BigInt,
+    max_end: &BigInt,
+    cur_bin: &BigInt,
     count: usize,
 ) -> Result<(), String> {
     let start = bin_size * cur_bin;
-    let mut end = bin_size * (cur_bin + 1);
-    if end > max_end {
-        end = max_end;
+    let mut end = bin_size * (cur_bin + BigInt::from(1));
+    if end > *max_end {
+        end = max_end.clone();
     }
     writeln!(
         writer,
@@ -95,10 +100,10 @@ fn gene_density_profile(
     in_path: &Path,
     out_path: &Path,
     feature_pattern: &str,
-    bin_size: i64,
+    bin_size: BigInt,
     chr_length_path: Option<&Path>,
 ) -> Result<DensityStats, String> {
-    if bin_size <= 0 {
+    if !bigint_is_positive(&bin_size) {
         return Err("Bin Size must be a positive integer.".to_string());
     }
     let input_text = read_gxf_text(in_path)?;
@@ -116,13 +121,13 @@ fn gene_density_profile(
     let representative_text = representative_text?;
     let representative_type = detect_gxf_type(&representative_text).unwrap_or(GxfType::Gtf);
     let records = parse_gxf_records(&representative_text, representative_type)?;
-    let mut rows: Vec<(String, i64, i64)> = Vec::new();
+    let mut rows: Vec<(String, BigInt, BigInt)> = Vec::new();
     for record in records {
         if !is_mrna_feature(&record.feature) {
             continue;
         }
-        let start = parse_python_int(&record.start)?;
-        let end = parse_python_int(&record.end)?;
+        let start = parse_python_bigint(&record.start)?;
+        let end = parse_python_bigint(&record.end)?;
         rows.push((record.chr, start, end));
     }
 
@@ -134,19 +139,20 @@ fn gene_density_profile(
             if columns.len() < 2 {
                 continue;
             }
-            let length = parse_python_int(columns[1])?;
+            let length = parse_python_bigint(columns[1])?;
             chr2max.update(columns[0], length);
         }
     } else {
         for (chr_id, _start, end) in &rows {
-            chr2max.update(chr_id, *end);
+            chr2max.update(chr_id, end.clone());
         }
     }
 
     let mut chr2bin: HashMap<String, ChrBins> = HashMap::new();
     for (chr_id, start, end) in &rows {
-        let middle = (start + end).div_euclid(2);
-        let cur_bin = middle.div_euclid(bin_size);
+        let two = BigInt::from(2);
+        let middle = (start + end).div_euclid(&two);
+        let cur_bin = middle.div_euclid(&bin_size);
         chr2bin.entry(chr_id.clone()).or_default().add(cur_bin);
     }
 
@@ -159,19 +165,21 @@ fn gene_density_profile(
             genes += bins.counts.values().sum::<usize>();
         }
         if chr_length_path.is_some() {
-            let last_bin = max_end.div_euclid(bin_size);
-            for cur_bin in 0..=last_bin {
+            let last_bin = max_end.div_euclid(&bin_size);
+            let mut cur_bin = BigInt::from(0);
+            while cur_bin <= last_bin {
                 let count = bins
                     .and_then(|bins| bins.counts.get(&cur_bin))
                     .copied()
                     .unwrap_or(0);
-                write_bin(&mut writer, chr_id, bin_size, *max_end, cur_bin, count)?;
+                write_bin(&mut writer, chr_id, &bin_size, max_end, &cur_bin, count)?;
                 bins_written += 1;
+                cur_bin += BigInt::from(1);
             }
         } else if let Some(bins) = bins {
             for cur_bin in &bins.order {
                 let count = bins.counts.get(cur_bin).copied().unwrap_or(0);
-                write_bin(&mut writer, chr_id, bin_size, *max_end, *cur_bin, count)?;
+                write_bin(&mut writer, chr_id, &bin_size, max_end, cur_bin, count)?;
                 bins_written += 1;
             }
         }
@@ -205,7 +213,7 @@ fn build_result_text(
     in_path: &str,
     out_path: &str,
     feature: &str,
-    bin_size: i64,
+    bin_size: &BigInt,
     chr_path: &str,
 ) -> String {
     format!(
@@ -306,9 +314,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 }
             };
             let bin_raw = bin_entry.text().trim().to_string();
-            let Some(bin_size) = parse_python_int(&bin_raw)
-                .ok()
-                .filter(|value| *value > 0)
+            let Some(bin_size) = super::python_numeric::parse_python_bigint(&bin_raw)
+                .filter(bigint_is_positive)
             else {
                 append_log(
                     &log_textview,
@@ -368,13 +375,14 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
             let result_textview_done = result_textview.clone();
             let log_textview_done = log_textview.clone();
             let busy_done = busy.clone();
+            let bin_size_for_worker = bin_size.clone();
             run_state.run(
                 move || {
                     gene_density_profile(
                         &input_for_worker,
                         &output_for_worker,
                         &feature_for_worker,
-                        bin_size,
+                        bin_size_for_worker,
                         chr_for_worker.as_deref(),
                     )
                 },
@@ -406,7 +414,12 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                             set_result(
                                 &result_textview_done,
                                 &build_result_text(
-                                    &stats, &in_path, &out_path, &feature, bin_size, &chr_path,
+                                    &stats,
+                                    &in_path,
+                                    &out_path,
+                                    &feature,
+                                    &bin_size,
+                                    &chr_path,
                                 ),
                             );
                         }
@@ -522,9 +535,14 @@ mod tests {
             std::fs::create_dir_all(&work_dir).unwrap();
             let output = work_dir.join("out.tab");
             let chr_path = chr_file.map(fixture);
-            let stats =
-                gene_density_profile(&fixture(input), &output, "CDS", 100, chr_path.as_deref())
-                    .unwrap();
+            let stats = gene_density_profile(
+                &fixture(input),
+                &output,
+                "CDS",
+                BigInt::from(100),
+                chr_path.as_deref(),
+            )
+            .unwrap();
             assert_eq!(
                 std::fs::read_to_string(&output).unwrap(),
                 read_fixture(&format!("{name}.tab")),
@@ -536,7 +554,14 @@ mod tests {
                 "{name} stats"
             );
             assert_eq!(
-                build_result_text(&stats, input, "out.tab", "CDS", 100, chr_file.unwrap_or(""),),
+                build_result_text(
+                    &stats,
+                    input,
+                    "out.tab",
+                    "CDS",
+                    &BigInt::from(100),
+                    chr_file.unwrap_or(""),
+                ),
                 read_fixture(&format!("{name}.result.txt")),
                 "{name} result"
             );
@@ -550,20 +575,32 @@ mod tests {
         std::fs::create_dir_all(&work_dir).unwrap();
         let output = work_dir.join("out.tab");
         assert_eq!(
-            gene_density_profile(&fixture("gff3.input.gff3"), &output, "CDS", 0, None,)
-                .unwrap_err(),
+            gene_density_profile(
+                &fixture("gff3.input.gff3"),
+                &output,
+                "CDS",
+                BigInt::from(0),
+                None,
+            )
+            .unwrap_err(),
             "Bin Size must be a positive integer."
         );
 
         let comments = work_dir.join("comments.gff3");
         std::fs::write(&comments, "# no records\n").unwrap();
         assert_eq!(
-            gene_density_profile(&comments, &output, "CDS", 100, None).unwrap_err(),
+            gene_density_profile(&comments, &output, "CDS", BigInt::from(100), None).unwrap_err(),
             "Cannot decide whether the input file is GFF3 or GTF format."
         );
 
-        let bad_pattern =
-            gene_density_profile(&fixture("gff3.input.gff3"), &output, "(", 100, None).unwrap_err();
+        let bad_pattern = gene_density_profile(
+            &fixture("gff3.input.gff3"),
+            &output,
+            "(",
+            BigInt::from(100),
+            None,
+        )
+        .unwrap_err();
         assert!(
             bad_pattern.starts_with("Invalid target feature pattern: "),
             "{bad_pattern:?}"
@@ -576,7 +613,7 @@ mod tests {
                 &fixture("gff3.input.gff3"),
                 &output,
                 "CDS",
-                100,
+                BigInt::from(100),
                 Some(&bad_lengths),
             )
             .is_err()
@@ -599,12 +636,36 @@ mod tests {
         std::fs::write(&cr_gff, read_fixture("gff3.input.gff3").replace('\n', "\r")).unwrap();
         std::fs::write(&cr_chr, read_fixture("chr_lengths.txt").replace('\n', "\r")).unwrap();
         let output = work_dir.join("out.tab");
-        let stats = gene_density_profile(&cr_gff, &output, "CDS", 100, Some(&cr_chr)).unwrap();
+        let stats = gene_density_profile(&cr_gff, &output, "CDS", BigInt::from(100), Some(&cr_chr))
+            .unwrap();
         assert_eq!(
             std::fs::read_to_string(&output).unwrap(),
             read_fixture("gff3.chrlen.tab")
         );
         assert_eq!(stats_text(&stats), read_fixture("gff3.chrlen.stats.txt"));
+        let _ = std::fs::remove_dir_all(work_dir);
+    }
+
+    #[test]
+    fn huge_bin_sizes_are_preserved_in_results() {
+        let work_dir = temp_path("huge-bin");
+        std::fs::create_dir_all(&work_dir).unwrap();
+        let output = work_dir.join("out.tab");
+        let big = "100000000000000000000000000000000000000000";
+        let bin_size = crate::pages::python_numeric::parse_python_bigint(big).unwrap();
+        let stats = gene_density_profile(
+            &fixture("gff3.input.gff3"),
+            &output,
+            "CDS",
+            bin_size.clone(),
+            None,
+        )
+        .unwrap();
+        let result = build_result_text(&stats, "gff3.input.gff3", "out.tab", "CDS", &bin_size, "");
+        assert!(result.contains(&format!("Bin size: {big}")), "{result}");
+        let table = std::fs::read_to_string(&output).unwrap();
+        assert!(!table.contains(&i64::MAX.to_string()));
+        assert!(stats.bins >= 1);
         let _ = std::fs::remove_dir_all(work_dir);
     }
 }

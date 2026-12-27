@@ -6,6 +6,7 @@ use std::sync::mpsc;
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 
 use super::RunState;
 use super::sequence_manipulate::{
@@ -20,8 +21,8 @@ const DEFAULT_REGION_TEXT: &str = "# Example Input\n# GeneID\tScaffoldId\tStartB
 pub struct Region {
     pub gene_id: String,
     pub scaffold_id: String,
-    pub start: i128,
-    pub end: i128,
+    pub start: BigInt,
+    pub end: BigInt,
 }
 
 #[derive(Debug)]
@@ -30,8 +31,8 @@ pub struct SubseqOutcome {
     pub result: String,
 }
 
-fn parse_python_int(text: &str) -> Option<i128> {
-    super::python_numeric::parse_python_int(text)
+fn parse_python_bigint(text: &str) -> Option<BigInt> {
+    super::python_numeric::parse_python_bigint(text)
 }
 
 pub fn parse_region_lines(text: &str) -> (Vec<Region>, Vec<String>) {
@@ -68,7 +69,7 @@ pub fn parse_region_lines(text: &str) -> (Vec<Region>, Vec<String>) {
             ));
             continue;
         }
-        let Some(start) = parse_python_int(start_text) else {
+        let Some(start) = parse_python_bigint(start_text) else {
             errors.push(format!(
                 "Line {}: StartBp and EndBp must be integers, got {}, {}.",
                 index + 1,
@@ -77,7 +78,7 @@ pub fn parse_region_lines(text: &str) -> (Vec<Region>, Vec<String>) {
             ));
             continue;
         };
-        let Some(end) = parse_python_int(end_text) else {
+        let Some(end) = parse_python_bigint(end_text) else {
             errors.push(format!(
                 "Line {}: StartBp and EndBp must be integers, got {}, {}.",
                 index + 1,
@@ -137,16 +138,16 @@ pub fn reverse_complement(sequence: &str) -> String {
     complement_sequence(&reversed)
 }
 
-pub fn extract_subsequence(sequence: &str, start: i128, end: i128) -> Result<String, String> {
-    if start < 1 || end < 1 {
+pub fn extract_subsequence(sequence: &str, start: BigInt, end: BigInt) -> Result<String, String> {
+    if start < BigInt::from(1) || end < BigInt::from(1) {
         return Err("StartBp and EndBp must be >= 1".to_string());
     }
     let (low, high) = if start <= end {
-        (start, end)
+        (start.clone(), end.clone())
     } else {
-        (end, start)
+        (end.clone(), start.clone())
     };
-    let length = sequence.chars().count() as i128;
+    let length = BigInt::from(sequence.chars().count());
     if high > length {
         return Err(format!(
             "region {start}-{end} exceeds sequence length {length}"
@@ -154,8 +155,8 @@ pub fn extract_subsequence(sequence: &str, start: i128, end: i128) -> Result<Str
     }
     let subsequence: String = sequence
         .chars()
-        .skip((low - 1) as usize)
-        .take((high - low + 1) as usize)
+        .skip(usize::try_from(&low - 1).unwrap_or(0))
+        .take(usize::try_from(&high - &low + 1).unwrap_or(0))
         .collect();
     if start > end {
         Ok(reverse_complement(&subsequence))
@@ -217,7 +218,7 @@ where
             error_count += 1;
             continue;
         };
-        match extract_subsequence(sequence, region.start, region.end) {
+        match extract_subsequence(sequence, region.start.clone(), region.end.clone()) {
             Err(error) => {
                 log(&format!(
                     "[Subseq] Skip {} ({}:{}-{}): {error}",
@@ -554,32 +555,32 @@ mod tests {
                 Region {
                     gene_id: "Gene1".to_string(),
                     scaffold_id: "Scaffold_1".to_string(),
-                    start: 2,
-                    end: 4
+                    start: 2.into(),
+                    end: 4.into()
                 },
                 Region {
                     gene_id: "Gene2".to_string(),
                     scaffold_id: "Scaffold_1".to_string(),
-                    start: 5,
-                    end: 2
+                    start: 5.into(),
+                    end: 2.into()
                 },
                 Region {
                     gene_id: "Gene3".to_string(),
                     scaffold_id: "Scaffold_2".to_string(),
-                    start: 1,
-                    end: 3
+                    start: 1.into(),
+                    end: 3.into()
                 },
                 Region {
                     gene_id: "Gene4".to_string(),
                     scaffold_id: "Scaffold_1".to_string(),
-                    start: 0,
-                    end: 2
+                    start: 0.into(),
+                    end: 2.into()
                 },
                 Region {
                     gene_id: "Gene5".to_string(),
                     scaffold_id: "Scaffold_1".to_string(),
-                    start: 100,
-                    end: 200
+                    start: 100.into(),
+                    end: 200.into()
                 }
             ]
         );
@@ -598,8 +599,8 @@ mod tests {
                 vec![Region {
                     gene_id: "G".to_string(),
                     scaffold_id: "S".to_string(),
-                    start: 10,
-                    end: 12
+                    start: 10.into(),
+                    end: 12.into()
                 }],
                 Vec::new()
             )
@@ -623,14 +624,20 @@ mod tests {
         let duplicate = read_fasta_records(&fasta, &wanted(&["S1"])).unwrap();
         assert_eq!(duplicate.get("S1").map(String::as_str), Some("A CGG"));
 
-        assert_eq!(extract_subsequence("ACGTN", 2, 4).unwrap(), "CGT");
-        assert_eq!(extract_subsequence("ACGTN", 5, 2).unwrap(), "NACG");
         assert_eq!(
-            extract_subsequence("ACGTN", 1, 0).unwrap_err(),
+            extract_subsequence("ACGTN", 2.into(), 4.into()).unwrap(),
+            "CGT"
+        );
+        assert_eq!(
+            extract_subsequence("ACGTN", 5.into(), 2.into()).unwrap(),
+            "NACG"
+        );
+        assert_eq!(
+            extract_subsequence("ACGTN", 1.into(), 0.into()).unwrap_err(),
             "StartBp and EndBp must be >= 1"
         );
         assert_eq!(
-            extract_subsequence("ACGTN", 1, 6).unwrap_err(),
+            extract_subsequence("ACGTN", 1.into(), 6.into()).unwrap_err(),
             "region 1-6 exceeds sequence length 5"
         );
         assert_eq!(format_fasta_record("id", "", 60), ">id\n");
@@ -657,26 +664,26 @@ mod tests {
             Region {
                 gene_id: "Gene1".to_string(),
                 scaffold_id: "Scaffold_1".to_string(),
-                start: 2,
-                end: 4,
+                start: 2.into(),
+                end: 4.into(),
             },
             Region {
                 gene_id: "Gene2".to_string(),
                 scaffold_id: "Scaffold_1".to_string(),
-                start: 5,
-                end: 2,
+                start: 5.into(),
+                end: 2.into(),
             },
             Region {
                 gene_id: "Gene3".to_string(),
                 scaffold_id: "Scaffold_2".to_string(),
-                start: 1,
-                end: 3,
+                start: 1.into(),
+                end: 3.into(),
             },
             Region {
                 gene_id: "Gene4".to_string(),
                 scaffold_id: "Missing".to_string(),
-                start: 1,
-                end: 2,
+                start: 1.into(),
+                end: 2.into(),
             },
         ];
         let mut logs = Vec::new();
@@ -715,8 +722,8 @@ mod tests {
         let long_regions = vec![Region {
             gene_id: "Long".to_string(),
             scaffold_id: "S".to_string(),
-            start: 1,
-            end: 20_001,
+            start: 1.into(),
+            end: 20_001.into(),
         }];
         let long_input = root.join("long-input.fa");
         std::fs::write(&long_input, format!(">S\n{}\n", "A".repeat(20_001))).unwrap();
@@ -748,5 +755,17 @@ mod tests {
             root.join("subseq.fasta").to_string_lossy()
         );
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn huge_region_coordinates_are_not_saturated() {
+        let huge = "340282366920938463463374607431768211456";
+        let (regions, errors) = parse_region_lines(&format!("G\tS\t1\t{huge}\n"));
+        assert!(errors.is_empty());
+        assert_eq!(regions[0].end.to_string(), huge);
+        assert_eq!(
+            extract_subsequence("ACGTN", 1.into(), huge.parse().unwrap()).unwrap_err(),
+            format!("region 1-{huge} exceeds sequence length 5")
+        );
     }
 }

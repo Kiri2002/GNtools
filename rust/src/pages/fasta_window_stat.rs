@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 
 use super::RunState;
 use super::id_prefix::split_header;
 use super::id_simplify::{parse_fasta_headers, read_file_text};
+use super::python_numeric::{bigint_is_negative, bigint_is_positive};
 use super::sequence_manipulate::{python_abspath, split_universal_lines};
 use super::table_cast::{py_splitlines, python_repr};
 
@@ -151,6 +153,7 @@ impl Iterator for WindowStatsIter {
     }
 }
 
+#[allow(dead_code)]
 pub fn window_stat_records(
     input_path: Option<&Path>,
     pasted_text: &str,
@@ -158,13 +161,39 @@ pub fn window_stat_records(
     overlap: usize,
     prefix: Option<&str>,
 ) -> Result<WindowOutcome, String> {
-    if window_size == 0 {
+    window_stat_records_exact(
+        input_path,
+        pasted_text,
+        BigInt::from(window_size),
+        BigInt::from(overlap),
+        prefix,
+    )
+}
+
+fn window_stat_records_exact(
+    input_path: Option<&Path>,
+    pasted_text: &str,
+    window_size: BigInt,
+    overlap: BigInt,
+    prefix: Option<&str>,
+) -> Result<WindowOutcome, String> {
+    if !bigint_is_positive(&window_size) {
         return Err("window_size must be positive".to_string());
+    }
+    if bigint_is_negative(&overlap) {
+        return Err("overlap must be >= 0 and smaller than window_size".to_string());
     }
     if overlap >= window_size {
         return Err("overlap must be >= 0 and smaller than window_size".to_string());
     }
-    let step = window_size - overlap;
+    let step = &window_size - &overlap;
+    let (iteration_window, iteration_overlap) = match usize::try_from(&window_size) {
+        Ok(window) => (window, usize::try_from(&overlap).unwrap_or(usize::MAX)),
+        // Python allows an arbitrarily large window. Since every in-memory
+        // sequence is bounded by usize::MAX, it still produces one window
+        // covering the sequence when overlap is smaller than window.
+        Err(_) => (usize::MAX, 0),
+    };
 
     // Read the full input before opening any output so an output suffix that
     // matches the input path is safe.
@@ -213,7 +242,7 @@ pub fn window_stat_records(
     for (header, sequence) in records {
         seq_count += 1;
         let (seq_id, _) = split_header(&header);
-        let windows = WindowStatsIter::new(&sequence, window_size, overlap)?;
+        let windows = WindowStatsIter::new(&sequence, iteration_window, iteration_overlap)?;
         for stat in windows {
             window_count += 1;
             let gc_ratio = format!("{:.4}", stat.gc_ratio);
@@ -288,8 +317,8 @@ pub fn window_stat_records(
     })
 }
 
-fn parse_python_int(text: &str) -> Option<i128> {
-    super::python_numeric::parse_python_int(text)
+fn parse_python_int(text: &str) -> Option<BigInt> {
+    super::python_numeric::parse_python_bigint(text)
 }
 
 fn directory_prefix(input_path: Option<&str>, directory: &str) -> String {
@@ -381,7 +410,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
 
         let raw_window = window_size_entry_for_run.text().trim().to_string();
         let raw_overlap = overlap_entry_for_run.text().trim().to_string();
-        let window_value = match parse_python_int(&raw_window).filter(|value| *value > 0) {
+        let window_value = match parse_python_int(&raw_window)
+            .filter(bigint_is_positive)
+        {
             Some(value) => value,
             None => {
                 append_log(
@@ -394,7 +425,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 return;
             }
         };
-        let overlap_value = match parse_python_int(&raw_overlap).filter(|value| *value >= 0) {
+        let overlap_value = match parse_python_int(&raw_overlap)
+            .filter(|value| !bigint_is_negative(value))
+        {
             Some(value) => value,
             None => {
                 append_log(
@@ -414,8 +447,6 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
             );
             return;
         }
-        let window_size = usize::try_from(window_value).unwrap_or(usize::MAX);
-        let overlap = usize::try_from(overlap_value).unwrap_or(usize::MAX);
 
         let output_raw = output_entry_for_run.text().trim().to_string();
         let mut prefix = String::new();
@@ -452,7 +483,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         append_log(
             &log_for_run,
             &format!(
-                "[WindowStat] Starting: {source_label} | window={window_size}, overlap={overlap}{destination}"
+                "[WindowStat] Starting: {source_label} | window={window_value}, overlap={overlap_value}{destination}"
             ),
         );
 
@@ -462,11 +493,11 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         let result_for_done = result_for_run.clone();
         state.run(
             move || {
-                window_stat_records(
+                window_stat_records_exact(
                     input_for_worker.as_deref(),
                     &input_text,
-                    window_size,
-                    overlap,
+                    window_value,
+                    overlap_value,
                     if prefix_for_worker.is_empty() {
                         None
                     } else {
@@ -770,9 +801,9 @@ mod tests {
 
     #[test]
     fn window_stat_helpers_match_python() {
-        assert_eq!(parse_python_int("10000"), Some(10000));
-        assert_eq!(parse_python_int("1_000"), Some(1000));
-        assert_eq!(parse_python_int("-1"), Some(-1));
+        assert_eq!(parse_python_int("10000").unwrap().to_string(), "10000");
+        assert_eq!(parse_python_int("1_000").unwrap().to_string(), "1000");
+        assert_eq!(parse_python_int("-1").unwrap().to_string(), "-1");
         assert_eq!(parse_python_int("x"), None);
         let root = temp_path("directory");
         std::fs::create_dir_all(&root).unwrap();
@@ -786,5 +817,17 @@ mod tests {
             root.join("pasted_sequence.Window.Stat").to_string_lossy()
         );
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn arbitrarily_large_window_and_overlap_are_reported_exactly() {
+        let window = parse_python_int("340282366920938463463374607431768211456").unwrap();
+        let overlap = parse_python_int("170141183460469231731687303715884105728").unwrap();
+        let outcome =
+            window_stat_records_exact(None, ">S\nACGTN\n", window, overlap, None).unwrap();
+        assert!(outcome.result.starts_with(
+            "# Window size: 340282366920938463463374607431768211456, overlap: 170141183460469231731687303715884105728, step: 170141183460469231731687303715884105728;"
+        ));
+        assert!(outcome.result.contains("S\t0\t5\t"));
     }
 }

@@ -1170,7 +1170,7 @@ on the tree button appears only in that mixed case.
   constructs plus Go/seqkit regex translation, bzip2/xz/zstd Fasta Extract
   inputs, `os.path.splitext`-compatible filename stems, CPython
   repr/Unicode predicates and final-sigma lowercasing, arbitrary-length
-  integer parsing with saturating bounded arithmetic, and NCBI HTTP
+  integer parsing with exact `BigInt` GXF/window handling, and NCBI HTTP
   response-body/`JSONDecodeError` error text. Shared helpers are in
   `file_chooser.rs`, `python_regex.rs`, `go_regex.rs`, `python_stem.rs`,
   `python_unicode.rs` and `python_numeric.rs`. Remaining known differences are
@@ -1184,8 +1184,9 @@ on the tree button appears only in that mixed case.
   0.10, `muscle` 5.3.0
   (in-process MUSCLE 5.3; crates.io release yanked and pinned in `Cargo.lock`),
   `regex` 1, `fancy-regex` 0.22, `bzip2` 0.6, `lzma-rust2` 0.26,
-  `unicode-general-category` 1, `zstd` 0.13 (mmft feature and tests) and
-  `zip` 9 (deflate, bzip2 and lzma features).
+  `unicode-general-category` 1, `zstd` 0.13 (mmft feature and tests),
+  `num-bigint` 0.4, `num-traits` 0.2 and `zip` 9 (deflate, bzip2 and lzma
+  features).
   Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests and the
   NCBI E-utilities client (`GNTOOLS_REMOTE_BLAST_CURL` and
   `GNTOOLS_NCBI_CURL` override their executable paths).
@@ -1267,9 +1268,13 @@ on the tree button appears only in that mixed case.
 - Rust port parity notes: user regex fields use the shared `regex`/
   `fancy-regex` wrapper for Python look-around, backreferences, conditionals
   and `\Z`, and Fasta Extract translates Go/seqkit ASCII Perl classes and
-  `\Q...\E`; a few engine-specific regex corners remain. Integer fields accept
-  arbitrary-length literals but bounded computations saturate beyond
-  `i64`/`i128`/`usize`. Read-first pages keep existing outputs where Python
+  `\Q...\E`; a few engine-specific regex corners remain. GXF
+  coordinates/counts, GXF comparison metrics and window/limit fields use
+  exact arbitrary-precision `BigInt` values through parsing, validation and
+  user-visible outputs; remaining bounded `i64`/`usize` conversions are for
+  values that index in-memory sequences or drive loops (sequence widths,
+  split counts, ORF minimum lengths, BLAST HSP coordinates and phase fields).
+  Read-first pages keep existing outputs where Python
   truncates them. See the "Known differences from the Python app" section in
   `rust/README.md`.
 

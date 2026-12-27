@@ -7,9 +7,11 @@ use std::rc::Rc;
 
 use flate2::read::MultiGzDecoder;
 use gtk::prelude::*;
+use num_bigint::BigInt;
+use num_traits::{Signed, ToPrimitive, Zero};
 
 use super::RunState;
-use super::gxf_io::parse_python_int;
+use super::gxf_io::parse_python_bigint;
 use super::sequence_pattern_locate::python_float_str;
 use super::table_cast::py_splitlines;
 use super::tau_calc::java_double_to_string;
@@ -123,6 +125,7 @@ enum CsvValue {
     Empty,
     Bool(bool),
     Int(i64),
+    BigInt(BigInt),
     Float(f64),
     Str(String),
 }
@@ -133,6 +136,7 @@ impl CsvValue {
             Self::Empty => String::new(),
             Self::Bool(value) => if *value { "true" } else { "false" }.to_string(),
             Self::Int(value) => value.to_string(),
+            Self::BigInt(value) => value.to_string(),
             Self::Float(value) => java_double_to_string(*value),
             Self::Str(value) => value.clone(),
         }
@@ -142,6 +146,13 @@ impl CsvValue {
         match self {
             Self::Empty => 0,
             Self::Int(value) => *value,
+            Self::BigInt(value) => {
+                i64::try_from(value).unwrap_or(if value.sign() == num_bigint::Sign::Minus {
+                    i64::MIN
+                } else {
+                    i64::MAX
+                })
+            }
             Self::Float(value) => *value as i64,
             Self::Bool(value) => {
                 if *value {
@@ -275,16 +286,16 @@ fn write_csv(path: &Path, columns: &[String], rows: &[Vec<CsvValue>]) -> Result<
 
 #[derive(Clone, Debug)]
 struct UtrFeature {
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     utr_type: String,
 }
 
 #[derive(Clone, Debug)]
 struct MRNAModel {
     mrna_id: String,
-    exons: Vec<(i64, i64)>,
-    cds: Vec<(i64, i64)>,
+    exons: Vec<(BigInt, BigInt)>,
+    cds: Vec<(BigInt, BigInt)>,
     utrs: Vec<UtrFeature>,
     has_explicit_exon: bool,
     exons_are_inferred: bool,
@@ -306,7 +317,7 @@ impl MRNAModel {
         self.exons.len()
     }
 
-    fn cds_length(&self) -> i64 {
+    fn cds_length(&self) -> BigInt {
         self.cds.iter().map(|(start, end)| end - start + 1).sum()
     }
 
@@ -320,19 +331,19 @@ impl MRNAModel {
             .any(|utr| utr.utr_type == "three_prime_UTR")
     }
 
-    fn five_prime_utr_length(&self) -> i64 {
+    fn five_prime_utr_length(&self) -> BigInt {
         self.utrs
             .iter()
             .filter(|utr| utr.utr_type == "five_prime_UTR")
-            .map(|utr| utr.end - utr.start + 1)
+            .map(|utr| utr.end.clone() - &utr.start + 1)
             .sum()
     }
 
-    fn three_prime_utr_length(&self) -> i64 {
+    fn three_prime_utr_length(&self) -> BigInt {
         self.utrs
             .iter()
             .filter(|utr| utr.utr_type == "three_prime_UTR")
-            .map(|utr| utr.end - utr.start + 1)
+            .map(|utr| utr.end.clone() - &utr.start + 1)
             .sum()
     }
 }
@@ -341,17 +352,17 @@ impl MRNAModel {
 struct GeneModel {
     gene_id: String,
     seqid: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: String,
-    raw_start: i64,
-    raw_end: i64,
+    raw_start: BigInt,
+    raw_end: BigInt,
     mrnas: Vec<MRNAModel>,
 }
 
 impl GeneModel {
-    fn length(&self) -> i64 {
-        self.end - self.start + 1
+    fn length(&self) -> BigInt {
+        self.end.clone() - &self.start + 1
     }
 
     fn mrna_count(&self) -> usize {
@@ -362,7 +373,7 @@ impl GeneModel {
         self.mrnas.iter().map(MRNAModel::exon_count).sum()
     }
 
-    fn total_cds_length(&self) -> i64 {
+    fn total_cds_length(&self) -> BigInt {
         self.mrnas.iter().map(MRNAModel::cds_length).sum()
     }
 
@@ -400,8 +411,8 @@ impl GeneSet {
 struct RawFeature {
     seqid: String,
     feature_type: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: String,
     attributes: HashMap<String, Vec<String>>,
 }
@@ -495,8 +506,8 @@ fn parse_gff3(path: &Path) -> Result<Vec<RawFeature>, String> {
         if fields.len() != 9 {
             continue;
         }
-        let start = parse_python_int(fields[3])?;
-        let end = parse_python_int(fields[4])?;
+        let start = parse_python_bigint(fields[3])?;
+        let end = parse_python_bigint(fields[4])?;
         features.push(RawFeature {
             seqid: fields[0].to_string(),
             feature_type: fields[2].to_string(),
@@ -510,18 +521,23 @@ fn parse_gff3(path: &Path) -> Result<Vec<RawFeature>, String> {
 }
 
 fn sort_mrna_features(mrna: &mut MRNAModel) {
-    mrna.exons.sort_by_key(|exon| (exon.0, exon.1));
-    mrna.cds.sort_by_key(|cds| (cds.0, cds.1));
+    mrna.exons
+        .sort_by_key(|exon| (exon.0.clone(), exon.1.clone()));
+    mrna.cds.sort_by_key(|cds| (cds.0.clone(), cds.1.clone()));
     mrna.utrs.sort_by(|left, right| {
-        (left.start, left.end, &left.utr_type).cmp(&(right.start, right.end, &right.utr_type))
+        (left.start.clone(), left.end.clone(), &left.utr_type).cmp(&(
+            right.start.clone(),
+            right.end.clone(),
+            &right.utr_type,
+        ))
     });
 }
 
 fn add_missing_utr(
     missing: &mut Vec<UtrFeature>,
     present_utr_types: &HashSet<String>,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     utr_type: &str,
 ) {
     if start <= end && !present_utr_types.contains(utr_type) {
@@ -537,8 +553,8 @@ fn derive_missing_utrs(gene_strand: &str, mrna: &mut MRNAModel) {
     if mrna.cds.is_empty() {
         return;
     }
-    let cds_start = mrna.cds.iter().map(|cds| cds.0).min().unwrap_or(0);
-    let cds_end = mrna.cds.iter().map(|cds| cds.1).max().unwrap_or(0);
+    let cds_start = mrna.cds.iter().map(|cds| cds.0.clone()).min().unwrap();
+    let cds_end = mrna.cds.iter().map(|cds| cds.1.clone()).max().unwrap();
     let before_cds_type = if gene_strand == "-" {
         "three_prime_UTR"
     } else {
@@ -556,22 +572,22 @@ fn derive_missing_utrs(gene_strand: &str, mrna: &mut MRNAModel) {
         return;
     }
     for (exon_start, exon_end) in &mrna.exons {
-        if *exon_end < cds_start {
+        if exon_end < &cds_start {
             add_missing_utr(
                 &mut missing,
                 &present_utr_types,
-                *exon_start,
-                *exon_end,
+                exon_start.clone(),
+                exon_end.clone(),
                 before_cds_type,
             );
             continue;
         }
-        if *exon_start > cds_end {
+        if exon_start > &cds_end {
             add_missing_utr(
                 &mut missing,
                 &present_utr_types,
-                *exon_start,
-                *exon_end,
+                exon_start.clone(),
+                exon_end.clone(),
                 after_cds_type,
             );
             continue;
@@ -579,15 +595,15 @@ fn derive_missing_utrs(gene_strand: &str, mrna: &mut MRNAModel) {
         add_missing_utr(
             &mut missing,
             &present_utr_types,
-            *exon_start,
-            cds_start - 1,
+            exon_start.clone(),
+            &cds_start - 1,
             before_cds_type,
         );
         add_missing_utr(
             &mut missing,
             &present_utr_types,
-            cds_end + 1,
-            *exon_end,
+            &cds_end + 1,
+            exon_end.clone(),
             after_cds_type,
         );
     }
@@ -599,20 +615,24 @@ fn derive_missing_exons(mrna: &mut MRNAModel) {
     if !mrna.exons.is_empty() {
         return;
     }
-    let mut intervals: Vec<(i64, i64)> = mrna.cds.clone();
-    intervals.extend(mrna.utrs.iter().map(|utr| (utr.start, utr.end)));
+    let mut intervals: Vec<(BigInt, BigInt)> = mrna.cds.clone();
+    intervals.extend(
+        mrna.utrs
+            .iter()
+            .map(|utr| (utr.start.clone(), utr.end.clone())),
+    );
     if intervals.is_empty() {
         return;
     }
-    intervals.sort_by_key(|interval| (interval.0, interval.1));
-    let mut merged = vec![intervals[0]];
+    intervals.sort_by_key(|interval| (interval.0.clone(), interval.1.clone()));
+    let mut merged = vec![intervals[0].clone()];
     for current in &intervals[1..] {
         let last = merged.last_mut().unwrap();
-        if current.0 <= last.1 + 1 {
-            last.1 = last.1.max(current.1);
+        if current.0 <= &last.1 + 1 {
+            last.1 = last.1.clone().max(current.1.clone());
             continue;
         }
-        merged.push(*current);
+        merged.push(current.clone());
     }
     mrna.exons = merged;
     mrna.exons_are_inferred = true;
@@ -621,11 +641,11 @@ fn derive_missing_exons(mrna: &mut MRNAModel) {
 struct GeneBuild {
     gene_id: String,
     seqid: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: String,
-    raw_start: i64,
-    raw_end: i64,
+    raw_start: BigInt,
+    raw_end: BigInt,
     mrna_indices: Vec<usize>,
 }
 
@@ -648,11 +668,11 @@ fn parse_gff3_to_models(path: &Path, gene_scope: &str) -> Result<GeneSet, String
         let build = GeneBuild {
             gene_id: gene_id.clone(),
             seqid: feature.seqid.clone(),
-            start: feature.start,
-            end: feature.end,
+            start: feature.start.clone(),
+            end: feature.end.clone(),
             strand: feature.strand.clone(),
-            raw_start: feature.start,
-            raw_end: feature.end,
+            raw_start: feature.start.clone(),
+            raw_end: feature.end.clone(),
             mrna_indices: Vec::new(),
         };
         if let Some(index) = gene_index.get(&gene_id).copied() {
@@ -722,14 +742,15 @@ fn parse_gff3_to_models(path: &Path, gene_scope: &str) -> Result<GeneSet, String
             let mrna = &mut mrnas[index];
             match feature.feature_type.as_str() {
                 "exon" => {
-                    mrna.exons.push((feature.start, feature.end));
+                    mrna.exons
+                        .push((feature.start.clone(), feature.end.clone()));
                     mrna.has_explicit_exon = true;
                 }
-                "CDS" => mrna.cds.push((feature.start, feature.end)),
+                "CDS" => mrna.cds.push((feature.start.clone(), feature.end.clone())),
                 "five_prime_UTR" | "three_prime_UTR" => {
                     mrna.utrs.push(UtrFeature {
-                        start: feature.start,
-                        end: feature.end,
+                        start: feature.start.clone(),
+                        end: feature.end.clone(),
                         utr_type: feature.feature_type.clone(),
                     });
                 }
@@ -762,26 +783,26 @@ fn parse_gff3_to_models(path: &Path, gene_scope: &str) -> Result<GeneSet, String
         for index in &gene.mrna_indices {
             let mrna = &mrnas[*index];
             if !mrna.exons.is_empty() {
-                starts.push(mrna.exons.iter().map(|exon| exon.0).min().unwrap());
-                ends.push(mrna.exons.iter().map(|exon| exon.1).max().unwrap());
+                starts.push(mrna.exons.iter().map(|exon| exon.0.clone()).min().unwrap());
+                ends.push(mrna.exons.iter().map(|exon| exon.1.clone()).max().unwrap());
                 continue;
             }
             if !mrna.cds.is_empty() {
-                starts.push(mrna.cds.iter().map(|cds| cds.0).min().unwrap());
-                ends.push(mrna.cds.iter().map(|cds| cds.1).max().unwrap());
+                starts.push(mrna.cds.iter().map(|cds| cds.0.clone()).min().unwrap());
+                ends.push(mrna.cds.iter().map(|cds| cds.1.clone()).max().unwrap());
                 continue;
             }
             if mrna.utrs.is_empty() {
                 continue;
             }
-            starts.push(mrna.utrs.iter().map(|utr| utr.start).min().unwrap());
-            ends.push(mrna.utrs.iter().map(|utr| utr.end).max().unwrap());
+            starts.push(mrna.utrs.iter().map(|utr| utr.start.clone()).min().unwrap());
+            ends.push(mrna.utrs.iter().map(|utr| utr.end.clone()).max().unwrap());
         }
         if starts.is_empty() {
             continue;
         }
-        gene.start = *starts.iter().min().unwrap();
-        gene.end = *ends.iter().max().unwrap();
+        gene.start = starts.iter().min().unwrap().clone();
+        gene.end = ends.iter().max().unwrap().clone();
     }
 
     let mut final_genes: Vec<GeneModel> = Vec::new();
@@ -795,8 +816,8 @@ fn parse_gff3_to_models(path: &Path, gene_scope: &str) -> Result<GeneSet, String
                 gene.mrna_indices
                     .iter()
                     .map(|index| mrnas[*index].cds_length())
-                    .sum::<i64>()
-                    > 0
+                    .sum::<BigInt>()
+                    > BigInt::from(0)
             }
             "all" => true,
             other => return Err(format!("Unsupported gene_scope: {other}")),
@@ -830,53 +851,57 @@ fn parse_gff3_to_models(path: &Path, gene_scope: &str) -> Result<GeneSet, String
     })
 }
 
-fn overlap_len(a_start: i64, a_end: i64, b_start: i64, b_end: i64) -> i64 {
-    (a_end.min(b_end) - a_start.max(b_start) + 1).max(0)
+fn overlap_len(a_start: &BigInt, a_end: &BigInt, b_start: &BigInt, b_end: &BigInt) -> BigInt {
+    let overlap: BigInt = a_end.min(b_end) - a_start.max(b_start) + 1;
+    overlap.max(BigInt::from(0))
 }
 
-fn merge_intervals(intervals: &[(i64, i64)]) -> Vec<(i64, i64)> {
-    let mut valid: Vec<(i64, i64)> = intervals
+fn merge_intervals(intervals: &[(BigInt, BigInt)]) -> Vec<(BigInt, BigInt)> {
+    let mut valid: Vec<(BigInt, BigInt)> = intervals
         .iter()
-        .copied()
-        .filter(|(start, end)| *start > 0 && *end > 0 && *start <= *end)
+        .cloned()
+        .filter(|(start, end)| start > &BigInt::from(0) && end > &BigInt::from(0) && start <= end)
         .collect();
-    valid.sort_by_key(|interval| (interval.0, interval.1));
+    valid.sort_by_key(|interval| (interval.0.clone(), interval.1.clone()));
     if valid.is_empty() {
         return valid;
     }
-    let mut merged = vec![valid[0]];
+    let mut merged = vec![valid[0].clone()];
     for current in valid.iter().skip(1) {
         let last = merged.last_mut().unwrap();
-        if current.0 <= last.1 + 1 {
-            last.1 = last.1.max(current.1);
+        if current.0 <= &last.1 + 1 {
+            last.1 = last.1.clone().max(current.1.clone());
             continue;
         }
-        merged.push(*current);
+        merged.push(current.clone());
     }
     merged
 }
 
-fn interval_total_length(intervals: &[(i64, i64)]) -> i64 {
+fn interval_total_length(intervals: &[(BigInt, BigInt)]) -> BigInt {
     merge_intervals(intervals)
         .iter()
         .map(|(start, end)| end - start + 1)
         .sum()
 }
 
-fn interval_overlap_length(left_intervals: &[(i64, i64)], right_intervals: &[(i64, i64)]) -> i64 {
+fn interval_overlap_length(
+    left_intervals: &[(BigInt, BigInt)],
+    right_intervals: &[(BigInt, BigInt)],
+) -> BigInt {
     let left = merge_intervals(left_intervals);
     let right = merge_intervals(right_intervals);
-    let mut total = 0;
+    let mut total = BigInt::from(0);
     let mut left_index = 0;
     let mut right_index = 0;
     while left_index < left.len() && right_index < right.len() {
-        let left_interval = left[left_index];
-        let right_interval = right[right_index];
+        let left_interval = &left[left_index];
+        let right_interval = &right[right_index];
         total += overlap_len(
-            left_interval.0,
-            left_interval.1,
-            right_interval.0,
-            right_interval.1,
+            &left_interval.0,
+            &left_interval.1,
+            &right_interval.0,
+            &right_interval.1,
         );
         if left_interval.1 < right_interval.1 {
             left_index += 1;
@@ -887,16 +912,20 @@ fn interval_overlap_length(left_intervals: &[(i64, i64)], right_intervals: &[(i6
     total
 }
 
-fn mrna_feature_intervals(mrna: &MRNAModel) -> Vec<(i64, i64)> {
+fn mrna_feature_intervals(mrna: &MRNAModel) -> Vec<(BigInt, BigInt)> {
     if !mrna.exons.is_empty() {
         return mrna.exons.clone();
     }
     let mut intervals = mrna.cds.clone();
-    intervals.extend(mrna.utrs.iter().map(|utr| (utr.start, utr.end)));
+    intervals.extend(
+        mrna.utrs
+            .iter()
+            .map(|utr| (utr.start.clone(), utr.end.clone())),
+    );
     intervals
 }
 
-fn gene_feature_intervals(gene: &GeneModel) -> Vec<(i64, i64)> {
+fn gene_feature_intervals(gene: &GeneModel) -> Vec<(BigInt, BigInt)> {
     let mut intervals = Vec::new();
     for mrna in &gene.mrnas {
         intervals.extend(mrna_feature_intervals(mrna));
@@ -904,10 +933,10 @@ fn gene_feature_intervals(gene: &GeneModel) -> Vec<(i64, i64)> {
     if !intervals.is_empty() {
         return merge_intervals(&intervals);
     }
-    vec![(gene.start, gene.end)]
+    vec![(gene.start.clone(), gene.end.clone())]
 }
 
-fn mrna_cds_intervals(mrna: &MRNAModel) -> Vec<(i64, i64)> {
+fn mrna_cds_intervals(mrna: &MRNAModel) -> Vec<(BigInt, BigInt)> {
     mrna.cds.clone()
 }
 
@@ -925,7 +954,7 @@ fn gene_transcript_interval_sets<'a>(
     gene: &'a GeneModel,
     cds_only: bool,
     fallback_to_gene_span: bool,
-) -> Vec<(Option<&'a MRNAModel>, Vec<(i64, i64)>)> {
+) -> Vec<(Option<&'a MRNAModel>, Vec<(BigInt, BigInt)>)> {
     let mut sets = Vec::new();
     for mrna in &gene.mrnas {
         let intervals = if cds_only {
@@ -940,7 +969,7 @@ fn gene_transcript_interval_sets<'a>(
         sets.push((Some(mrna), intervals));
     }
     if sets.is_empty() && fallback_to_gene_span {
-        sets.push((None, vec![(gene.start, gene.end)]));
+        sets.push((None, vec![(gene.start.clone(), gene.end.clone())]));
     }
     sets
 }
@@ -949,9 +978,9 @@ fn gene_transcript_interval_sets<'a>(
 struct TranscriptOverlapMetrics {
     score: f64,
     jaccard: f64,
-    overlap: i64,
-    left_length: i64,
-    right_length: i64,
+    overlap: BigInt,
+    left_length: BigInt,
+    right_length: BigInt,
     left_id: String,
     right_id: String,
 }
@@ -973,8 +1002,8 @@ fn compare_transcript_overlap_metrics(
     if a.overlap != b.overlap {
         return if a.overlap < b.overlap { -1 } else { 1 };
     }
-    let left_delta = -(a.left_length - a.right_length).abs();
-    let right_delta = -(b.left_length - b.right_length).abs();
+    let left_delta = -(&a.left_length - &a.right_length).abs();
+    let right_delta = -(&b.left_length - &b.right_length).abs();
     if left_delta != right_delta {
         return if left_delta < right_delta { -1 } else { 1 };
     }
@@ -996,9 +1025,9 @@ fn best_transcript_overlap_metrics(
     let mut best = TranscriptOverlapMetrics {
         score: 0.0,
         jaccard: 0.0,
-        overlap: 0,
-        left_length: 0,
-        right_length: 0,
+        overlap: BigInt::from(0),
+        left_length: BigInt::from(0),
+        right_length: BigInt::from(0),
         left_id: String::new(),
         right_id: String::new(),
     };
@@ -1006,31 +1035,36 @@ fn best_transcript_overlap_metrics(
     let right_sets = gene_transcript_interval_sets(b, cds_only, fallback_to_gene_span);
     for (left_mrna, left_intervals) in &left_sets {
         let left_length = interval_total_length(left_intervals);
-        if left_length == 0 {
+        if left_length.is_zero() {
             continue;
         }
         for (right_mrna, right_intervals) in &right_sets {
             let right_length = interval_total_length(right_intervals);
-            if right_length == 0 {
+            if right_length.is_zero() {
                 continue;
             }
             let overlap = interval_overlap_length(left_intervals, right_intervals);
-            if overlap == 0 {
+            if overlap.is_zero() {
                 continue;
             }
-            let score = overlap as f64 / left_length.min(right_length) as f64;
-            let union = left_length + right_length - overlap;
-            let jaccard = if union == 0 {
+            let score = overlap.to_f64().unwrap_or(f64::INFINITY)
+                / left_length
+                    .clone()
+                    .min(right_length.clone())
+                    .to_f64()
+                    .unwrap_or(f64::INFINITY);
+            let union = &left_length + &right_length - &overlap;
+            let jaccard = if union.is_zero() {
                 0.0
             } else {
-                overlap as f64 / union as f64
+                overlap.to_f64().unwrap_or(f64::INFINITY) / union.to_f64().unwrap_or(f64::INFINITY)
             };
             let candidate = TranscriptOverlapMetrics {
                 score,
                 jaccard,
                 overlap,
-                left_length,
-                right_length,
+                left_length: left_length.clone(),
+                right_length: right_length.clone(),
                 left_id: mrna_id(*left_mrna),
                 right_id: mrna_id(*right_mrna),
             };
@@ -1054,11 +1088,11 @@ fn cds_overlap_ratio(a: &GeneModel, b: &GeneModel) -> f64 {
     best_transcript_overlap_metrics(a, b, true, false).score
 }
 
-fn any_feature_overlap_len(a: &GeneModel, b: &GeneModel) -> i64 {
+fn any_feature_overlap_len(a: &GeneModel, b: &GeneModel) -> BigInt {
     interval_overlap_length(&gene_feature_intervals(a), &gene_feature_intervals(b))
 }
 
-fn feature_overlap_len(a: &GeneModel, b: &GeneModel) -> i64 {
+fn feature_overlap_len(a: &GeneModel, b: &GeneModel) -> BigInt {
     best_transcript_overlap_metrics(a, b, false, true).overlap
 }
 
@@ -1126,7 +1160,7 @@ fn find_overlapping_pairs(
             if before.strand != after.strand {
                 continue;
             }
-            if feature_overlap_len(before, after) == 0 {
+            if feature_overlap_len(before, after).is_zero() {
                 continue;
             }
             let reciprocal = reciprocal_overlap(before, after);
@@ -1177,11 +1211,16 @@ fn group_by_seqid(genes: &GeneSet) -> Vec<(String, Vec<usize>)> {
         group.sort_by(|left, right| {
             let left_gene = &genes.genes[*left];
             let right_gene = &genes.genes[*right];
-            (left_gene.start, left_gene.end, &left_gene.gene_id).cmp(&(
-                right_gene.start,
-                right_gene.end,
-                &right_gene.gene_id,
-            ))
+            (
+                left_gene.start.clone(),
+                left_gene.end.clone(),
+                &left_gene.gene_id,
+            )
+                .cmp(&(
+                    right_gene.start.clone(),
+                    right_gene.end.clone(),
+                    &right_gene.gene_id,
+                ))
         });
     }
     groups
@@ -1215,7 +1254,9 @@ fn count_without_overlap(
             }
             let mut has_overlap = false;
             for target_index_value in &active {
-                if any_feature_overlap_len(query, &target_genes.genes[*target_index_value]) <= 0 {
+                if !any_feature_overlap_len(query, &target_genes.genes[*target_index_value])
+                    .is_positive()
+                {
                     continue;
                 }
                 has_overlap = true;
@@ -1579,9 +1620,9 @@ fn gene_structure_signature(gene: &GeneModel) -> String {
     parts.join("||")
 }
 
-fn exon_overlaps_cds(exon: (i64, i64), cds_features: &[(i64, i64)]) -> bool {
+fn exon_overlaps_cds(exon: &(BigInt, BigInt), cds_features: &[(BigInt, BigInt)]) -> bool {
     for cds in cds_features {
-        if overlap_len(exon.0, exon.1, cds.0, cds.1) <= 0 {
+        if !overlap_len(&exon.0, &exon.1, &cds.0, &cds.1).is_positive() {
             continue;
         }
         return true;
@@ -1594,7 +1635,7 @@ fn coding_exon_count(mrna: &MRNAModel) -> usize {
         return mrna
             .exons
             .iter()
-            .filter(|exon| exon_overlaps_cds(**exon, &mrna.cds))
+            .filter(|exon| exon_overlaps_cds(exon, &mrna.cds))
             .count();
     }
     mrna.cds.len()
@@ -1605,7 +1646,7 @@ fn utr_only_exon_count(mrna: &MRNAModel) -> usize {
         return mrna
             .exons
             .iter()
-            .filter(|exon| !exon_overlaps_cds(**exon, &mrna.cds))
+            .filter(|exon| !exon_overlaps_cds(exon, &mrna.cds))
             .count();
     }
     if mrna.utrs.is_empty() {
@@ -1635,9 +1676,9 @@ struct TranscriptScore {
     common_cds: usize,
     common_exons: usize,
     common_utrs: usize,
-    cds_length_delta_neg: i64,
+    cds_length_delta_neg: BigInt,
     exon_count_delta_neg: i64,
-    after_cds_length: i64,
+    after_cds_length: BigInt,
     after_exon_count: i64,
     after_mrna_id: String,
 }
@@ -1655,17 +1696,47 @@ impl TranscriptScore {
             }
         }
         for (left, right) in [
-            (self.common_cds as i64, other.common_cds as i64),
-            (self.common_exons as i64, other.common_exons as i64),
-            (self.common_utrs as i64, other.common_utrs as i64),
-            (self.cds_length_delta_neg, other.cds_length_delta_neg),
-            (self.exon_count_delta_neg, other.exon_count_delta_neg),
-            (self.after_cds_length, other.after_cds_length),
-            (self.after_exon_count, other.after_exon_count),
+            (
+                BigInt::from(self.common_cds),
+                BigInt::from(other.common_cds),
+            ),
+            (
+                BigInt::from(self.common_exons),
+                BigInt::from(other.common_exons),
+            ),
+            (
+                BigInt::from(self.common_utrs),
+                BigInt::from(other.common_utrs),
+            ),
+            (
+                self.cds_length_delta_neg.clone(),
+                other.cds_length_delta_neg.clone(),
+            ),
         ] {
             if left != right {
                 return if left < right { -1 } else { 1 };
             }
+        }
+        if self.exon_count_delta_neg != other.exon_count_delta_neg {
+            return if self.exon_count_delta_neg < other.exon_count_delta_neg {
+                -1
+            } else {
+                1
+            };
+        }
+        if self.after_cds_length != other.after_cds_length {
+            return if self.after_cds_length < other.after_cds_length {
+                -1
+            } else {
+                1
+            };
+        }
+        if self.after_exon_count != other.after_exon_count {
+            return if self.after_exon_count < other.after_exon_count {
+                -1
+            } else {
+                1
+            };
         }
         if self.after_mrna_id != other.after_mrna_id {
             return if self.after_mrna_id < other.after_mrna_id {
@@ -1775,15 +1846,26 @@ fn summarize_representative_transcript_changes(
     summary
 }
 
-fn gene_boundary_changed(before: &GeneModel, after: &GeneModel, boundary_tol: i64) -> bool {
-    (before.start - after.start).abs() > boundary_tol
-        || (before.end - after.end).abs() > boundary_tol
+fn gene_boundary_changed(before: &GeneModel, after: &GeneModel, boundary_tol: &BigInt) -> bool {
+    (&before.start - &after.start).abs() > *boundary_tol
+        || (&before.end - &after.end).abs() > *boundary_tol
+}
+
+fn relative_change(before: &BigInt, after: &BigInt) -> f64 {
+    if before.is_positive() {
+        (after - before).abs().to_f64().unwrap_or(f64::INFINITY)
+            / before.to_f64().unwrap_or(f64::INFINITY)
+    } else if after.is_positive() {
+        1.0
+    } else {
+        0.0
+    }
 }
 
 fn compute_syntenic_attributes(
     before: &GeneModel,
     after: &GeneModel,
-    boundary_tol: i64,
+    boundary_tol: &BigInt,
     cds_change_pct: f64,
     utr_change_pct: f64,
 ) -> HashMap<&'static str, bool> {
@@ -1811,13 +1893,7 @@ fn compute_syntenic_attributes(
     let b_cds = before_mrna.cds_length();
     let a_cds = after_mrna.cds_length();
     let primary_cds_coords_changed = cds_signature(before_mrna) != cds_signature(after_mrna);
-    let cds_change = if b_cds > 0 {
-        (a_cds - b_cds).abs() as f64 / b_cds as f64
-    } else if a_cds > 0 {
-        1.0
-    } else {
-        0.0
-    };
+    let cds_change = relative_change(&b_cds, &a_cds);
     let cds_changed = cds_change >= cds_change_pct || primary_cds_coords_changed;
     let b_utr5 = before_mrna.has_five_prime_utr();
     let b_utr3 = before_mrna.has_three_prime_utr();
@@ -1830,15 +1906,15 @@ fn compute_syntenic_attributes(
     let primary_utr_coords_changed = utr_signature(before_mrna) != utr_signature(after_mrna);
     let mut utr5_refined = false;
     let mut utr3_refined = false;
-    if b_utr5 && a_utr5 && before_mrna.five_prime_utr_length() > 0 {
-        let delta =
-            (after_mrna.five_prime_utr_length() - before_mrna.five_prime_utr_length()).abs();
-        utr5_refined = delta as f64 / before_mrna.five_prime_utr_length() as f64 >= utr_change_pct;
+    if b_utr5 && a_utr5 && before_mrna.five_prime_utr_length().is_positive() {
+        let delta = before_mrna.five_prime_utr_length();
+        utr5_refined =
+            relative_change(&delta, &after_mrna.five_prime_utr_length()) >= utr_change_pct;
     }
-    if b_utr3 && a_utr3 && before_mrna.three_prime_utr_length() > 0 {
-        let delta =
-            (after_mrna.three_prime_utr_length() - before_mrna.three_prime_utr_length()).abs();
-        utr3_refined = delta as f64 / before_mrna.three_prime_utr_length() as f64 >= utr_change_pct;
+    if b_utr3 && a_utr3 && before_mrna.three_prime_utr_length().is_positive() {
+        let delta = before_mrna.three_prime_utr_length();
+        utr3_refined =
+            relative_change(&delta, &after_mrna.three_prime_utr_length()) >= utr_change_pct;
     }
     attrs.insert(
         "utr_refined",
@@ -1862,13 +1938,7 @@ fn compute_syntenic_attributes(
         (after.total_exon_count() as i64 - before.total_exon_count() as i64).abs();
     let b_total_cds = before.total_cds_length();
     let a_total_cds = after.total_cds_length();
-    let total_cds_change = if b_total_cds > 0 {
-        (a_total_cds - b_total_cds).abs() as f64 / b_total_cds as f64
-    } else if a_total_cds > 0 {
-        1.0
-    } else {
-        0.0
-    };
+    let total_cds_change = relative_change(&b_total_cds, &a_total_cds);
     let isoform_restructured = (total_exon_diff > 0 && total_exon_diff != exon_diff.abs())
         || (total_cds_change >= cds_change_pct && (total_cds_change - cds_change).abs() > 0.001)
         || (gene_structure_signature(before) != gene_structure_signature(after)
@@ -1892,7 +1962,7 @@ fn compute_syntenic_attributes(
 fn classify_syntenic_change(
     before: &GeneModel,
     after: &GeneModel,
-    boundary_tol: i64,
+    boundary_tol: &BigInt,
     cds_change_pct: f64,
     utr_change_pct: f64,
 ) -> String {
@@ -1913,13 +1983,7 @@ fn classify_syntenic_change(
     let b_cds = before_mrna.cds_length();
     let a_cds = after_mrna.cds_length();
     let primary_cds_coords_changed = cds_signature(before_mrna) != cds_signature(after_mrna);
-    let cds_change = if b_cds > 0 {
-        (a_cds - b_cds).abs() as f64 / b_cds as f64
-    } else if a_cds > 0 {
-        1.0
-    } else {
-        0.0
-    };
+    let cds_change = relative_change(&b_cds, &a_cds);
     let b_utr5 = before_mrna.has_five_prime_utr();
     let b_utr3 = before_mrna.has_three_prime_utr();
     let a_utr5 = after_mrna.has_five_prime_utr();
@@ -1934,15 +1998,15 @@ fn classify_syntenic_change(
     let primary_utr_coords_changed = utr_signature(before_mrna) != utr_signature(after_mrna);
     let mut utr5_refined = false;
     let mut utr3_refined = false;
-    if b_utr5 && a_utr5 && before_mrna.five_prime_utr_length() > 0 {
-        let delta =
-            (after_mrna.five_prime_utr_length() - before_mrna.five_prime_utr_length()).abs();
-        utr5_refined = delta as f64 / before_mrna.five_prime_utr_length() as f64 >= utr_change_pct;
+    if b_utr5 && a_utr5 && before_mrna.five_prime_utr_length().is_positive() {
+        let delta = before_mrna.five_prime_utr_length();
+        utr5_refined =
+            relative_change(&delta, &after_mrna.five_prime_utr_length()) >= utr_change_pct;
     }
-    if b_utr3 && a_utr3 && before_mrna.three_prime_utr_length() > 0 {
-        let delta =
-            (after_mrna.three_prime_utr_length() - before_mrna.three_prime_utr_length()).abs();
-        utr3_refined = delta as f64 / before_mrna.three_prime_utr_length() as f64 >= utr_change_pct;
+    if b_utr3 && a_utr3 && before_mrna.three_prime_utr_length().is_positive() {
+        let delta = before_mrna.three_prime_utr_length();
+        utr3_refined =
+            relative_change(&delta, &after_mrna.three_prime_utr_length()) >= utr_change_pct;
     }
     let utr_boundary_refined =
         utr5_refined || utr3_refined || (primary_utr_coords_changed && !any_utr_type_changed);
@@ -1951,13 +2015,7 @@ fn classify_syntenic_change(
         (after.total_exon_count() as i64 - before.total_exon_count() as i64).abs();
     let b_total_cds = before.total_cds_length();
     let a_total_cds = after.total_cds_length();
-    let total_cds_change = if b_total_cds > 0 {
-        (a_total_cds - b_total_cds).abs() as f64 / b_total_cds as f64
-    } else if a_total_cds > 0 {
-        1.0
-    } else {
-        0.0
-    };
+    let total_cds_change = relative_change(&b_total_cds, &a_total_cds);
     let isoform_restructured = (total_exon_diff > 0 && total_exon_diff != exon_diff.abs())
         || (total_cds_change >= cds_change_pct && (total_cds_change - cds_change).abs() > 0.001)
         || (gene_structure_signature(before) != gene_structure_signature(after)
@@ -2055,7 +2113,8 @@ fn group_by_locus(genes: &GeneSet) -> Vec<(String, Vec<usize>)> {
         group.sort_by(|left, right| {
             let left_gene = &genes.genes[*left];
             let right_gene = &genes.genes[*right];
-            (left_gene.start, &left_gene.gene_id).cmp(&(right_gene.start, &right_gene.gene_id))
+            (left_gene.start.clone(), &left_gene.gene_id)
+                .cmp(&(right_gene.start.clone(), &right_gene.gene_id))
         });
     }
     groups
@@ -2073,25 +2132,25 @@ struct ChangeLogRow {
     before_gene: String,
     after_gene: String,
     seqid: String,
-    before_start: i64,
-    before_end: i64,
-    after_start: i64,
-    after_end: i64,
-    before_gene_start: i64,
-    before_gene_end: i64,
-    after_gene_start: i64,
-    after_gene_end: i64,
+    before_start: BigInt,
+    before_end: BigInt,
+    after_start: BigInt,
+    after_end: BigInt,
+    before_gene_start: BigInt,
+    before_gene_end: BigInt,
+    after_gene_start: BigInt,
+    after_gene_end: BigInt,
     strand: String,
     match_type: String,
     change_subtype: String,
-    before_length: i64,
-    after_length: i64,
-    before_gene_length: i64,
-    after_gene_length: i64,
+    before_length: BigInt,
+    after_length: BigInt,
+    before_gene_length: BigInt,
+    after_gene_length: BigInt,
     before_exons: i64,
     after_exons: i64,
-    before_cds: i64,
-    after_cds: i64,
+    before_cds: BigInt,
+    after_cds: BigInt,
     before_mrnas: i64,
     after_mrnas: i64,
 }
@@ -2102,25 +2161,25 @@ impl ChangeLogRow {
             CsvValue::Str(self.before_gene.clone()),
             CsvValue::Str(self.after_gene.clone()),
             CsvValue::Str(self.seqid.clone()),
-            CsvValue::Int(self.before_start),
-            CsvValue::Int(self.before_end),
-            CsvValue::Int(self.after_start),
-            CsvValue::Int(self.after_end),
-            CsvValue::Int(self.before_gene_start),
-            CsvValue::Int(self.before_gene_end),
-            CsvValue::Int(self.after_gene_start),
-            CsvValue::Int(self.after_gene_end),
+            CsvValue::BigInt(self.before_start.clone()),
+            CsvValue::BigInt(self.before_end.clone()),
+            CsvValue::BigInt(self.after_start.clone()),
+            CsvValue::BigInt(self.after_end.clone()),
+            CsvValue::BigInt(self.before_gene_start.clone()),
+            CsvValue::BigInt(self.before_gene_end.clone()),
+            CsvValue::BigInt(self.after_gene_start.clone()),
+            CsvValue::BigInt(self.after_gene_end.clone()),
             CsvValue::Str(self.strand.clone()),
             CsvValue::Str(self.match_type.clone()),
             CsvValue::Str(self.change_subtype.clone()),
-            CsvValue::Int(self.before_length),
-            CsvValue::Int(self.after_length),
-            CsvValue::Int(self.before_gene_length),
-            CsvValue::Int(self.after_gene_length),
+            CsvValue::BigInt(self.before_length.clone()),
+            CsvValue::BigInt(self.after_length.clone()),
+            CsvValue::BigInt(self.before_gene_length.clone()),
+            CsvValue::BigInt(self.after_gene_length.clone()),
             CsvValue::Int(self.before_exons),
             CsvValue::Int(self.after_exons),
-            CsvValue::Int(self.before_cds),
-            CsvValue::Int(self.after_cds),
+            CsvValue::BigInt(self.before_cds.clone()),
+            CsvValue::BigInt(self.after_cds.clone()),
             CsvValue::Int(self.before_mrnas),
             CsvValue::Int(self.after_mrnas),
         ]
@@ -2138,29 +2197,31 @@ fn make_change_log_row(
         before_gene: before.map(|gene| gene.gene_id.clone()).unwrap_or_default(),
         after_gene: after.map(|gene| gene.gene_id.clone()).unwrap_or_default(),
         seqid: anchor.map(|gene| gene.seqid.clone()).unwrap_or_default(),
-        before_start: before.map(|gene| gene.start).unwrap_or(0),
-        before_end: before.map(|gene| gene.end).unwrap_or(0),
-        after_start: after.map(|gene| gene.start).unwrap_or(0),
-        after_end: after.map(|gene| gene.end).unwrap_or(0),
-        before_gene_start: before.map(|gene| gene.raw_start).unwrap_or(0),
-        before_gene_end: before.map(|gene| gene.raw_end).unwrap_or(0),
-        after_gene_start: after.map(|gene| gene.raw_start).unwrap_or(0),
-        after_gene_end: after.map(|gene| gene.raw_end).unwrap_or(0),
+        before_start: before.map(|gene| gene.start.clone()).unwrap_or_default(),
+        before_end: before.map(|gene| gene.end.clone()).unwrap_or_default(),
+        after_start: after.map(|gene| gene.start.clone()).unwrap_or_default(),
+        after_end: after.map(|gene| gene.end.clone()).unwrap_or_default(),
+        before_gene_start: before
+            .map(|gene| gene.raw_start.clone())
+            .unwrap_or_default(),
+        before_gene_end: before.map(|gene| gene.raw_end.clone()).unwrap_or_default(),
+        after_gene_start: after.map(|gene| gene.raw_start.clone()).unwrap_or_default(),
+        after_gene_end: after.map(|gene| gene.raw_end.clone()).unwrap_or_default(),
         strand: anchor.map(|gene| gene.strand.clone()).unwrap_or_default(),
         match_type: match_type.to_string(),
         change_subtype: change_subtype.to_string(),
-        before_length: before.map(GeneModel::length).unwrap_or(0),
-        after_length: after.map(GeneModel::length).unwrap_or(0),
+        before_length: before.map(GeneModel::length).unwrap_or_default(),
+        after_length: after.map(GeneModel::length).unwrap_or_default(),
         before_gene_length: before
-            .map(|gene| gene.raw_end - gene.raw_start + 1)
-            .unwrap_or(0),
+            .map(|gene| gene.raw_end.clone() - &gene.raw_start + 1)
+            .unwrap_or_default(),
         after_gene_length: after
-            .map(|gene| gene.raw_end - gene.raw_start + 1)
-            .unwrap_or(0),
+            .map(|gene| gene.raw_end.clone() - &gene.raw_start + 1)
+            .unwrap_or_default(),
         before_exons: before.map(GeneModel::total_exon_count).unwrap_or(0) as i64,
         after_exons: after.map(GeneModel::total_exon_count).unwrap_or(0) as i64,
-        before_cds: before.map(GeneModel::total_cds_length).unwrap_or(0),
-        after_cds: after.map(GeneModel::total_cds_length).unwrap_or(0),
+        before_cds: before.map(GeneModel::total_cds_length).unwrap_or_default(),
+        after_cds: after.map(GeneModel::total_cds_length).unwrap_or_default(),
         before_mrnas: before.map(GeneModel::mrna_count).unwrap_or(0) as i64,
         after_mrnas: after.map(GeneModel::mrna_count).unwrap_or(0) as i64,
     }
@@ -2212,7 +2273,7 @@ fn compare_annotations(
     before_gff: &Path,
     after_gff: &Path,
     min_reciprocal: f64,
-    boundary_tol: i64,
+    boundary_tol: BigInt,
     cds_change_pct: f64,
     utr_change_pct: f64,
     gene_scope: &str,
@@ -2392,7 +2453,7 @@ fn compare_annotations(
         let subtype = classify_syntenic_change(
             before_gene,
             after_gene,
-            boundary_tol,
+            &boundary_tol,
             cds_change_pct,
             utr_change_pct,
         );
@@ -2400,7 +2461,7 @@ fn compare_annotations(
         let attrs = compute_syntenic_attributes(
             before_gene,
             after_gene,
-            boundary_tol,
+            &boundary_tol,
             cds_change_pct,
             utr_change_pct,
         );
@@ -2502,7 +2563,10 @@ fn compare_annotations(
     summary.push("gene_scope", CsvValue::Str(gene_scope.to_string()));
     summary.push("overlap_mode", CsvValue::Str(overlap_mode.to_string()));
     summary.push("overlap_threshold", CsvValue::Float(min_reciprocal));
-    summary.push("boundary_tolerance_bp", CsvValue::Int(boundary_tol));
+    summary.push(
+        "boundary_tolerance_bp",
+        CsvValue::BigInt(boundary_tol.clone()),
+    );
     summary.push("cds_change_threshold", CsvValue::Float(cds_change_pct));
     summary.push("utr_change_threshold", CsvValue::Float(utr_change_pct));
     summary.push(
@@ -2690,20 +2754,20 @@ fn safe_token(value: &str) -> String {
     result
 }
 
-fn interval_from_row(row: &ChangeLogRow, prefix: &str) -> Option<(i64, i64)> {
+fn interval_from_row(row: &ChangeLogRow, prefix: &str) -> Option<(BigInt, BigInt)> {
     let (start, end) = if prefix == "before" {
-        (row.before_start, row.before_end)
+        (&row.before_start, &row.before_end)
     } else {
-        (row.after_start, row.after_end)
+        (&row.after_start, &row.after_end)
     };
-    if start <= 0 || end < start {
+    if start <= &BigInt::from(0) || end < start {
         None
     } else {
-        Some((start, end))
+        Some((start.clone(), end.clone()))
     }
 }
 
-fn event_interval(row: &ChangeLogRow) -> Result<(i64, i64), String> {
+fn event_interval(row: &ChangeLogRow) -> Result<(BigInt, BigInt), String> {
     let mut intervals = Vec::new();
     if let Some(interval) = interval_from_row(row, "before") {
         intervals.push(interval);
@@ -2714,8 +2778,16 @@ fn event_interval(row: &ChangeLogRow) -> Result<(i64, i64), String> {
     if intervals.is_empty() {
         return Err("Row has no valid before/after interval".to_string());
     }
-    let minimum = intervals.iter().map(|interval| interval.0).min().unwrap();
-    let maximum = intervals.iter().map(|interval| interval.1).max().unwrap();
+    let minimum = intervals
+        .iter()
+        .map(|interval| interval.0.clone())
+        .min()
+        .unwrap();
+    let maximum = intervals
+        .iter()
+        .map(|interval| interval.1.clone())
+        .max()
+        .unwrap();
     Ok((minimum, maximum))
 }
 
@@ -2932,7 +3004,7 @@ fn struct_compare(
     out_dir: &Path,
     run_name: Option<&str>,
     reciprocal_overlap: f64,
-    boundary_tol: i64,
+    boundary_tol: BigInt,
     cds_change_pct: f64,
     utr_change_pct: f64,
     gene_scope: &str,
@@ -3075,12 +3147,12 @@ fn parse_number_float(entry: &gtk::Entry, label: &str, default: f64) -> Result<f
         .ok_or_else(|| format!("{label} is not a valid number: {text}"))
 }
 
-fn parse_number_int(entry: &gtk::Entry, label: &str, default: i64) -> Result<i64, String> {
+fn parse_number_int(entry: &gtk::Entry, label: &str, default: i64) -> Result<BigInt, String> {
     let text = entry.text().trim().to_string();
     if text.is_empty() {
-        return Ok(default);
+        return Ok(BigInt::from(default));
     }
-    parse_python_int(&text).map_err(|_| format!("{label} is not a valid number: {text}"))
+    parse_python_bigint(&text).map_err(|_| format!("{label} is not a valid number: {text}"))
 }
 
 fn file_stem(path: &str) -> String {
@@ -3476,13 +3548,13 @@ mod tests {
         std::fs::read_to_string(fixture(name)).unwrap()
     }
 
-    fn case_params(case: &str) -> (&'static str, &'static str, f64, i64, f64, f64) {
+    fn case_params(case: &str) -> (&'static str, &'static str, f64, BigInt, f64, f64) {
         match case {
-            "hybrid" => ("mrna", "hybrid", 0.5, 10, 0.1, 0.1),
-            "reciprocal" => ("mrna", "reciprocal", 0.5, 10, 0.1, 0.1),
-            "containment" => ("mrna", "containment", 0.5, 10, 0.1, 0.1),
-            "coding" => ("coding", "hybrid", 0.5, 10, 0.1, 0.1),
-            "strict" => ("all", "hybrid", 0.75, 0, 0.5, 0.5),
+            "hybrid" => ("mrna", "hybrid", 0.5, BigInt::from(10), 0.1, 0.1),
+            "reciprocal" => ("mrna", "reciprocal", 0.5, BigInt::from(10), 0.1, 0.1),
+            "containment" => ("mrna", "containment", 0.5, BigInt::from(10), 0.1, 0.1),
+            "coding" => ("coding", "hybrid", 0.5, BigInt::from(10), 0.1, 0.1),
+            "strict" => ("all", "hybrid", 0.75, BigInt::from(0), 0.5, 0.5),
             _ => panic!("unknown case {case}"),
         }
     }
@@ -3578,7 +3650,7 @@ mod tests {
             &out_dir,
             Some("case"),
             0.5,
-            10,
+            BigInt::from(10),
             0.1,
             0.1,
             "mrna",
@@ -3669,7 +3741,7 @@ mod tests {
                 &work_dir.join("out"),
                 None,
                 0.5,
-                10,
+                BigInt::from(10),
                 0.1,
                 0.1,
                 "mrna",
@@ -3686,7 +3758,7 @@ mod tests {
                 &work_dir.join("out2"),
                 None,
                 0.5,
-                10,
+                BigInt::from(10),
                 0.1,
                 0.1,
                 "mrna",
@@ -3703,7 +3775,7 @@ mod tests {
                 &work_dir.join("out3"),
                 None,
                 0.5,
-                10,
+                BigInt::from(10),
                 0.1,
                 0.1,
                 "bad",
@@ -3720,7 +3792,7 @@ mod tests {
                 &work_dir.join("out4"),
                 None,
                 0.5,
-                10,
+                BigInt::from(10),
                 0.1,
                 0.1,
                 "mrna",
@@ -3749,8 +3821,57 @@ mod tests {
         let features = parse_gff3(&input).unwrap();
         assert_eq!(features.len(), 2);
         assert_eq!(features[0].seqid, "chr1");
-        assert_eq!(features[0].start, 1);
+        assert_eq!(features[0].start, BigInt::from(1));
         assert_eq!(features[1].feature_type, "mRNA");
+        let _ = std::fs::remove_dir_all(work_dir);
+    }
+
+    #[test]
+    fn huge_coordinates_are_preserved_in_models_and_change_logs() {
+        let work_dir = temp_path("huge");
+        std::fs::create_dir_all(&work_dir).unwrap();
+        let start = "100000000000000000000000000000000000000000";
+        let end_before = "100000000000000000000000000000000000000100";
+        let end_after = "100000000000000000000000000000000000000200";
+        let write_gff = |path: &Path, end: &str| {
+            std::fs::write(
+                path,
+                format!(
+                    "##gff-version 3\nchr1\tsrc\tgene\t{start}\t{end}\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t{start}\t{end}\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t{start}\t{end}\t.\t+\t.\tID=e1;Parent=t1\nchr1\tsrc\tCDS\t{start}\t{end}\t.\t+\t0\tID=c1;Parent=t1\n"
+                ),
+            )
+            .unwrap();
+        };
+        let before = work_dir.join("before.gff3");
+        let after = work_dir.join("after.gff3");
+        write_gff(&before, end_before);
+        write_gff(&after, end_after);
+
+        let models = parse_gff3_to_models(&before, "mrna").unwrap();
+        assert_eq!(models.genes.len(), 1);
+        assert_eq!(models.genes[0].start.to_string(), start);
+        assert_eq!(models.genes[0].end.to_string(), end_before);
+
+        let out_dir = work_dir.join("out");
+        let stats = struct_compare(
+            &before,
+            &after,
+            &out_dir,
+            Some("case"),
+            0.5,
+            BigInt::from(10),
+            0.1,
+            0.1,
+            "mrna",
+            "hybrid",
+            |_| {},
+        )
+        .unwrap();
+        let change_log = std::fs::read_to_string(&stats.change_log_path).unwrap();
+        assert!(change_log.contains(start), "{change_log}");
+        assert!(change_log.contains(end_before), "{change_log}");
+        assert!(change_log.contains(end_after), "{change_log}");
+        assert!(!change_log.contains(&i64::MAX.to_string()));
         let _ = std::fs::remove_dir_all(work_dir);
     }
 }

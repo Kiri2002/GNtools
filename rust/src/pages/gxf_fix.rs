@@ -7,14 +7,17 @@ use std::sync::mpsc;
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
+use num_traits::Signed;
 use regex::Regex;
 
 use super::RunState;
 use super::gxf_io::{
     GxfRecord, GxfType, detect_gxf_type, parse_gff3_attributes, parse_gxf_records,
-    parse_python_int, pop_attribute, read_gxf_text, set_attribute, set_parent_values,
-    write_records,
+    parse_python_bigint, parse_python_int, pop_attribute, read_gxf_text, set_attribute,
+    set_parent_values, write_records,
 };
+use super::python_numeric::bigint_is_zero;
 use super::sequence_manipulate::python_abspath;
 use super::table_cast::py_splitlines;
 
@@ -65,7 +68,7 @@ type Attributes = Vec<(String, Vec<String>)>;
 
 enum Coord<'a> {
     Text(&'a str),
-    Num(i64),
+    Num(BigInt),
 }
 
 impl Coord<'_> {
@@ -304,16 +307,16 @@ fn convert_if_gtf(record: &mut GxfRecord, gxf_type: GxfType) {
     }
 }
 
-fn position_key(line: &str) -> Result<(u8, String, i64, i64), String> {
+fn position_key(line: &str) -> Result<(u8, String, BigInt, BigInt), String> {
     if line.starts_with('#') {
-        return Ok((0, String::new(), 0, 0));
+        return Ok((0, String::new(), BigInt::from(0), BigInt::from(0)));
     }
     let columns = java_split(line, "\t");
     if columns.len() < 5 {
         return Err(format!("Invalid Line:{line}"));
     }
-    let start = parse_python_int(&columns[3])?;
-    let end = parse_python_int(&columns[4])?;
+    let start = parse_python_bigint(&columns[3])?;
+    let end = parse_python_bigint(&columns[4])?;
     Ok((1, columns[0].clone(), start, -end))
 }
 
@@ -360,8 +363,8 @@ fn sort_gxf(input: &Path, output: &Path) -> Result<(), String> {
         if columns.len() < 4 {
             return Err(format!("Invalid Line:{line}"));
         }
-        let start = parse_python_int(&columns[3])?;
-        let end = parse_python_int(&columns[4])?;
+        let start = parse_python_bigint(&columns[3])?;
+        let end = parse_python_bigint(&columns[4])?;
         if start > end {
             columns.swap(3, 4);
         }
@@ -412,17 +415,22 @@ fn check_circulized_and_duplicated_id_parent(input: &Path, output: &Path) -> Res
     Ok(())
 }
 
-fn update_range(map: &mut HashMap<String, (i64, i64)>, id: String, start: i64, end: i64) {
+fn update_range(
+    map: &mut HashMap<String, (BigInt, BigInt)>,
+    id: String,
+    start: &BigInt,
+    end: &BigInt,
+) {
     map.entry(id)
         .and_modify(|range| {
-            if start < range.0 {
-                range.0 = start;
+            if start < &range.0 {
+                range.0 = start.clone();
             }
-            if end > range.1 {
-                range.1 = end;
+            if end > &range.1 {
+                range.1 = end.clone();
             }
         })
-        .or_insert((start, end));
+        .or_insert((start.clone(), end.clone()));
 }
 
 fn fix_repeated_id_prefix(input: &Path, output: &Path) -> Result<(), String> {
@@ -562,8 +570,8 @@ fn recall_mrna(input: &Path, output: &Path) -> Result<(), String> {
         let chr_id = record.chr.clone();
         let start_text = record.start.clone();
         let end_text = record.end.clone();
-        let start = parse_python_int(&start_text)?;
-        let end = parse_python_int(&end_text)?;
+        let start = parse_python_bigint(&start_text)?;
+        let end = parse_python_bigint(&end_text)?;
         convert_if_gtf(&mut record, gxf_type);
         if !RECALL_EXON_RE.is_match(&record.feature) {
             if !has_attribute(&record.attributes, "ID") {
@@ -588,10 +596,10 @@ fn recall_mrna(input: &Path, output: &Path) -> Result<(), String> {
         }
         let mrna_id = first_attr(&record.attributes, "Parent").unwrap_or_default();
         if let Some(mrna) = recall_mrna.get_mut(&mrna_id) {
-            if parse_python_int(&mrna.start)? > start {
+            if parse_python_bigint(&mrna.start)? > start {
                 mrna.start = start_text;
             }
-            if parse_python_int(&mrna.end)? < end {
+            if parse_python_bigint(&mrna.end)? < end {
                 mrna.end = end_text;
             }
         } else {
@@ -656,34 +664,34 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
     sort_gxf(input, &sorted_path)?;
     let (mut records, gxf_type) = load(&sorted_path)?;
 
-    let mut mrna_ranges: HashMap<String, (i64, i64)> = HashMap::new();
-    let mut cds_ranges: HashMap<String, (i64, i64)> = HashMap::new();
-    let mut exon_ranges: HashMap<String, (i64, i64)> = HashMap::new();
+    let mut mrna_ranges: HashMap<String, (BigInt, BigInt)> = HashMap::new();
+    let mut cds_ranges: HashMap<String, (BigInt, BigInt)> = HashMap::new();
+    let mut exon_ranges: HashMap<String, (BigInt, BigInt)> = HashMap::new();
     let mut contain_utr_set: HashSet<String> = HashSet::new();
     for record in &mut records {
         convert_if_gtf(record, gxf_type);
-        let start = parse_python_int(&record.start)?;
-        let end = parse_python_int(&record.end)?;
+        let start = parse_python_bigint(&record.start)?;
+        let end = parse_python_bigint(&record.end)?;
         if MRNA_RE.is_match(&record.feature) {
             if !has_attribute(&record.attributes, "ID") {
                 return Err(format!("No ID Attr for mRNA:[{}]", record.original));
             }
             let id = first_attr(&record.attributes, "ID").unwrap_or_default();
-            update_range(&mut mrna_ranges, id, start, end);
+            update_range(&mut mrna_ranges, id, &start, &end);
         }
         if CDS_RE.is_match(&record.feature) {
             if !has_attribute(&record.attributes, "Parent") {
                 return Err(format!("No Parent Attr for mRNA:[{}]", record.original));
             }
             let id = first_attr(&record.attributes, "Parent").unwrap_or_default();
-            update_range(&mut cds_ranges, id, start, end);
+            update_range(&mut cds_ranges, id, &start, &end);
         }
         if EXON_RE.is_match(&record.feature) {
             if !has_attribute(&record.attributes, "Parent") {
                 return Err(format!("No Parent Attr for mRNA:[{}]", record.original));
             }
             let id = first_attr(&record.attributes, "Parent").unwrap_or_default();
-            update_range(&mut exon_ranges, id, start, end);
+            update_range(&mut exon_ranges, id, &start, &end);
         }
         if !UTR_RE.is_match(&record.feature) {
             continue;
@@ -705,15 +713,15 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
                 && mrna_ranges.contains_key(&id)
                 && cds_ranges.contains_key(&id)
             {
-                let mrna_range = mrna_ranges[&id];
-                let cds_range = cds_ranges[&id];
+                let mrna_range = &mrna_ranges[&id];
+                let cds_range = &cds_ranges[&id];
                 if cds_range.0 <= cds_range.1 {
                     let plus = record.strand == "+";
                     if mrna_range.0 < cds_range.0 {
                         output_records.push(fork_record(
                             &record.chr,
-                            Coord::Num(mrna_range.0),
-                            Coord::Num(cds_range.0 - 1),
+                            Coord::Num(mrna_range.0.clone()),
+                            Coord::Num(&cds_range.0 - 1),
                             utr_feature(plus, true),
                             "TBtools",
                             &record.strand,
@@ -725,8 +733,8 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
                     if mrna_range.1 > cds_range.1 {
                         output_records.push(fork_record(
                             &record.chr,
-                            Coord::Num(cds_range.1 + 1),
-                            Coord::Num(mrna_range.1),
+                            Coord::Num(&cds_range.1 + 1),
+                            Coord::Num(mrna_range.1.clone()),
                             utr_feature(plus, false),
                             "TBtools",
                             &record.strand,
@@ -746,9 +754,9 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
             if contain_utr_set.contains(&id) {
                 continue;
             }
-            let exon_start = parse_python_int(&record.start)?;
-            let exon_end = parse_python_int(&record.end)?;
-            let Some(&cds_range) = cds_ranges.get(&id) else {
+            let exon_start = parse_python_bigint(&record.start)?;
+            let exon_end = parse_python_bigint(&record.end)?;
+            let Some(cds_range) = cds_ranges.get(&id) else {
                 continue;
             };
             if exon_start >= cds_range.0 && exon_end <= cds_range.1 {
@@ -758,7 +766,7 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
             let parents = attribute_values(&record.attributes, "Parent").unwrap();
             if exon_end <= cds_range.0 {
                 let fork_end = if exon_end == cds_range.0 {
-                    Coord::Num(cds_range.0 - 1)
+                    Coord::Num(&cds_range.0 - 1)
                 } else {
                     Coord::Text(&record.end)
                 };
@@ -777,7 +785,7 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
             }
             if exon_start >= cds_range.1 {
                 let fork_start = if exon_start == cds_range.1 {
-                    Coord::Num(cds_range.1 + 1)
+                    Coord::Num(&cds_range.1 + 1)
                 } else {
                     Coord::Text(&record.start)
                 };
@@ -800,7 +808,7 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
                 output_records.push(fork_record(
                     &record.chr,
                     Coord::Text(&record.start),
-                    Coord::Num(cds_range.0 - 1),
+                    Coord::Num(&cds_range.0 - 1),
                     utr_feature(plus, true),
                     "TBtools",
                     &record.strand,
@@ -813,7 +821,7 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
                 dispart = true;
                 output_records.push(fork_record(
                     &record.chr,
-                    Coord::Num(cds_range.1 + 1),
+                    Coord::Num(&cds_range.1 + 1),
                     Coord::Text(&record.end),
                     utr_feature(plus, false),
                     "TBtools",
@@ -843,9 +851,9 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
         {
             continue;
         }
-        let cds_range = cds_ranges[&id];
-        let cds_start = parse_python_int(&record.start)?;
-        let cds_end = parse_python_int(&record.end)?;
+        let cds_range = &cds_ranges[&id];
+        let cds_start = parse_python_bigint(&record.start)?;
+        let cds_end = parse_python_bigint(&record.end)?;
         if cds_start >= cds_range.0 && cds_end <= cds_range.1 {
             continue;
         }
@@ -854,8 +862,8 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
         if cds_start > cds_range.0 {
             output_records.push(fork_record(
                 &record.chr,
-                Coord::Num(cds_range.0),
-                Coord::Num(cds_start - 1),
+                Coord::Num(cds_range.0.clone()),
+                Coord::Num(&cds_start - 1),
                 utr_feature(plus, true),
                 "TBtools",
                 &record.strand,
@@ -870,7 +878,7 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
         output_records.push(fork_record(
             &record.chr,
             Coord::Num(cds_end + 1),
-            Coord::Num(cds_range.1),
+            Coord::Num(cds_range.1.clone()),
             utr_feature(plus, false),
             "TBtools",
             &record.strand,
@@ -882,7 +890,7 @@ fn fixed_utr(input: &Path, output: &Path) -> Result<(), String> {
     write_records(output, &output_records, GxfType::Gff3, true, true)
 }
 
-fn is_range_covered(existing: Option<&Vec<(i64, i64)>>, expected: (i64, i64)) -> bool {
+fn is_range_covered(existing: Option<&Vec<(BigInt, BigInt)>>, expected: &(BigInt, BigInt)) -> bool {
     let Some(existing) = existing else {
         return false;
     };
@@ -896,29 +904,29 @@ fn fixed_exon(input: &Path, output: &Path) -> Result<(), String> {
     sort_gxf(input, &sorted_path)?;
     let (mut records, gxf_type) = load(&sorted_path)?;
 
-    let mut existing_exon_ranges: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
-    let mut exon_range_arr: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
+    let mut existing_exon_ranges: HashMap<String, Vec<(BigInt, BigInt)>> = HashMap::new();
+    let mut exon_range_arr: HashMap<String, Vec<(BigInt, BigInt)>> = HashMap::new();
     for record in &mut records {
         convert_if_gtf(record, gxf_type);
         if EXON_RE.is_match(&record.feature) {
             if !has_attribute(&record.attributes, "Parent") {
                 continue;
             }
-            let start = parse_python_int(&record.start)?;
-            let end = parse_python_int(&record.end)?;
+            let start = parse_python_bigint(&record.start)?;
+            let end = parse_python_bigint(&record.end)?;
             for parent in attribute_values(&record.attributes, "Parent").unwrap() {
                 existing_exon_ranges
                     .entry(parent.clone())
                     .or_default()
-                    .push((start, end));
+                    .push((start.clone(), end.clone()));
             }
             continue;
         }
         if !(CDS_RE.is_match(&record.feature) || UTR_RE.is_match(&record.feature)) {
             continue;
         }
-        let start = parse_python_int(&record.start)?;
-        let end = parse_python_int(&record.end)?;
+        let start = parse_python_bigint(&record.start)?;
+        let end = parse_python_bigint(&record.end)?;
         if !has_attribute(&record.attributes, "Parent") {
             return Err(format!("No Parent Attr for mRNA:[{}]", record.original));
         }
@@ -942,19 +950,19 @@ fn fixed_exon(input: &Path, output: &Path) -> Result<(), String> {
         let Some(current_arr) = exon_range_arr.get_mut(&mrna_id) else {
             continue;
         };
-        current_arr.sort_by_key(|range| range.0);
-        let mut merged = vec![current_arr[0]];
+        current_arr.sort_by(|left, right| left.0.cmp(&right.0));
+        let mut merged = vec![current_arr[0].clone()];
         for range in &current_arr[1..] {
             let last = merged.last_mut().unwrap();
-            if last.1 + 1 >= range.0 {
-                last.1 = range.1;
+            if &last.1 + 1 >= range.0 {
+                last.1 = range.1.clone();
             } else {
-                merged.push(*range);
+                merged.push(range.clone());
             }
         }
         let existing = existing_exon_ranges.get(&mrna_id);
         for expected in merged {
-            if is_range_covered(existing, expected) {
+            if is_range_covered(existing, &expected) {
                 continue;
             }
             output_records.push(fork_record(
@@ -979,7 +987,7 @@ fn fixed_gene(input: &Path, output: &Path) -> Result<(), String> {
     let (mut sorted_records, gxf_type) = load(&sorted_path)?;
 
     let mut contain_genes: HashSet<String> = HashSet::new();
-    let mut gene_range_map: HashMap<String, (i64, i64)> = HashMap::new();
+    let mut gene_range_map: HashMap<String, (BigInt, BigInt)> = HashMap::new();
     for record in &mut sorted_records {
         convert_if_gtf(record, gxf_type);
         if GENE_RE.is_match(&record.feature) {
@@ -994,8 +1002,8 @@ fn fixed_gene(input: &Path, output: &Path) -> Result<(), String> {
         if !MRNA_RE.is_match(&record.feature) {
             continue;
         }
-        let start = parse_python_int(&record.start)?;
-        let end = parse_python_int(&record.end)?;
+        let start = parse_python_bigint(&record.start)?;
+        let end = parse_python_bigint(&record.end)?;
         let gene_id = if has_attribute(&record.attributes, "Parent") {
             first_attr(&record.attributes, "Parent").unwrap_or_default()
         } else if has_attribute(&record.attributes, "geneID") {
@@ -1006,7 +1014,7 @@ fn fixed_gene(input: &Path, output: &Path) -> Result<(), String> {
                 first_attr(&record.attributes, "ID").unwrap_or_default()
             )
         };
-        update_range(&mut gene_range_map, gene_id, start, end);
+        update_range(&mut gene_range_map, gene_id, &start, &end);
     }
 
     let (mut records, gxf_type) = load(input)?;
@@ -1042,8 +1050,8 @@ fn fixed_gene(input: &Path, output: &Path) -> Result<(), String> {
         };
         output_records.push(fork_record(
             &record.chr,
-            Coord::Num(gene_range.0),
-            Coord::Num(gene_range.1),
+            Coord::Num(gene_range.0.clone()),
+            Coord::Num(gene_range.1.clone()),
             "gene",
             "TBtools",
             &record.strand,
@@ -1202,15 +1210,15 @@ enum PhaseStatus {
 
 #[derive(Debug, Clone)]
 struct PhaseCds {
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     phase: i64,
     cds_id: String,
 }
 
 impl PhaseCds {
-    fn length(&self) -> i64 {
-        self.end - self.start + 1
+    fn length(&self) -> BigInt {
+        &self.end - &self.start + 1
     }
 }
 
@@ -1220,7 +1228,7 @@ struct PhaseTranscript {
 }
 
 impl PhaseTranscript {
-    fn total_cds_length(&self) -> i64 {
+    fn total_cds_length(&self) -> BigInt {
         self.cds_features.iter().map(PhaseCds::length).sum()
     }
 
@@ -1281,12 +1289,12 @@ fn phase_associated_transcript(record: &GxfRecord) -> Option<String> {
 
 fn phase_expected_phases(transcript: &PhaseTranscript, ordered: &[usize]) -> Vec<i64> {
     let mut phases = Vec::with_capacity(ordered.len());
-    let mut cumulative = 0i64;
+    let mut cumulative = BigInt::from(0);
     for (index, &cds_index) in ordered.iter().enumerate() {
         if index == 0 {
             phases.push(0);
         } else {
-            let remainder = cumulative % 3;
+            let remainder = i64::try_from(&cumulative % 3).unwrap_or(0);
             phases.push(if remainder == 0 { 0 } else { 3 - remainder });
         }
         cumulative += transcript.cds_features[cds_index].length();
@@ -1299,7 +1307,7 @@ fn phase_validate_transcript(transcript: &mut PhaseTranscript) -> PhaseStatus {
         return PhaseStatus::InvalidLength;
     }
     let total = transcript.total_cds_length();
-    if total % 3 != 0 {
+    if !bigint_is_zero(&(&total % 3)) {
         return PhaseStatus::InvalidLength;
     }
     let ordered = transcript.ordered_indices();
@@ -1350,8 +1358,8 @@ fn phase_process(
                 ));
             }
             transcript.cds_features.push(PhaseCds {
-                start: parse_python_int(&record.start)?,
-                end: parse_python_int(&record.end)?,
+                start: parse_python_bigint(&record.start)?,
+                end: parse_python_bigint(&record.end)?,
                 phase: phase_parse_phase(&record.phase),
                 cds_id: phase_cds_id(record),
             });
@@ -1554,32 +1562,43 @@ fn sort_by_pretty(input: &Path, output: &Path) -> Result<(), String> {
         let (mut records, gxf_type) = load(&pos_sorted)?;
         let mut output_text = String::from("##gff-version 3\n");
         let mut pre_chr = String::new();
-        let mut current_start: Option<i64> = None;
-        let mut current_end: Option<i64> = None;
+        let mut current_start: Option<BigInt> = None;
+        let mut current_end: Option<BigInt> = None;
         let mut block: Vec<String> = Vec::new();
         for record in &mut records {
             convert_if_gtf(record, gxf_type);
-            let start = parse_python_int(&record.start)?;
-            let end = parse_python_int(&record.end)?;
-            if (start - end).abs() > 1_000_000 && !SORT_GROUP_RE.is_match(&record.feature) {
+            let start = parse_python_bigint(&record.start)?;
+            let end = parse_python_bigint(&record.end)?;
+            if (&start - &end).abs() > BigInt::from(1_000_000)
+                && !SORT_GROUP_RE.is_match(&record.feature)
+            {
                 output_text.push_str(&record.original);
                 output_text.push('\n');
                 continue;
             }
             if pre_chr != record.chr && !block.is_empty() {
                 flush_pretty_block(&mut block, &mut output_text)?;
-                current_start = Some(start);
-                current_end = Some(end);
-            } else if current_end.is_none_or(|range_end| range_end < start) {
+                current_start = Some(start.clone());
+                current_end = Some(end.clone());
+            } else if current_end
+                .as_ref()
+                .is_none_or(|range_end| range_end < &start)
+            {
                 flush_pretty_block(&mut block, &mut output_text)?;
-                current_start = Some(start);
-                current_end = Some(end);
+                current_start = Some(start.clone());
+                current_end = Some(end.clone());
             } else {
-                if current_start.is_none_or(|range_start| range_start > start) {
-                    current_start = Some(start);
+                if current_start
+                    .as_ref()
+                    .is_none_or(|range_start| range_start > &start)
+                {
+                    current_start = Some(start.clone());
                 }
-                if current_end.is_none_or(|range_end| range_end < end) {
-                    current_end = Some(end);
+                if current_end
+                    .as_ref()
+                    .is_none_or(|range_end| range_end < &end)
+                {
+                    current_end = Some(end.clone());
                 }
             }
             pre_chr = record.chr.clone();

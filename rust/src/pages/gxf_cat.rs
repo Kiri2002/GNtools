@@ -7,12 +7,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use num_bigint::BigInt;
 use regex::Regex;
 
 use super::RunState;
 use super::gxf_fix::fix_gxf;
 use super::gxf_io::{
-    GxfRecord, GxfType, format_gff3_record, parse_gxf_records, parse_python_int, read_gxf_text,
+    GxfRecord, GxfType, format_gff3_record, parse_gxf_records, parse_python_bigint, read_gxf_text,
     set_attribute, write_records,
 };
 use super::sequence_manipulate::python_abspath;
@@ -41,11 +42,11 @@ fn first_attr(record: &GxfRecord, key: &str) -> Option<String> {
 }
 
 fn update_range(
-    ranges: &mut Vec<(String, (i64, i64))>,
+    ranges: &mut Vec<(String, (BigInt, BigInt))>,
     index: &mut HashMap<String, usize>,
     chr_id: &str,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
 ) {
     if let Some(existing) = index.get(chr_id).copied() {
         let span = &mut ranges[existing].1;
@@ -61,31 +62,31 @@ fn update_range(
     }
 }
 
-fn conflict_ranges(ranges: &mut [(i64, i64)]) -> Vec<(i64, i64)> {
+fn conflict_ranges(ranges: &mut [(BigInt, BigInt)]) -> Vec<(BigInt, BigInt)> {
     ranges.sort_by(|left, right| left.0.cmp(&right.0).then_with(|| right.1.cmp(&left.1)));
     let mut overlaps = Vec::new();
-    let mut previous_end = ranges[0].1;
-    for &(start, end) in &ranges[1..] {
-        if previous_end < start {
-            previous_end = end;
-        } else if previous_end >= end {
-            overlaps.push((start, end));
+    let mut previous_end = ranges[0].1.clone();
+    for (start, end) in &ranges[1..] {
+        if &previous_end < start {
+            previous_end = end.clone();
+        } else if &previous_end >= end {
+            overlaps.push((start.clone(), end.clone()));
         } else {
-            overlaps.push((start, previous_end));
-            previous_end = end;
+            overlaps.push((start.clone(), previous_end.clone()));
+            previous_end = end.clone();
         }
     }
-    let mut merged: Vec<(i64, i64)> = Vec::new();
+    let mut merged: Vec<(BigInt, BigInt)> = Vec::new();
     if !overlaps.is_empty() {
-        merged.push(overlaps[0]);
-        for &(start, end) in &overlaps[1..] {
+        merged.push(overlaps[0].clone());
+        for (start, end) in &overlaps[1..] {
             let last = merged.last_mut().unwrap();
-            if last.1 < start {
-                merged.push((start, end));
-            } else if last.1 >= end {
+            if &last.1 < start {
+                merged.push((start.clone(), end.clone()));
+            } else if &last.1 >= end {
                 continue;
             } else {
-                last.1 = end;
+                last.1 = end.clone();
             }
         }
     }
@@ -171,16 +172,16 @@ fn cat_gxf<F: FnMut(&str)>(
             seen_ids.extend(local_ids);
         }
 
-        let mut chr2ranges: Vec<(String, Vec<(i64, i64)>)> = Vec::new();
+        let mut chr2ranges: Vec<(String, Vec<(BigInt, BigInt)>)> = Vec::new();
         let mut chr_index: HashMap<String, usize> = HashMap::new();
         for path in &dedup_paths {
             let text = read_gxf_text(path)?;
             let records = parse_gxf_records(&text, GxfType::Gff3)?;
-            let mut file_ranges: Vec<(String, (i64, i64))> = Vec::new();
+            let mut file_ranges: Vec<(String, (BigInt, BigInt))> = Vec::new();
             let mut file_index: HashMap<String, usize> = HashMap::new();
             for record in &records {
-                let start = parse_python_int(&record.start)?;
-                let end = parse_python_int(&record.end)?;
+                let start = parse_python_bigint(&record.start)?;
+                let end = parse_python_bigint(&record.end)?;
                 update_range(&mut file_ranges, &mut file_index, &record.chr, start, end);
             }
             for (chr_id, span) in file_ranges {
@@ -193,8 +194,8 @@ fn cat_gxf<F: FnMut(&str)>(
             }
         }
 
-        let mut conflict_by_chr: HashMap<String, Vec<(i64, i64)>> = HashMap::new();
-        let mut conflict_lookup: HashMap<(String, i64, i64), usize> = HashMap::new();
+        let mut conflict_by_chr: HashMap<String, Vec<(BigInt, BigInt)>> = HashMap::new();
+        let mut conflict_lookup: HashMap<(String, BigInt, BigInt), usize> = HashMap::new();
         let mut conflict_paths = Vec::new();
         let mut conflict_writers: Vec<BufWriter<File>> = Vec::new();
         for (chr_id, mut ranges) in chr2ranges {
@@ -207,7 +208,7 @@ fn cat_gxf<F: FnMut(&str)>(
                     .map_err(|error| error.to_string())?;
                 let index = conflict_paths.len();
                 conflict_paths.push(path);
-                conflict_lookup.insert((chr_id.clone(), start, end), index);
+                conflict_lookup.insert((chr_id.clone(), start.clone(), end.clone()), index);
                 conflict_by_chr
                     .entry(chr_id.clone())
                     .or_default()
@@ -224,15 +225,15 @@ fn cat_gxf<F: FnMut(&str)>(
             let records = parse_gxf_records(&text, GxfType::Gff3)?;
             for mut record in records {
                 let chr_id = record.chr.clone();
-                let start = parse_python_int(&record.start)?;
-                let end = parse_python_int(&record.end)?;
+                let start = parse_python_bigint(&record.start)?;
+                let end = parse_python_bigint(&record.end)?;
                 let mut target = None;
                 if let Some(ranges) = conflict_by_chr.get(&chr_id) {
-                    for &(conflict_start, conflict_end) in ranges {
-                        if start > conflict_end || end < conflict_start {
+                    for (conflict_start, conflict_end) in ranges {
+                        if &start > conflict_end || &end < conflict_start {
                             continue;
                         }
-                        target = Some((conflict_start, conflict_end));
+                        target = Some((conflict_start.clone(), conflict_end.clone()));
                         break;
                     }
                 }
@@ -243,7 +244,7 @@ fn cat_gxf<F: FnMut(&str)>(
                         vec![source.clone()],
                     );
                     let target_index = *conflict_lookup
-                        .get(&(chr_id.clone(), conflict_start, conflict_end))
+                        .get(&(chr_id.clone(), conflict_start.clone(), conflict_end.clone()))
                         .unwrap();
                     let line = format_gff3_record(&record);
                     let writer = &mut conflict_writers[target_index];
@@ -682,7 +683,15 @@ mod tests {
     #[test]
     fn conflict_ranges_output_paths_and_errors_match_python() {
         fn check(ranges: &mut [(i64, i64)], expected: &[(i64, i64)]) {
-            assert_eq!(conflict_ranges(ranges), expected);
+            let mut large_ranges: Vec<(BigInt, BigInt)> = ranges
+                .iter()
+                .map(|(start, end)| (BigInt::from(*start), BigInt::from(*end)))
+                .collect();
+            let large_expected: Vec<(BigInt, BigInt)> = expected
+                .iter()
+                .map(|(start, end)| (BigInt::from(*start), BigInt::from(*end)))
+                .collect();
+            assert_eq!(conflict_ranges(&mut large_ranges), large_expected);
         }
         check(&mut [(1, 10), (5, 8)], &[(5, 8)]);
         check(&mut [(1, 10), (5, 20), (15, 30)], &[(5, 10), (15, 20)]);
@@ -744,6 +753,35 @@ mod tests {
             .unwrap_err(),
             format!("Input GXF file not found: {}", missing.display())
         );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn huge_coordinates_round_trip_through_cat() {
+        let root = temp_path("huge");
+        std::fs::create_dir_all(&root).unwrap();
+        let start = "100000000000000000000000000000000000000000";
+        let end = "100000000000000000000000000000000000000100";
+        let input = root.join("input.gff3");
+        std::fs::write(
+            &input,
+            format!(
+                "##gff-version 3\nchr1\tsrc\tgene\t{start}\t{end}\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t{start}\t{end}\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t{start}\t{end}\t.\t+\t.\tID=e1;Parent=t1\n"
+            ),
+        )
+        .unwrap();
+        let output = root.join("out.gff3");
+        cat_gxf(
+            &[input.to_string_lossy().into_owned()],
+            &output,
+            &root.join("conflict").to_string_lossy(),
+            |_| {},
+        )
+        .unwrap();
+        let text = std::fs::read_to_string(&output).unwrap();
+        assert!(text.contains(start), "{text}");
+        assert!(text.contains(end), "{text}");
+        assert!(!text.contains(&i64::MAX.to_string()));
         let _ = std::fs::remove_dir_all(root);
     }
 }

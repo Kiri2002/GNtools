@@ -4,8 +4,10 @@ use std::path::{Component, Path, PathBuf};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 
 use super::RunState;
+use super::python_numeric::{bigint_is_positive, bigint_to_usize_saturating};
 use super::python_unicode::python_lower;
 use super::table_cast::{py_splitlines, python_repr};
 
@@ -325,20 +327,27 @@ fn directory_output_path(input_path: Option<&str>, directory: &str) -> String {
         .into_owned()
 }
 
+#[allow(dead_code)]
 fn parse_positive_width(raw: &str) -> Result<usize, String> {
-    let value = super::python_numeric::parse_python_int(raw).ok_or_else(|| {
+    Ok(bigint_to_usize_saturating(&parse_positive_width_exact(
+        raw,
+    )?))
+}
+
+fn parse_positive_width_exact(raw: &str) -> Result<BigInt, String> {
+    let value = super::python_numeric::parse_python_bigint(raw).ok_or_else(|| {
         format!(
             "Error: Bases per Line must be a positive integer, got {}.",
             python_repr(raw)
         )
     })?;
-    if value <= 0 {
+    if !bigint_is_positive(&value) {
         return Err(format!(
             "Error: Bases per Line must be a positive integer, got {}.",
             python_repr(raw)
         ));
     }
-    Ok(usize::try_from(value).unwrap_or(usize::MAX))
+    Ok(value)
 }
 
 fn widget<T: IsA<glib::Object>>(builder: &gtk::Builder, name: &str) -> Result<T, String> {
@@ -463,12 +472,15 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         }
 
         let one_line = one_line_check.is_active();
-        let bases_per_line = if one_line {
-            60
+        let (bases_per_line, bases_per_line_text) = if one_line {
+            (60, "60".to_string())
         } else {
             let raw_width = bases_per_line_entry.text().trim().to_string();
-            match parse_positive_width(&raw_width) {
-                Ok(width) => width,
+            match parse_positive_width_exact(&raw_width) {
+                Ok(width) => (
+                    bigint_to_usize_saturating(&width),
+                    width.to_string(),
+                ),
                 Err(error) => {
                     append_log(&log_for_run, &error);
                     return;
@@ -508,7 +520,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 py_bool(options.only_ids),
                 py_bool(options.only_seqs),
                 py_bool(options.one_line),
-                options.bases_per_line
+                bases_per_line_text
             ),
         );
 
@@ -868,6 +880,8 @@ mod tests {
             parse_positive_width("abc").unwrap_err(),
             "Error: Bases per Line must be a positive integer, got 'abc'."
         );
+        let huge = "100000000000000000000000000000000000000000";
+        assert_eq!(parse_positive_width_exact(huge).unwrap().to_string(), huge);
         let _ = std::fs::remove_dir_all(root);
     }
 

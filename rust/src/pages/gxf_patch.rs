@@ -5,12 +5,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 use regex::Regex;
 
 use super::RunState;
 use super::gxf_fix::fix_gxf;
 use super::gxf_io::{
-    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int,
+    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_bigint,
     read_gxf_text,
 };
 
@@ -46,8 +47,8 @@ struct PatchStats {
 #[derive(Debug, Clone)]
 struct PatchEntry {
     chr: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     feature: String,
     line: String,
 }
@@ -157,8 +158,8 @@ fn make_entry(
     let line = line_for(record, attributes, attr_order);
     Ok(PatchEntry {
         chr: record.chr.clone(),
-        start: parse_python_int(&record.start)?,
-        end: parse_python_int(&record.end)?,
+        start: parse_python_bigint(&record.start)?,
+        end: parse_python_bigint(&record.end)?,
         feature: record.feature.clone(),
         line,
     })
@@ -176,8 +177,8 @@ fn prepare(
     let records = parse_gxf_records(&text, GxfType::Gff3)?;
     let mut entries = Vec::new();
     for mut record in records {
-        record.start = parse_python_int(&record.start)?.to_string();
-        record.end = parse_python_int(&record.end)?.to_string();
+        record.start = parse_python_bigint(&record.start)?.to_string();
+        record.end = parse_python_bigint(&record.end)?.to_string();
         if !keep_feature(&record.feature) || record.source.contains("TBtools") {
             continue;
         }
@@ -217,10 +218,10 @@ fn compare_regions(left: &PatchEntry, right: &PatchEntry) -> std::cmp::Ordering 
         .then_with(|| right.end.cmp(&left.end))
 }
 
-fn region_groups(entries: &[&PatchEntry]) -> Vec<(String, Vec<(i64, i64)>)> {
+fn region_groups(entries: &[&PatchEntry]) -> Vec<(String, Vec<(BigInt, BigInt)>)> {
     let mut sorted = entries.to_vec();
     sorted.sort_by(|left, right| compare_regions(left, right));
-    let mut chr2groups: Vec<(String, Vec<(i64, i64)>)> = Vec::new();
+    let mut chr2groups: Vec<(String, Vec<(BigInt, BigInt)>)> = Vec::new();
     let mut chr_index: HashMap<String, usize> = HashMap::new();
     for entry in sorted {
         let position = if let Some(existing) = chr_index.get(&entry.chr).copied() {
@@ -232,16 +233,16 @@ fn region_groups(entries: &[&PatchEntry]) -> Vec<(String, Vec<(i64, i64)>)> {
         };
         let groups = &mut chr2groups[position].1;
         if groups.is_empty() {
-            groups.push((entry.start, entry.end));
+            groups.push((entry.start.clone(), entry.end.clone()));
             continue;
         }
         let last = groups.last_mut().unwrap();
         if entry.start > last.1 {
-            groups.push((entry.start, entry.end));
+            groups.push((entry.start.clone(), entry.end.clone()));
         } else if last.1 >= entry.end {
             continue;
         } else {
-            last.1 = entry.end;
+            last.1 = entry.end.clone();
         }
     }
     chr2groups
@@ -332,7 +333,7 @@ fn patch_gxf_with_stamp<F: FnMut(&str)>(
                 let mut group_ref: Vec<&PatchEntry> = Vec::new();
                 while cursor_ref < usable_ref {
                     let candidate = &ref_entries[cursor_ref];
-                    if candidate.chr != *chr_id || candidate.start > *group_end {
+                    if candidate.chr != *chr_id || &candidate.start > group_end {
                         break;
                     }
                     group_ref.push(candidate);
@@ -341,7 +342,7 @@ fn patch_gxf_with_stamp<F: FnMut(&str)>(
                 let mut group_patch: Vec<&PatchEntry> = Vec::new();
                 while cursor_patch < usable_patch {
                     let candidate = &patch_entries[cursor_patch];
-                    if candidate.chr != *chr_id || candidate.start > *group_end {
+                    if candidate.chr != *chr_id || &candidate.start > group_end {
                         break;
                     }
                     group_patch.push(candidate);
@@ -858,6 +859,28 @@ mod tests {
             default_output_path("/tmp/in/sample.gff3", "/tmp/explicit.gff3"),
             "/tmp/explicit.gff3"
         );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn huge_coordinates_round_trip_through_patch() {
+        let root = temp_path("huge");
+        std::fs::create_dir_all(&root).unwrap();
+        let start = "100000000000000000000000000000000000000000";
+        let end = "100000000000000000000000000000000000000100";
+        let gff = format!(
+            "##gff-version 3\nchr1\tsrc\tgene\t{start}\t{end}\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t{start}\t{end}\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t{start}\t{end}\t.\t+\t.\tID=e1;Parent=t1\n"
+        );
+        let reference = root.join("ref.gff3");
+        let patch = root.join("patch.gff3");
+        let output = root.join("out.gff3");
+        std::fs::write(&reference, &gff).unwrap();
+        std::fs::write(&patch, &gff).unwrap();
+        patch_gxf_with_stamp(&reference, &patch, &output, STAMP, |_| {}).unwrap();
+        let text = read(&output);
+        assert!(text.contains(start), "{text}");
+        assert!(text.contains(end), "{text}");
+        assert!(!text.contains(&i64::MAX.to_string()));
         let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -6,10 +6,11 @@ use std::sync::LazyLock;
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 use regex::Regex;
 
 use super::RunState;
-use super::gxf_io::{GxfType, detect_gxf_type, parse_python_int, read_gxf_text};
+use super::gxf_io::{GxfType, detect_gxf_type, parse_python_bigint, read_gxf_text};
 use super::python_regex::PythonRegex;
 use super::sequence_manipulate::python_abspath;
 use super::table_cast::{py_splitlines, python_repr};
@@ -26,8 +27,8 @@ static STOP_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)stop_codon")
 struct PositionRecord {
     chrom: String,
     feature: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: String,
     attrs: Vec<(String, Vec<String>)>,
 }
@@ -51,8 +52,8 @@ struct ExtractStats {
 #[derive(Debug)]
 struct Region {
     chrom: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
 }
 
 struct PreviewBuffer {
@@ -212,10 +213,10 @@ fn read_records(input_path: &Path) -> Result<(GxfType, Vec<PositionRecord>), Str
         if columns.len() < 8 {
             continue;
         }
-        let Ok(mut start) = parse_python_int(columns[3]) else {
+        let Ok(mut start) = parse_python_bigint(columns[3]) else {
             continue;
         };
-        let Ok(mut end) = parse_python_int(columns[4]) else {
+        let Ok(mut end) = parse_python_bigint(columns[4]) else {
             continue;
         };
         if start > end {
@@ -277,8 +278,8 @@ fn convert_gtf_to_gff(record: &PositionRecord) -> PositionRecord {
         return PositionRecord {
             chrom: record.chrom.clone(),
             feature,
-            start: record.start,
-            end: record.end,
+            start: record.start.clone(),
+            end: record.end.clone(),
             strand: record.strand.clone(),
             attrs,
         };
@@ -298,8 +299,8 @@ fn convert_gtf_to_gff(record: &PositionRecord) -> PositionRecord {
         return PositionRecord {
             chrom: record.chrom.clone(),
             feature,
-            start: record.start,
-            end: record.end,
+            start: record.start.clone(),
+            end: record.end.clone(),
             strand: record.strand.clone(),
             attrs,
         };
@@ -334,8 +335,8 @@ fn convert_gtf_to_gff(record: &PositionRecord) -> PositionRecord {
     PositionRecord {
         chrom: record.chrom.clone(),
         feature,
-        start: record.start,
-        end: record.end,
+        start: record.start.clone(),
+        end: record.end.clone(),
         strand: record.strand.clone(),
         attrs,
     }
@@ -411,11 +412,15 @@ fn extract_gene_position(
     let mut target_parent_regions: Vec<(String, Region)> = Vec::new();
     let mut target_region_index: HashMap<String, usize> = HashMap::new();
     let mut process_gene_ids: HashSet<String> = HashSet::new();
-    let mut chrom_lengths: Vec<(String, i64)> = Vec::new();
+    let mut chrom_lengths: Vec<(String, BigInt)> = Vec::new();
     let mut chrom_index: HashMap<String, usize> = HashMap::new();
 
     for record in &records {
-        let record_max = record.start.max(record.end);
+        let record_max = if record.start >= record.end {
+            record.start.clone()
+        } else {
+            record.end.clone()
+        };
         if let Some(existing) = chrom_index.get(&record.chrom).copied() {
             if record_max > chrom_lengths[existing].1 {
                 chrom_lengths[existing].1 = record_max;
@@ -439,10 +444,10 @@ fn extract_gene_position(
                     if let Some(index) = target_region_index.get(&parent).copied() {
                         let region = &mut target_parent_regions[index].1;
                         if record.start < region.start {
-                            region.start = record.start;
+                            region.start = record.start.clone();
                         }
                         if record.end > region.end {
-                            region.end = record.end;
+                            region.end = record.end.clone();
                         }
                     } else {
                         target_region_index.insert(parent.clone(), target_parent_regions.len());
@@ -450,8 +455,8 @@ fn extract_gene_position(
                             parent,
                             Region {
                                 chrom: record.chrom.clone(),
-                                start: record.start,
-                                end: record.end,
+                                start: record.start.clone(),
+                                end: record.end.clone(),
                             },
                         ));
                     }
@@ -1131,6 +1136,38 @@ mod tests {
         let input = root.join("input.gff3");
         std::fs::write(&input, "chr1\tsrc\tmRNA\t1\t2\t.\t+\t.\tID=t1\n").unwrap();
         assert!(extract_gene_position(&input, "[", None, None, 1_000_000).is_err());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn huge_coordinates_are_preserved_in_gene_position_outputs() {
+        let root = temp_path("huge");
+        std::fs::create_dir_all(&root).unwrap();
+        let input = root.join("input.gff3");
+        let start = "100000000000000000000000000000000000000000";
+        let end = "100000000000000000000000000000000000000100";
+        std::fs::write(
+            &input,
+            format!(
+                "##gff-version 3\nchr1\tsrc\tgene\t{start}\t{end}\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t{start}\t{end}\t.\t+\t.\tID=t1;Parent=g1\nchr1\tsrc\texon\t{start}\t{end}\t.\t+\t.\tID=e1;Parent=t1\nchr1\tsrc\tCDS\t{start}\t{end}\t.\t+\t0\tID=c1;Parent=t1\n"
+            ),
+        )
+        .unwrap();
+        let gene_output = root.join("genes.txt");
+        let chr_output = root.join("chr.txt");
+        let stats = extract_gene_position(
+            &input,
+            "cds",
+            Some(&gene_output),
+            Some(&chr_output),
+            1_000_000,
+        )
+        .unwrap();
+        assert_eq!(stats.chr_count, 1);
+        assert_eq!(read(&chr_output), format!("chr1\t{end}\n"));
+        let text = read(&gene_output);
+        assert!(text.contains(end), "{text}");
+        assert!(!text.contains(&i64::MAX.to_string()));
         let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -5,11 +5,15 @@ use std::path::{Path, PathBuf};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 
 use super::RunState;
 use super::gxf_io::{
-    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int,
+    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_bigint,
     read_gxf_text,
+};
+use super::python_numeric::{
+    bigint_is_negative, parse_python_bigint as parse_python_bigint_literal,
 };
 use super::table_cast::py_splitlines;
 
@@ -17,8 +21,8 @@ const ROOT: &str = "TBtools_Root";
 
 #[derive(Debug, Clone)]
 struct Region {
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     strand: String,
     original: String,
 }
@@ -31,7 +35,7 @@ struct OverlapStats {
     chromosomes: usize,
 }
 
-fn parse_regions(text: &str, extend: i64) -> Result<HashMap<String, Vec<Region>>, String> {
+fn parse_regions(text: &str, extend: &BigInt) -> Result<HashMap<String, Vec<Region>>, String> {
     let mut chr2regions: HashMap<String, Vec<Region>> = HashMap::new();
     for line in py_splitlines(text) {
         if line.is_empty() {
@@ -41,14 +45,8 @@ fn parse_regions(text: &str, extend: i64) -> Result<HashMap<String, Vec<Region>>
         if columns.len() < 4 {
             continue;
         }
-        let start = parse_python_int(columns[2])?;
-        let end = parse_python_int(columns[3])?;
-        let start = start
-            .checked_sub(extend)
-            .ok_or_else(|| "region coordinate overflow".to_string())?;
-        let end = end
-            .checked_add(extend)
-            .ok_or_else(|| "region coordinate overflow".to_string())?;
+        let start = parse_python_bigint(columns[2])? - extend;
+        let end = parse_python_bigint(columns[3])? + extend;
         chr2regions
             .entry(columns[0].to_string())
             .or_default()
@@ -81,8 +79,8 @@ fn match_record(
     let Some(regions) = chr2regions.get(&record.chr) else {
         return Ok(None);
     };
-    let mut cur_start = parse_python_int(&record.start)?;
-    let mut cur_end = parse_python_int(&record.end)?;
+    let mut cur_start = parse_python_bigint(&record.start)?;
+    let mut cur_end = parse_python_bigint(&record.end)?;
     if cur_start > cur_end {
         std::mem::swap(&mut cur_start, &mut cur_end);
     }
@@ -172,7 +170,7 @@ fn overlap_gxf(
     input_path: &Path,
     region_text: &str,
     output_path: &Path,
-    extend: i64,
+    extend: BigInt,
     ignore_strand: bool,
 ) -> Result<OverlapStats, String> {
     let text = read_gxf_text(input_path)?;
@@ -180,7 +178,7 @@ fn overlap_gxf(
         return Err("Cannot decide whether the input file is GFF3 or GTF format.".to_string());
     };
     let is_gtf = gxf_type == GxfType::Gtf;
-    let chr2regions = parse_regions(region_text, extend)?;
+    let chr2regions = parse_regions(region_text, &extend)?;
     let records = parse_gxf_records(&text, gxf_type)?;
 
     let mut id2record: HashMap<String, (String, GxfRecord)> = HashMap::new();
@@ -359,8 +357,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
             );
             return;
         }
-        let extend = match parse_python_int(&extend_entry_for_run.text().trim()) {
-            Ok(value) if value >= 0 => value,
+        let extend = match parse_python_bigint_literal(&extend_entry_for_run.text().trim()) {
+            Some(value) if !bigint_is_negative(&value) => value,
             _ => {
                 append_log(
                     &log_for_run,
@@ -416,6 +414,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         let input_for_worker = PathBuf::from(&in_path);
         let output_for_worker = PathBuf::from(&out_path);
         let regions_for_worker = region_text.clone();
+        let extend_for_worker = extend.clone();
         let log_for_done = log_for_run.clone();
         let result_for_done = result_for_run.clone();
         let input_for_done = in_path;
@@ -426,7 +425,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                     &input_for_worker,
                     &regions_for_worker,
                     &output_for_worker,
-                    extend,
+                    extend_for_worker,
                     ignore_strand,
                 )
             },
@@ -573,7 +572,14 @@ mod tests {
         let input_path = root.join("input.gxf");
         let output_path = root.join("output.gxf");
         std::fs::write(&input_path, input).unwrap();
-        let stats = overlap_gxf(&input_path, regions, &output_path, extend, ignore_strand).unwrap();
+        let stats = overlap_gxf(
+            &input_path,
+            regions,
+            &output_path,
+            BigInt::from(extend),
+            ignore_strand,
+        )
+        .unwrap();
         let output = std::fs::read_to_string(&output_path).unwrap();
         let _ = std::fs::remove_dir_all(root);
         (output, stats)
@@ -581,16 +587,19 @@ mod tests {
 
     #[test]
     fn region_parsing_matches_python() {
-        let regions =
-            parse_regions("chr1\t+\t100\t200\tfoo\n\nbad\nchr1\t-\t300\t300\n", 10).unwrap();
+        let regions = parse_regions(
+            "chr1\t+\t100\t200\tfoo\n\nbad\nchr1\t-\t300\t300\n",
+            &BigInt::from(10),
+        )
+        .unwrap();
         let chr1 = &regions["chr1"];
         assert_eq!(chr1.len(), 2);
-        assert_eq!(chr1[0].start, 90);
-        assert_eq!(chr1[0].end, 210);
+        assert_eq!(chr1[0].start, BigInt::from(90));
+        assert_eq!(chr1[0].end, BigInt::from(210));
         assert_eq!(chr1[0].strand, "+");
         assert_eq!(chr1[0].original, "chr1\t+\t100\t200\tfoo");
-        assert_eq!(chr1[1].start, 290);
-        assert_eq!(chr1[1].end, 310);
+        assert_eq!(chr1[1].start, BigInt::from(290));
+        assert_eq!(chr1[1].end, BigInt::from(310));
         assert_eq!(chr1[1].strand, "-");
     }
 
@@ -766,7 +775,14 @@ mod tests {
         let output = root.join("output.gxf");
         std::fs::write(&undetected, "chr1\tsrc\tgene\t1\t2\t.\t+\t.\n").unwrap();
         assert_eq!(
-            overlap_gxf(&undetected, "chr1\t+\t1\t2\n", &output, 0, false).unwrap_err(),
+            overlap_gxf(
+                &undetected,
+                "chr1\t+\t1\t2\n",
+                &output,
+                BigInt::from(0),
+                false
+            )
+            .unwrap_err(),
             "Cannot decide whether the input file is GFF3 or GTF format."
         );
 
@@ -787,6 +803,44 @@ mod tests {
             resolve_output_path("/tmp/in/sample.gff3", "/tmp/explicit.gxf"),
             "/tmp/explicit.gxf"
         );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn huge_coordinates_and_extend_length_match_exactly() {
+        let start = "100000000000000000000000000000000000000000";
+        let end = "100000000000000000000000000000000000000100";
+        let extend = BigInt::parse_bytes(b"1000000000000000000000000000000", 10).unwrap();
+        let regions = parse_regions(&format!("chr1\t+\t{start}\t{end}\n"), &extend).unwrap();
+        assert_eq!(
+            regions["chr1"][0].start.to_string(),
+            (parse_python_bigint(start).unwrap() - &extend).to_string()
+        );
+        assert_eq!(
+            regions["chr1"][0].end.to_string(),
+            (parse_python_bigint(end).unwrap() + &extend).to_string()
+        );
+        assert!(regions["chr1"][0].start.to_string().len() > 19);
+
+        let root = temp_path("huge");
+        std::fs::create_dir_all(&root).unwrap();
+        let input = root.join("input.gff3");
+        let output = root.join("output.gxf");
+        let gff = format!("chr1\tsrc\tgene\t{start}\t{end}\t.\t+\t.\tID=g1\n");
+        std::fs::write(&input, gff).unwrap();
+        let stats = overlap_gxf(
+            &input,
+            &format!("chr1\t+\t{start}\t{end}\n"),
+            &output,
+            BigInt::from(0),
+            false,
+        )
+        .unwrap();
+        let text = std::fs::read_to_string(&output).unwrap();
+        assert!(text.contains(start), "{text}");
+        assert!(text.contains(end), "{text}");
+        assert!(!text.contains(&i64::MAX.to_string()));
+        assert_eq!(stats.records, 1);
         let _ = std::fs::remove_dir_all(root);
     }
 }

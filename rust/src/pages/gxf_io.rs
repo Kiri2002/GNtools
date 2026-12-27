@@ -2,6 +2,8 @@ use std::fs::File;
 use std::io::Write;
 use std::path::Path;
 
+use num_bigint::BigInt;
+
 use super::python_unicode::is_alnum;
 use super::table_cast::{py_splitlines, python_repr};
 
@@ -163,6 +165,15 @@ fn parse_python_float(value: &str) -> Result<f64, String> {
 
 pub fn parse_python_int(value: &str) -> Result<i64, String> {
     super::python_numeric::parse_python_int_i64(value).ok_or_else(|| {
+        format!(
+            "invalid literal for int() with base 10: {}",
+            python_repr(value)
+        )
+    })
+}
+
+pub fn parse_python_bigint(value: &str) -> Result<BigInt, String> {
+    super::python_numeric::parse_python_bigint(value).ok_or_else(|| {
         format!(
             "invalid literal for int() with base 10: {}",
             python_repr(value)

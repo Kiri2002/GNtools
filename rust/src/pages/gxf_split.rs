@@ -7,12 +7,13 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 use regex::Regex;
 
 use super::RunState;
 use super::gxf_fix::fix_gxf;
 use super::gxf_io::{
-    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int,
+    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_bigint,
     read_gxf_text,
 };
 
@@ -47,8 +48,8 @@ struct SplitStats {
 #[derive(Debug, Clone)]
 struct SplitEntry {
     chr: String,
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     feature: String,
     parent: Option<String>,
     line: String,
@@ -144,8 +145,8 @@ fn make_entry(
         .cloned();
     Ok(SplitEntry {
         chr: record.chr.clone(),
-        start: parse_python_int(&record.start)?,
-        end: parse_python_int(&record.end)?,
+        start: parse_python_bigint(&record.start)?,
+        end: parse_python_bigint(&record.end)?,
         feature: record.feature.clone(),
         parent,
         line: decollapsed_line(record, attributes, attr_order),
@@ -163,8 +164,8 @@ fn prepare(
     let records = parse_gxf_records(&text, GxfType::Gff3)?;
     let mut decollapsed = Vec::new();
     for mut record in records {
-        record.start = parse_python_int(&record.start)?.to_string();
-        record.end = parse_python_int(&record.end)?.to_string();
+        record.start = parse_python_bigint(&record.start)?.to_string();
+        record.end = parse_python_bigint(&record.end)?.to_string();
         if !keep_feature(&record.feature) {
             continue;
         }
@@ -239,7 +240,7 @@ fn split_gxf<F: FnMut(&str)>(
         let mut sorted_entries = entries.clone();
         sorted_entries.sort_by(compare_entries);
 
-        let mut chr2groups: Vec<(String, Vec<(i64, i64)>)> = Vec::new();
+        let mut chr2groups: Vec<(String, Vec<(BigInt, BigInt)>)> = Vec::new();
         let mut chr_index: HashMap<String, usize> = HashMap::new();
         for entry in &sorted_entries {
             let chr_position = if let Some(existing) = chr_index.get(&entry.chr).copied() {
@@ -251,16 +252,16 @@ fn split_gxf<F: FnMut(&str)>(
             };
             let groups = &mut chr2groups[chr_position].1;
             if groups.is_empty() {
-                groups.push((entry.start, entry.end));
+                groups.push((entry.start.clone(), entry.end.clone()));
                 continue;
             }
             let last = groups.last_mut().unwrap();
             if entry.start > last.1 {
-                groups.push((entry.start, entry.end));
+                groups.push((entry.start.clone(), entry.end.clone()));
             } else if last.1 >= entry.end {
                 continue;
             } else {
-                last.1 = entry.end;
+                last.1 = entry.end.clone();
             }
         }
 
@@ -288,7 +289,7 @@ fn split_gxf<F: FnMut(&str)>(
                     if candidate.chr != *chr_id {
                         break;
                     }
-                    if candidate.start > *group_end {
+                    if &candidate.start > group_end {
                         break;
                     }
                     group_entries.push(candidate);
@@ -712,6 +713,30 @@ mod tests {
             default_output_prefix("/tmp/in/sample.gff3", "/tmp/explicit"),
             "/tmp/explicit"
         );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn huge_coordinates_round_trip_through_fix_and_split() {
+        let root = temp_path("huge");
+        std::fs::create_dir_all(&root).unwrap();
+        let input = root.join("huge.gff3");
+        let start = "100000000000000000000000000000000000000000";
+        let end = "100000000000000000000000000000000000000100";
+        let gff = format!(
+            "##gff-version 3\nchr1\tsrc\tgene\t{start}\t{end}\t.\t+\t.\tID=g1\nchr1\tsrc\tmRNA\t{start}\t{end}\t.\t+\t.\tID=m1;Parent=g1\nchr1\tsrc\texon\t{start}\t{end}\t.\t+\t.\tID=e1;Parent=m1\nchr1\tsrc\tCDS\t{start}\t{end}\t.\t+\t0\tID=c1;Parent=m1\n"
+        );
+        std::fs::write(&input, gff).unwrap();
+        let prefix = root.join("huge.out");
+        let stats = split_gxf(&input, &prefix.to_string_lossy(), 1, |_| {}).unwrap();
+        let output: String = stats
+            .files
+            .iter()
+            .map(|path| std::fs::read_to_string(path).unwrap())
+            .collect();
+        assert!(output.contains(start), "{output}");
+        assert!(output.contains(end), "{output}");
+        assert!(!output.contains(&i64::MAX.to_string()));
         let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -4,10 +4,12 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use gtk::prelude::*;
+use num_bigint::BigInt;
+use num_traits::Signed;
 
 use super::RunState;
 use super::gxf_io::{
-    GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int, read_gxf_text,
+    GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_bigint, read_gxf_text,
 };
 use super::python_regex::PythonRegex;
 
@@ -56,7 +58,7 @@ fn add_gene_transcript(
 }
 
 fn ensure_transcript(
-    trans_len: &mut Vec<(String, i64)>,
+    trans_len: &mut Vec<(String, BigInt)>,
     trans_index: &mut HashMap<String, usize>,
     trans_id: &str,
 ) -> usize {
@@ -65,7 +67,7 @@ fn ensure_transcript(
     } else {
         let index = trans_len.len();
         trans_index.insert(trans_id.to_string(), index);
-        trans_len.push((trans_id.to_string(), 0));
+        trans_len.push((trans_id.to_string(), BigInt::from(0)));
         index
     }
 }
@@ -86,13 +88,13 @@ pub(crate) fn representative_ids(
     let records = parse_gxf_records(&text, gxf_type)?;
     let mut gene2trans: Vec<(String, Vec<String>)> = Vec::new();
     let mut gene_index: HashMap<String, usize> = HashMap::new();
-    let mut trans_len: Vec<(String, i64)> = Vec::new();
+    let mut trans_len: Vec<(String, BigInt)> = Vec::new();
     let mut trans_index: HashMap<String, usize> = HashMap::new();
     let mut warnings: Vec<String> = Vec::new();
 
     for mut record in records {
-        let start = parse_python_int(&record.start)?;
-        let end = parse_python_int(&record.end)?;
+        let start = parse_python_bigint(&record.start)?;
+        let end = parse_python_bigint(&record.end)?;
         if is_mrna_feature(&record.feature) {
             if is_gtf {
                 gtf_to_gff(&mut record);
@@ -170,15 +172,15 @@ pub(crate) fn representative_ids(
         ordered.sort_by_key(|trans_id| {
             let length = trans_index
                 .get(trans_id)
-                .map(|index| trans_len[*index].1)
-                .unwrap_or(0);
+                .map(|index| trans_len[*index].1.clone())
+                .unwrap_or_default();
             -length
         });
         let best = &ordered[0];
         let best_len = trans_index
             .get(best)
-            .map(|index| trans_len[*index].1)
-            .unwrap_or(0);
+            .map(|index| trans_len[*index].1.clone())
+            .unwrap_or_default();
         rows.push(format!(
             "{}\t{}\t{}",
             last_segment(best),
@@ -580,6 +582,27 @@ mod tests {
             "dir/input.representativeIDs.txt"
         );
         assert_eq!(file_stem("dir/foo.bar.gff3"), "foo.bar");
+        let _ = std::fs::remove_dir_all(work_dir);
+    }
+
+    #[test]
+    fn huge_cds_lengths_round_trip_exactly() {
+        let work_dir = temp_path("huge");
+        std::fs::create_dir_all(&work_dir).unwrap();
+        let input = work_dir.join("huge.gff3");
+        let start = "100000000000000000000000000000000000000000";
+        let end = "200000000000000000000000000000000000000000";
+        let gff = format!(
+            "##gff-version 3\nchr1\tsrc\tmRNA\t{start}\t{end}\t.\t+\t.\tID=t1\nchr1\tsrc\tCDS\t{start}\t{end}\t.\t+\t0\tParent=t1\n"
+        );
+        std::fs::write(&input, gff).unwrap();
+        let output = work_dir.join("out.txt");
+        let stats = representative_ids(&input, &output, "CDS").unwrap();
+        assert_eq!(stats.rows, 1);
+        assert_eq!(
+            std::fs::read_to_string(&output).unwrap(),
+            "t1\tt1\t100000000000000000000000000000000000000001\n"
+        );
         let _ = std::fs::remove_dir_all(work_dir);
     }
 }

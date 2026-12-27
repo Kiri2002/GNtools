@@ -19,6 +19,8 @@ lzma-rust2 = "0.26"
 mafft-rs = "0.3"
 md-5 = "0.10"
 mmft = { version = "0.9", default-features = false, features = ["zstd"] }
+num-bigint = "0.4"
+num-traits = "0.2"
 # crates.io 5.3.0 is yanked; Cargo.lock pins the exact release.
 muscle = "=5.3.0"
 regex = "1"

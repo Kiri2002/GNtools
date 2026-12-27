@@ -4,10 +4,12 @@ use std::sync::LazyLock;
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 use regex::Regex;
 
 use super::RunState;
-use super::gxf_io::{parse_python_int, read_gxf_text};
+use super::gxf_io::{parse_python_bigint, read_gxf_text};
+use super::python_numeric::bigint_is_positive;
 use super::table_cast::py_splitlines;
 
 static NORMALIZE_PREFIX_RE: LazyLock<Regex> =
@@ -73,20 +75,20 @@ impl ContentKind {
 
 #[derive(Debug)]
 struct GenomeInfo {
-    lengths: HashMap<String, i64>,
+    lengths: HashMap<String, BigInt>,
     order: Vec<String>,
     duplicates: usize,
     sequence_count: usize,
-    total_length: i64,
+    total_length: BigInt,
 }
 
 #[derive(Debug)]
 struct OutOfRangeExample {
     seqid: String,
-    start: i64,
-    end: i64,
-    length: i64,
-    overrun: i64,
+    start: BigInt,
+    end: BigInt,
+    length: BigInt,
+    overrun: BigInt,
 }
 
 #[derive(Debug)]
@@ -97,7 +99,7 @@ struct GxfInfo {
     invalid_coordinates: usize,
     out_of_range_count: usize,
     out_of_range_examples: Vec<OutOfRangeExample>,
-    max_overrun: i64,
+    max_overrun: BigInt,
 }
 
 #[derive(Debug)]
@@ -166,8 +168,8 @@ fn normalize_id(value: &str) -> String {
 
 fn finalize_genome_sequence(
     current_id: &Option<String>,
-    current_length: i64,
-    lengths: &mut HashMap<String, i64>,
+    current_length: BigInt,
+    lengths: &mut HashMap<String, BigInt>,
     order: &mut Vec<String>,
     duplicates: &mut usize,
 ) {
@@ -184,12 +186,12 @@ fn finalize_genome_sequence(
 
 fn parse_genome(source: &InputSource) -> Result<GenomeInfo, String> {
     let lines = source.lines()?;
-    let mut lengths: HashMap<String, i64> = HashMap::new();
+    let mut lengths: HashMap<String, BigInt> = HashMap::new();
     let mut order: Vec<String> = Vec::new();
     let mut duplicates = 0usize;
     let mut sequence_count = 0usize;
     let mut current_id: Option<String> = None;
-    let mut current_length = 0i64;
+    let mut current_length = BigInt::from(0);
     for raw in &lines {
         let line = raw.trim_end_matches(|character| character == '\r' || character == '\n');
         if line.starts_with('>') {
@@ -203,13 +205,14 @@ fn parse_genome(source: &InputSource) -> Result<GenomeInfo, String> {
             let header = line[1..].trim();
             let next_id = header.split_whitespace().next().unwrap_or("").to_string();
             current_id = Some(next_id);
-            current_length = 0;
+            current_length = BigInt::from(0);
             sequence_count += 1;
         } else if current_id.is_some() {
-            current_length += line
-                .chars()
-                .filter(|character| !character.is_whitespace())
-                .count() as i64;
+            current_length += BigInt::from(
+                line.chars()
+                    .filter(|character| !character.is_whitespace())
+                    .count(),
+            );
         }
     }
     finalize_genome_sequence(
@@ -234,8 +237,8 @@ fn parse_genome(source: &InputSource) -> Result<GenomeInfo, String> {
 
 fn parse_gxf(
     source: &InputSource,
-    genome_lengths: &HashMap<String, i64>,
-    normalized_genome_lengths: &HashMap<String, i64>,
+    genome_lengths: &HashMap<String, BigInt>,
+    normalized_genome_lengths: &HashMap<String, BigInt>,
 ) -> Result<GxfInfo, String> {
     let lines = source.lines()?;
     let mut seqids: HashSet<String> = HashSet::new();
@@ -244,7 +247,7 @@ fn parse_gxf(
     let mut invalid_coordinates = 0usize;
     let mut out_of_range_count = 0usize;
     let mut out_of_range_examples: Vec<OutOfRangeExample> = Vec::new();
-    let mut max_overrun = 0i64;
+    let mut max_overrun = BigInt::from(0);
     for raw in &lines {
         let line = raw.trim_end_matches(|character| character == '\r' || character == '\n');
         if line.trim().is_empty() || line.starts_with('#') {
@@ -256,11 +259,11 @@ fn parse_gxf(
             continue;
         }
         let seqid = columns[0].trim().to_string();
-        let Ok(mut start) = parse_python_int(columns[3]) else {
+        let Ok(mut start) = parse_python_bigint(columns[3]) else {
             malformed_lines += 1;
             continue;
         };
-        let Ok(mut end) = parse_python_int(columns[4]) else {
+        let Ok(mut end) = parse_python_bigint(columns[4]) else {
             malformed_lines += 1;
             continue;
         };
@@ -269,22 +272,22 @@ fn parse_gxf(
         }
         record_count += 1;
         seqids.insert(seqid.clone());
-        if start < 1 || end < 1 {
+        if !bigint_is_positive(&start) || !bigint_is_positive(&end) {
             invalid_coordinates += 1;
             continue;
         }
-        let mut length = genome_lengths.get(&seqid).copied();
+        let mut length = genome_lengths.get(&seqid).cloned();
         if length.is_none() {
             length = normalized_genome_lengths
                 .get(&normalize_id(&seqid))
-                .copied();
+                .cloned();
         }
         if let Some(length) = length {
             if end > length {
                 out_of_range_count += 1;
-                let overrun = end - length;
+                let overrun = &end - &length;
                 if overrun > max_overrun {
-                    max_overrun = overrun;
+                    max_overrun = overrun.clone();
                 }
                 if out_of_range_examples.len() < 10 {
                     out_of_range_examples.push(OutOfRangeExample {
@@ -545,7 +548,7 @@ fn analyze_sources(
     for genome_id in &genome.order {
         normalized_genome_lengths.insert(
             normalize_id(genome_id),
-            genome.lengths.get(genome_id).copied().unwrap_or(0),
+            genome.lengths.get(genome_id).cloned().unwrap_or_default(),
         );
     }
     let gxf = parse_gxf(gxf_source, &genome.lengths, &normalized_genome_lengths)?;
@@ -915,5 +918,25 @@ mod tests {
             parse_gxf(&paste("# only comment\n"), &genome.lengths, &HashMap::new()).unwrap_err(),
             "No GFF3/GTF feature records found in the GXF input."
         );
+    }
+
+    #[test]
+    fn huge_gxf_coordinates_report_exact_overruns() {
+        let huge = "340282366920938463463374607431768211456";
+        let field_map = FieldMap {
+            gxf: "field 1",
+            genome: "field 2",
+        };
+        let (_, report) = analyze_sources(
+            &paste(&format!("chr1\tsrc\tgene\t1\t{huge}\t.\t+\t.\tID=g1\n")),
+            &paste(">chr1\nACGT\n"),
+            field_map,
+        )
+        .unwrap();
+        let overrun = (crate::pages::python_numeric::parse_python_bigint(huge).unwrap()
+            - BigInt::from(4))
+        .to_string();
+        assert!(report.contains(&format!("chr1:1-{huge} > 4 (overrun {overrun})")));
+        assert!(report.contains(&format!("Maximum coordinate overrun: {overrun} bp")));
     }
 }

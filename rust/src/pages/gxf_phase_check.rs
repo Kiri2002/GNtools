@@ -5,12 +5,14 @@ use std::path::{Path, PathBuf};
 
 use gtk::glib;
 use gtk::prelude::*;
+use num_bigint::BigInt;
 
 use super::RunState;
 use super::gxf_io::{
-    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int,
-    read_gxf_text, write_records,
+    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_bigint,
+    parse_python_int, read_gxf_text, write_records,
 };
+use super::python_numeric::bigint_is_zero;
 use super::sequence_manipulate::python_abspath;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,7 +24,7 @@ enum PhaseStatus {
 }
 
 impl PhaseStatus {
-    fn description(self, total_length: i64) -> String {
+    fn description(self, total_length: &BigInt) -> String {
         match self {
             Self::Valid => "All CDS phases are correct".to_string(),
             Self::Corrected => "Phase errors corrected".to_string(),
@@ -44,15 +46,15 @@ impl PhaseStatus {
 
 #[derive(Debug, Clone)]
 struct Cds {
-    start: i64,
-    end: i64,
+    start: BigInt,
+    end: BigInt,
     phase: i64,
     cds_id: String,
 }
 
 impl Cds {
-    fn length(&self) -> i64 {
-        self.end - self.start + 1
+    fn length(&self) -> BigInt {
+        &self.end - &self.start + 1
     }
 
     fn missing_phase(&self) -> bool {
@@ -76,7 +78,7 @@ impl Transcript {
         indices
     }
 
-    fn total_length(&self) -> i64 {
+    fn total_length(&self) -> BigInt {
         self.cds.iter().map(Cds::length).sum()
     }
 }
@@ -85,11 +87,11 @@ struct PhaseResult {
     status: PhaseStatus,
     problems: Vec<String>,
     corrections: Vec<String>,
-    total_length: i64,
+    total_length: BigInt,
 }
 
 impl PhaseResult {
-    fn new(status: PhaseStatus, total_length: i64) -> Self {
+    fn new(status: PhaseStatus, total_length: BigInt) -> Self {
         Self {
             status,
             problems: Vec::new(),
@@ -173,12 +175,12 @@ fn associated_transcript(record: &GxfRecord) -> Option<String> {
 
 fn expected_phases(transcript: &Transcript, ordered: &[usize]) -> Vec<i64> {
     let mut phases = Vec::with_capacity(ordered.len());
-    let mut cumulative = 0i64;
+    let mut cumulative = BigInt::from(0);
     for (index, &cds_index) in ordered.iter().enumerate() {
         if index == 0 {
             phases.push(0);
         } else {
-            let remainder = cumulative % 3;
+            let remainder = i64::try_from(&cumulative % 3).unwrap_or(0);
             phases.push(if remainder == 0 { 0 } else { 3 - remainder });
         }
         cumulative += transcript.cds[cds_index].length();
@@ -188,15 +190,15 @@ fn expected_phases(transcript: &Transcript, ordered: &[usize]) -> Vec<i64> {
 
 fn validate_transcript(transcript: &Transcript) -> PhaseResult {
     if transcript.cds.is_empty() {
-        let mut result = PhaseResult::new(PhaseStatus::InvalidLength, 0);
+        let mut result = PhaseResult::new(PhaseStatus::InvalidLength, BigInt::from(0));
         result
             .problems
             .push("Transcript has no CDS features".to_string());
         return result;
     }
     let total = transcript.total_length();
-    if total % 3 != 0 {
-        let mut result = PhaseResult::new(PhaseStatus::InvalidLength, total);
+    if !bigint_is_zero(&(&total % 3)) {
+        let mut result = PhaseResult::new(PhaseStatus::InvalidLength, total.clone());
         result
             .problems
             .push(format!("Total CDS length ({total}) is not divisible by 3"));
@@ -253,7 +255,7 @@ fn write_details(writer: &mut String, transcript_id: &str, result: &PhaseResult)
     writer.push_str(&format!("Transcript ID: {transcript_id}\n"));
     writer.push_str(&format!(
         "Status: {}\n",
-        result.status.description(result.total_length)
+        result.status.description(&result.total_length)
     ));
     writer.push_str(&format!("Total CDS Length: {} bp\n", result.total_length));
     if !result.problems.is_empty() {
@@ -389,7 +391,7 @@ fn write_summary(
         }
         content.push_str(&format!(
             "{transcript_id}\t{}\n",
-            result.status.description(result.total_length)
+            result.status.description(&result.total_length)
         ));
     }
     let mut file = File::create(path).map_err(|error| error.to_string())?;
@@ -446,11 +448,11 @@ fn phase_check_inner(
             );
         }
         let (start, end) = match (
-            parse_python_int(&record.start),
-            parse_python_int(&record.end),
+            parse_python_bigint(&record.start),
+            parse_python_bigint(&record.end),
         ) {
             (Ok(start), Ok(end)) => (start, end),
-            _ => (0, 0),
+            _ => (BigInt::from(0), BigInt::from(0)),
         };
         let cds = Cds {
             start,

@@ -6,7 +6,7 @@ use gtk::prelude::*;
 
 use super::RunState;
 use super::gxf_io::{
-    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int,
+    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_bigint,
     pop_attribute, read_gxf_text, set_attribute, set_parent_values, write_records,
 };
 
@@ -108,13 +108,13 @@ fn recall_mrna_features(input_path: &Path, output_path: &Path) -> Result<RecallS
             created += 1;
         } else {
             let current = recalled.get_mut(&mrna_id).unwrap();
-            let current_start = parse_python_int(&current.start)?;
-            let record_start = parse_python_int(&record.start)?;
+            let current_start = parse_python_bigint(&current.start)?;
+            let record_start = parse_python_bigint(&record.start)?;
             if current_start > record_start {
                 current.start = record.start.clone();
             }
-            let current_end = parse_python_int(&current.end)?;
-            let record_end = parse_python_int(&record.end)?;
+            let current_end = parse_python_bigint(&current.end)?;
+            let record_end = parse_python_bigint(&record.end)?;
             if current_end < record_end {
                 current.end = record.end.clone();
             }
