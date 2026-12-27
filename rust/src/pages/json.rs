@@ -57,6 +57,87 @@ pub(crate) fn parse(text: &str) -> Result<Json, String> {
     Ok(value)
 }
 
+pub(crate) fn to_pretty(value: &Json) -> String {
+    let mut output = String::new();
+    write_pretty(value, 0, &mut output);
+    output
+}
+
+fn write_indent(depth: usize, output: &mut String) {
+    for _ in 0..depth {
+        output.push_str("    ");
+    }
+}
+
+fn write_escaped(text: &str, output: &mut String) {
+    for character in text.chars() {
+        match character {
+            '"' => output.push_str("\\\""),
+            '\\' => output.push_str("\\\\"),
+            '\n' => output.push_str("\\n"),
+            '\r' => output.push_str("\\r"),
+            '\t' => output.push_str("\\t"),
+            '\u{08}' => output.push_str("\\b"),
+            '\u{0C}' => output.push_str("\\f"),
+            value if (value as u32) < 0x20 => {
+                output.push_str(&format!("\\u{:04x}", value as u32));
+            }
+            value => output.push(value),
+        }
+    }
+}
+
+fn write_pretty(value: &Json, depth: usize, output: &mut String) {
+    match value {
+        Json::Null => output.push_str("null"),
+        Json::Bool(true) => output.push_str("true"),
+        Json::Bool(false) => output.push_str("false"),
+        Json::Number(number) => output.push_str(number),
+        Json::String(text) => {
+            output.push('"');
+            write_escaped(text, output);
+            output.push('"');
+        }
+        Json::Array(values) => {
+            if values.is_empty() {
+                output.push_str("[]");
+                return;
+            }
+            output.push_str("[\n");
+            for (index, item) in values.iter().enumerate() {
+                write_indent(depth + 1, output);
+                write_pretty(item, depth + 1, output);
+                if index + 1 < values.len() {
+                    output.push(',');
+                }
+                output.push('\n');
+            }
+            write_indent(depth, output);
+            output.push(']');
+        }
+        Json::Object(entries) => {
+            if entries.is_empty() {
+                output.push_str("{}");
+                return;
+            }
+            output.push_str("{\n");
+            for (index, (key, item)) in entries.iter().enumerate() {
+                write_indent(depth + 1, output);
+                output.push('"');
+                write_escaped(key, output);
+                output.push_str("\": ");
+                write_pretty(item, depth + 1, output);
+                if index + 1 < entries.len() {
+                    output.push(',');
+                }
+                output.push('\n');
+            }
+            write_indent(depth, output);
+            output.push('}');
+        }
+    }
+}
+
 struct Parser<'a> {
     bytes: &'a [u8],
     index: usize,
@@ -297,5 +378,17 @@ mod tests {
     fn rejects_truncated_json() {
         assert!(parse("{\"idlist\":[\"1\"").is_err());
         assert!(parse("{\"a\":1} trailing").is_err());
+    }
+
+    #[test]
+    fn pretty_json_round_trips() {
+        let value =
+            parse("{\"a\":1,\"b\":[\"x\\n\",true],\"c\":{\"d\":\"q\\\\r\"},\"e\":null}").unwrap();
+        let text = to_pretty(&value);
+        assert_eq!(
+            text,
+            "{\n    \"a\": 1,\n    \"b\": [\n        \"x\\n\",\n        true\n    ],\n    \"c\": {\n        \"d\": \"q\\\\r\"\n    },\n    \"e\": null\n}"
+        );
+        assert_eq!(parse(&text).unwrap(), value);
     }
 }

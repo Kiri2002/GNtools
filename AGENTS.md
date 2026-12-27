@@ -873,6 +873,32 @@ on the tree button appears only in that mixed case.
   `~/.config/tbtools/config.json` or `GNTOOLS_NCBI_EMAIL`/
   `GNTOOLS_NCBI_API_KEY`; `GNTOOLS_NCBI_CURL` overrides the runtime curl
   executable for tests.
+  The remaining Sequence Toolkit pages are ported end-to-end. Bulk NCBI
+  Sequence Download (Advanced) lifts the 100-ID cap, supports `nuccore` and
+  `protein` queries with Fasta/GenBank output (`rettype=gp` for protein
+  GenBank), greedy free-text retry and the `ncbi_advanced.fasta`/`.gb`
+  output-directory fallback. NCBI Smart Mixed-ID Fetch detects GeneID, GI,
+  accession and free-text inputs, resolves them through ESearch and ELink
+  (including gene and cross-database links), and writes a sequence file,
+  `smart_fetch_report.tsv` and `smart_fetch_audit.txt`; its Options dialog
+  saves the NCBI email/API key and `smart_max_records` to
+  `~/.config/tbtools/config.json` while preserving other keys
+  (`GNTOOLS_SMART_MAX_RECORDS` overrides the per-ID limit). GenBank to Fasta
+  supports file and pasted input, a Biopython-compatible GenBank/GenPept
+  parser (record ID plus DEFINITION with its final period removed, and
+  upper-cased ORIGIN sequence), FASTA pass-through, and
+  `<input_stem>_from_genbank.fasta`/`genbank.fasta` fallbacks. Primer Check
+  (Simple e-PCR) parses two-line or FASTA primer pairs, scans with Hamming
+  mismatches, and writes TBtools-style `>>>>>>>`/`<<<<<<<` product rows. Gene
+  Family Gene Structure Error Detect extracts CDS from GFF3/GTF plus genome,
+  translates, runs self-DIAMOND, computes the GSAQ scorer and writes the GSAQ
+  table and four side reports; it requires a `diamond` executable on PATH or
+  via `GNTOOLS_GENE_FAMILY_DIAMOND`. The shared NCBI layer in
+  `rust/src/pages/ncbi_utils.rs` now also provides ELink, the smart mixed-ID
+  resolver and config read/write. The pages live in
+  `bulk_ncbi_sequence_download_advanced.rs`, `ncbi_smart_mixed_id_fetch.rs`,
+  `genbank_to_fasta.rs`, `primer_check.rs` and
+  `gene_family_structure.rs`.
   The four Sequence Toolkit ORF Prediction pages are ported end-to-end.
   Complete/Partial ORF Predict (Single Mode) performs six-frame ORF searches
   with start/stop toggles, a positive minimum peptide length, 0-based

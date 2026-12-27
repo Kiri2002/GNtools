@@ -562,6 +562,28 @@ reaches parity.
   (`GNTOOLS_NCBI_CURL` overrides the executable); `ncbi_email`/
   `ncbi_api_key` are read from `~/.config/tbtools/config.json` or
   `GNTOOLS_NCBI_EMAIL`/`GNTOOLS_NCBI_API_KEY`.
+- **Bulk NCBI Sequence Download (Advanced)** is ported end-to-end: no 100-ID
+  cap, `nuccore`/`protein` sequence types, Fasta/GenBank output, greedy
+  free-text retry, per-ID failure logs and the
+  `ncbi_advanced.fasta`/`ncbi_advanced.gb` output-directory fallback.
+- **NCBI Smart Mixed-ID Fetch (Detect+Convert)** is ported end-to-end:
+  GeneID, GI, accession and free-text detection, ESearch/ELink resolution
+  (gene and cross-database links), a sequence file plus
+  `smart_fetch_report.tsv` and `smart_fetch_audit.txt`, and an Options dialog
+  for NCBI email/API key and `smart_max_records` saved in
+  `~/.config/tbtools/config.json`. `GNTOOLS_SMART_MAX_RECORDS` overrides the
+  per-ID record limit.
+- **GenBank to Fasta** is ported end-to-end: file or pasted input,
+  Biopython-compatible GenBank/GenPept parsing (ID + DEFINITION without the
+  final period, upper-cased ORIGIN sequence), FASTA pass-through, and
+  `<input_stem>_from_genbank.fasta`/`genbank.fasta` output fallbacks.
+- **Primer Check (Simple e-PCR)** is ported end-to-end: two-line or FASTA
+  primer pairs, Hamming-mismatch scanning, the TBtools `>>>>>>>`/`<<<<<<<`
+  product rows, no-result handling and per-pair logs.
+- **Gene Family Gene Structure Error Detect** is ported end-to-end:
+  GFF3/GTF CDS extraction from the genome, translation, self-DIAMOND, the
+  GSAQ scorer, the GSAQ table and four side reports. It requires a `diamond`
+  executable on PATH or via `GNTOOLS_GENE_FAMILY_DIAMOND`.
 - **Complete/Partial ORF Predict (Single Mode)** is ported end-to-end:
   six-frame ORF search with start/stop codon toggles, a positive minimum
   peptide length, 0-based end-exclusive coordinates, partial 5'/3' markers,
@@ -616,12 +638,14 @@ Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
-Download (Basic), Complete/Partial ORF Predict (Single Mode), Complete ORF
-Predict (Batch Mode), Batch Translate CDS to Protein, Six Frame Translate,
+Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
+Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
+Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
+to Protein, Six Frame Translate, Gene Family Gene Structure Error Detect,
 One Step Build a ML Tree, Expression Calculate (RPKM/FPKM/TPM), Expression
 Correlation Calc,
 Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
+Extract behaviour, plus menu-path mapping. It also loads all embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
 

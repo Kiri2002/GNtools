@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::ffi::OsString;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
@@ -72,6 +72,19 @@ pub(crate) enum IdKind {
     Protein,
     Accession,
     Text,
+}
+
+impl IdKind {
+    pub(crate) fn as_str(&self) -> &'static str {
+        match self {
+            IdKind::Gene => "gene",
+            IdKind::Gi => "gi",
+            IdKind::Nucleotide => "nucleotide",
+            IdKind::Protein => "protein",
+            IdKind::Accession => "accession",
+            IdKind::Text => "text",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -237,6 +250,51 @@ impl NcbiClient {
         })
     }
 
+    pub(crate) fn elink(
+        &mut self,
+        http: &mut dyn NcbiHttp,
+        dbfrom: &str,
+        db: &str,
+        ids: &[String],
+    ) -> Result<Vec<String>, String> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let text = self.request(
+            http,
+            "elink.fcgi",
+            vec![
+                ("dbfrom".to_string(), dbfrom.to_string()),
+                ("db".to_string(), db.to_string()),
+                ("id".to_string(), ids.join(",")),
+            ],
+            "json",
+        )?;
+        let parsed = json::parse(&text).map_err(|error| format!("invalid NCBI JSON: {error}"))?;
+        let mut linked = Vec::new();
+        let mut seen = HashSet::new();
+        if let Some(linksets) = parsed.get("linksets").and_then(Json::as_array) {
+            for linkset in linksets {
+                let Some(linksetdbs) = linkset.get("linksetdbs").and_then(Json::as_array) else {
+                    continue;
+                };
+                for linksetdb in linksetdbs {
+                    let Some(links) = linksetdb.get("links").and_then(Json::as_array) else {
+                        continue;
+                    };
+                    for item in links {
+                        if let Some(item) = item.scalar_string() {
+                            if seen.insert(item.clone()) {
+                                linked.push(item);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Ok(linked)
+    }
+
     pub(crate) fn efetch(
         &mut self,
         http: &mut dyn NcbiHttp,
@@ -281,26 +339,144 @@ fn http_status(error: &str) -> Option<u16> {
     None
 }
 
+fn home_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+pub(crate) fn config_file_path() -> PathBuf {
+    home_dir()
+        .join(".config")
+        .join("tbtools")
+        .join("config.json")
+}
+
+fn read_config_json() -> Option<Json> {
+    let text = fs::read_to_string(config_file_path()).ok()?;
+    json::parse(&text).ok()
+}
+
 pub(crate) fn config_value(key: &str, env_name: &str) -> String {
     if let Some(value) = std::env::var_os(env_name) {
         return value.to_string_lossy().into_owned();
     }
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::current_dir().ok())
-        .unwrap_or_else(|| PathBuf::from("."));
-    let path = home.join(".config").join("tbtools").join("config.json");
-    let Ok(text) = fs::read_to_string(path) else {
-        return String::new();
-    };
-    let Ok(parsed) = json::parse(&text) else {
-        return String::new();
-    };
-    parsed
-        .get(key)
+    read_config_json()
+        .as_ref()
+        .and_then(|parsed| parsed.get(key))
         .and_then(Json::as_str)
         .unwrap_or("")
         .to_string()
+}
+
+pub(crate) fn positive_integer(value: &str) -> Option<usize> {
+    let value = value.trim().parse::<i128>().ok()?;
+    if value <= 0 {
+        return None;
+    }
+    Some(usize::try_from(value).unwrap_or(usize::MAX))
+}
+
+pub(crate) fn smart_max_records() -> usize {
+    if let Some(value) = std::env::var_os("GNTOOLS_SMART_MAX_RECORDS") {
+        if let Some(value) = positive_integer(&value.to_string_lossy()) {
+            return value;
+        }
+    }
+    read_config_json()
+        .as_ref()
+        .and_then(|parsed| parsed.get("smart_max_records"))
+        .and_then(Json::scalar_string)
+        .and_then(|value| positive_integer(&value))
+        .unwrap_or(10)
+}
+
+fn default_config_entries() -> Vec<(String, Json)> {
+    let home = home_dir();
+    let config_dir = home.join(".config").join("tbtools");
+    vec![
+        (
+            "blast_db_dir".to_string(),
+            Json::String(config_dir.join("blast_dbs").to_string_lossy().into_owned()),
+        ),
+        ("raxml_threads".to_string(), Json::Number("4".to_string())),
+        (
+            "last_dir".to_string(),
+            Json::String(home.to_string_lossy().into_owned()),
+        ),
+        ("ncbi_email".to_string(), Json::String(String::new())),
+        ("ncbi_api_key".to_string(), Json::String(String::new())),
+        (
+            "smart_max_records".to_string(),
+            Json::Number("10".to_string()),
+        ),
+        (
+            "eggnog_db_dir".to_string(),
+            Json::String(
+                home.join(".local")
+                    .join("share")
+                    .join("gntools")
+                    .join("eggnog-mapper")
+                    .to_string_lossy()
+                    .into_owned(),
+            ),
+        ),
+    ]
+}
+
+fn set_object_entry(entries: &mut [(String, Json)], key: &str, value: Json) {
+    if let Some((_name, existing)) = entries.iter_mut().find(|(name, _existing)| name == key) {
+        *existing = value;
+    }
+}
+
+fn set_or_append_entry(entries: &mut Vec<(String, Json)>, key: &str, value: Json) {
+    if let Some((_name, existing)) = entries.iter_mut().find(|(name, _existing)| name == key) {
+        *existing = value;
+    } else {
+        entries.push((key.to_string(), value));
+    }
+}
+
+pub(crate) fn save_config_at(
+    path: &Path,
+    email: &str,
+    api_key: &str,
+    max_records: usize,
+) -> Result<(), String> {
+    let mut entries = default_config_entries();
+    if let Ok(text) = fs::read_to_string(path) {
+        if let Ok(Json::Object(loaded)) = json::parse(&text) {
+            for (key, value) in loaded {
+                set_or_append_entry(&mut entries, &key, value);
+            }
+        }
+    }
+    set_object_entry(&mut entries, "ncbi_email", Json::String(email.to_string()));
+    set_object_entry(
+        &mut entries,
+        "ncbi_api_key",
+        Json::String(api_key.to_string()),
+    );
+    set_object_entry(
+        &mut entries,
+        "smart_max_records",
+        Json::Number(max_records.to_string()),
+    );
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
+    let text = json::to_pretty(&Json::Object(entries));
+    fs::write(path, text).map_err(|error| error.to_string())
+}
+
+pub(crate) fn save_smart_config(
+    email: &str,
+    api_key: &str,
+    max_records: usize,
+) -> Result<(), String> {
+    save_config_at(&config_file_path(), email, api_key, max_records)
 }
 
 fn split_python_lines(text: &str) -> impl Iterator<Item = &str> {
@@ -510,6 +686,282 @@ pub(crate) fn search_sequence_id(
     Ok((ids, queries))
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct SmartInfo {
+    pub(crate) input: String,
+    pub(crate) detected: String,
+    pub(crate) source_db: String,
+    pub(crate) target_db: String,
+    pub(crate) target_uids: Vec<String>,
+    pub(crate) status: String,
+    pub(crate) message: String,
+    pub(crate) queries: Vec<(String, String)>,
+    pub(crate) fetched_ids: Vec<String>,
+}
+
+fn finish_smart(
+    mut info: SmartInfo,
+    target_uids: Vec<String>,
+    status: &str,
+    message: String,
+    max_records: usize,
+) -> SmartInfo {
+    let mut clean = Vec::new();
+    let mut seen = HashSet::new();
+    if max_records > 0 {
+        for uid in target_uids {
+            if seen.insert(uid.clone()) {
+                clean.push(uid);
+                if clean.len() >= max_records {
+                    break;
+                }
+            }
+        }
+    }
+    info.target_uids = clean;
+    info.status = status.to_string();
+    info.message = message;
+    info
+}
+
+fn all_digits(value: &str) -> bool {
+    !value.is_empty() && value.chars().all(|character| character.is_ascii_digit())
+}
+
+pub(crate) fn smart_resolve_id(
+    client: &mut NcbiClient,
+    http: &mut dyn NcbiHttp,
+    raw_id: &str,
+    target_db: &str,
+    max_records: usize,
+    retmax: usize,
+) -> Result<SmartInfo, String> {
+    let (kind, value) = detect_id_kind(raw_id);
+    let mut info = SmartInfo {
+        input: raw_id.to_string(),
+        detected: kind.as_str().to_string(),
+        source_db: String::new(),
+        target_db: target_db.to_string(),
+        target_uids: Vec::new(),
+        status: "NO_HIT".to_string(),
+        message: String::new(),
+        queries: Vec::new(),
+        fetched_ids: Vec::new(),
+    };
+    let other_db = if target_db == "protein" {
+        "nuccore"
+    } else {
+        "protein"
+    };
+
+    match kind {
+        IdKind::Gene => {
+            let term = format!("{value}[UID]");
+            info.queries.push(("gene".to_string(), term.clone()));
+            let mut gene_ids = client.esearch(http, "gene", &term, retmax, 0)?.ids;
+            if gene_ids.is_empty() && !all_digits(&value) {
+                info.queries.push(("gene".to_string(), value.clone()));
+                gene_ids = client.esearch(http, "gene", &value, retmax, 0)?.ids;
+            }
+            if gene_ids.is_empty() {
+                return Ok(finish_smart(
+                    info,
+                    Vec::new(),
+                    "NO_HIT",
+                    "No gene record found.".to_string(),
+                    max_records,
+                ));
+            }
+            info.source_db = "gene".to_string();
+            let target_uids = if target_db == "gene" {
+                gene_ids
+            } else {
+                let slice = &gene_ids[..max_records.min(gene_ids.len())];
+                client.elink(http, "gene", target_db, slice)?
+            };
+            if target_uids.is_empty() {
+                return Ok(finish_smart(
+                    info,
+                    Vec::new(),
+                    "NO_LINK",
+                    format!("No linked {target_db} records found for this gene."),
+                    max_records,
+                ));
+            }
+            return Ok(finish_smart(
+                info,
+                target_uids,
+                "OK",
+                String::new(),
+                max_records,
+            ));
+        }
+        IdKind::Nucleotide | IdKind::Protein => {
+            let source_db = if kind == IdKind::Nucleotide {
+                "nuccore"
+            } else {
+                "protein"
+            };
+            if source_db == target_db {
+                let ids =
+                    search_accession(client, http, target_db, &value, retmax, &mut info.queries)?;
+                if ids.is_empty() {
+                    return Ok(finish_smart(
+                        info,
+                        Vec::new(),
+                        "NO_HIT",
+                        format!("No record found in {target_db}."),
+                        max_records,
+                    ));
+                }
+                info.source_db = source_db.to_string();
+                return Ok(finish_smart(info, ids, "OK", String::new(), max_records));
+            }
+            let ids = search_accession(client, http, source_db, &value, retmax, &mut info.queries)?;
+            if ids.is_empty() {
+                return Ok(finish_smart(
+                    info,
+                    Vec::new(),
+                    "NO_HIT",
+                    format!("No record found in {source_db}."),
+                    max_records,
+                ));
+            }
+            info.source_db = source_db.to_string();
+            let slice = &ids[..max_records.min(ids.len())];
+            let target_uids = client.elink(http, source_db, target_db, slice)?;
+            if target_uids.is_empty() {
+                return Ok(finish_smart(
+                    info,
+                    Vec::new(),
+                    "NO_LINK",
+                    format!("No linked {target_db} records found for this {source_db} accession."),
+                    max_records,
+                ));
+            }
+            return Ok(finish_smart(
+                info,
+                target_uids,
+                "OK",
+                String::new(),
+                max_records,
+            ));
+        }
+        IdKind::Gi => {
+            for source_db in [target_db, other_db] {
+                let term = format!("{value}[GI]");
+                info.queries.push((source_db.to_string(), term.clone()));
+                let ids = client.esearch(http, source_db, &term, retmax, 0)?.ids;
+                if ids.is_empty() {
+                    continue;
+                }
+                info.source_db = source_db.to_string();
+                if source_db == target_db {
+                    return Ok(finish_smart(info, ids, "OK", String::new(), max_records));
+                }
+                let slice = &ids[..max_records.min(ids.len())];
+                let target_uids = client.elink(http, source_db, target_db, slice)?;
+                if !target_uids.is_empty() {
+                    return Ok(finish_smart(
+                        info,
+                        target_uids,
+                        "OK",
+                        String::new(),
+                        max_records,
+                    ));
+                }
+                return Ok(finish_smart(
+                    info,
+                    Vec::new(),
+                    "NO_LINK",
+                    format!("No linked {target_db} records found for this GI."),
+                    max_records,
+                ));
+            }
+            return Ok(finish_smart(
+                info,
+                Vec::new(),
+                "NO_HIT",
+                "No record found for this GI in nuccore or protein.".to_string(),
+                max_records,
+            ));
+        }
+        IdKind::Accession | IdKind::Text => {
+            for source_db in [target_db, other_db] {
+                let ids = if kind == IdKind::Accession {
+                    search_accession(client, http, source_db, &value, retmax, &mut info.queries)?
+                } else {
+                    info.queries.push((source_db.to_string(), value.clone()));
+                    client.esearch(http, source_db, &value, retmax, 0)?.ids
+                };
+                if ids.is_empty() {
+                    continue;
+                }
+                info.source_db = source_db.to_string();
+                if source_db == target_db {
+                    return Ok(finish_smart(info, ids, "OK", String::new(), max_records));
+                }
+                let slice = &ids[..max_records.min(ids.len())];
+                let target_uids = client.elink(http, source_db, target_db, slice)?;
+                if !target_uids.is_empty() {
+                    return Ok(finish_smart(
+                        info,
+                        target_uids,
+                        "OK",
+                        String::new(),
+                        max_records,
+                    ));
+                }
+                return Ok(finish_smart(
+                    info,
+                    Vec::new(),
+                    "NO_LINK",
+                    format!("No linked {target_db} records found."),
+                    max_records,
+                ));
+            }
+            return Ok(finish_smart(
+                info,
+                Vec::new(),
+                "NO_HIT",
+                "No NCBI record found.".to_string(),
+                max_records,
+            ));
+        }
+    }
+}
+
+pub(crate) fn smart_fetch_one(
+    client: &mut NcbiClient,
+    http: &mut dyn NcbiHttp,
+    raw_id: &str,
+    target_db: &str,
+    seq_format: &str,
+    max_records: usize,
+) -> Result<(SmartInfo, String), String> {
+    let mut info = smart_resolve_id(client, http, raw_id, target_db, max_records, 20)?;
+    if info.status != "OK" {
+        return Ok((info, String::new()));
+    }
+    let rettype = sequence_rettype(target_db, seq_format);
+    let text = match client.efetch(http, target_db, &info.target_uids, &rettype) {
+        Ok(text) => text,
+        Err(error) => {
+            info.status = "FETCH_ERROR".to_string();
+            info.message = error;
+            return Ok((info, String::new()));
+        }
+    };
+    let record_ids = extract_record_ids(&text, seq_format);
+    if text.trim().is_empty() || record_ids.is_empty() {
+        info.status = "EMPTY".to_string();
+        info.message = "NCBI returned no sequence records.".to_string();
+        return Ok((info, String::new()));
+    }
+    info.fetched_ids = record_ids;
+    Ok((info, text))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -641,5 +1093,146 @@ mod tests {
                 ("nuccore".to_string(), "NC_000001[ACCN]".to_string()),
             ]
         );
+    }
+
+    #[test]
+    fn elink_parses_nested_links() {
+        let mut http = ScriptedHttp {
+            responses: std::collections::VecDeque::from([Ok(
+                "{\"linksets\":[{\"linksetdbs\":[{\"links\":[\"11\",\"22\"]},{\"links\":[\"22\",\"33\"]}]}]}"
+                    .to_string(),
+            )]),
+            calls: Vec::new(),
+        };
+        let mut client = NcbiClient::new("", "");
+        let linked = client
+            .elink(
+                &mut http,
+                "gene",
+                "protein",
+                &["1".to_string(), "2".to_string()],
+            )
+            .unwrap();
+        assert_eq!(linked, vec!["11", "22", "33"]);
+        assert!(http.calls[0].0.ends_with("elink.fcgi"));
+        let params = &http.calls[0].1;
+        assert!(params.contains(&("dbfrom".to_string(), "gene".to_string())));
+        assert!(params.contains(&("db".to_string(), "protein".to_string())));
+        assert!(params.contains(&("id".to_string(), "1,2".to_string())));
+    }
+
+    #[test]
+    fn smart_gene_resolution_elinks_and_fetches() {
+        let mut http = ScriptedHttp {
+            responses: std::collections::VecDeque::from([
+                Ok("{\"esearchresult\":{\"idlist\":[\"7157\"]}}".to_string()),
+                Ok("{\"linksets\":[{\"linksetdbs\":[{\"links\":[\"111\",\"222\"]}]}]}".to_string()),
+                Ok(">NP_000546.2 Cellular tumor antigen\nMEEPQSDPSV\n".to_string()),
+            ]),
+            calls: Vec::new(),
+        };
+        let mut client = NcbiClient::new("", "");
+        let (info, text) = smart_fetch_one(
+            &mut client,
+            &mut http,
+            "GeneID:7157",
+            "protein",
+            "fasta",
+            10,
+        )
+        .unwrap();
+        assert_eq!(info.status, "OK");
+        assert_eq!(info.detected, "gene");
+        assert_eq!(info.source_db, "gene");
+        assert_eq!(info.target_db, "protein");
+        assert_eq!(info.target_uids, vec!["111", "222"]);
+        assert_eq!(info.fetched_ids, vec!["NP_000546.2"]);
+        assert!(text.starts_with(">NP_000546.2"));
+        assert!(
+            http.calls[0]
+                .1
+                .contains(&("term".to_string(), "7157[UID]".to_string()))
+        );
+        assert!(http.calls[1].0.ends_with("elink.fcgi"));
+        assert!(
+            http.calls[2]
+                .1
+                .contains(&("rettype".to_string(), "fasta".to_string()))
+        );
+    }
+
+    #[test]
+    fn smart_cross_database_accession_uses_elink() {
+        let mut http = ScriptedHttp {
+            responses: std::collections::VecDeque::from([
+                Ok("{\"esearchresult\":{\"idlist\":[\"111\"]}}".to_string()),
+                Ok("{\"linksets\":[{\"linksetdbs\":[{\"links\":[\"222\"]}]}]}".to_string()),
+                Ok(">NP_000240.1 Amine oxidase\nMAGA\n".to_string()),
+            ]),
+            calls: Vec::new(),
+        };
+        let mut client = NcbiClient::new("", "");
+        let (info, _text) =
+            smart_fetch_one(&mut client, &mut http, "NM_000240", "protein", "fasta", 10).unwrap();
+        assert_eq!(info.status, "OK");
+        assert_eq!(info.detected, "nucleotide");
+        assert_eq!(info.source_db, "nuccore");
+        assert_eq!(info.target_uids, vec!["222"]);
+        assert_eq!(info.fetched_ids, vec!["NP_000240.1"]);
+        assert!(
+            http.calls[0]
+                .1
+                .contains(&("term".to_string(), "NM_000240[ACCN]".to_string()))
+        );
+        assert!(
+            http.calls[1]
+                .1
+                .contains(&("dbfrom".to_string(), "nuccore".to_string()))
+        );
+        assert!(
+            http.calls[1]
+                .1
+                .contains(&("db".to_string(), "protein".to_string()))
+        );
+    }
+
+    #[test]
+    fn saves_smart_config_preserving_other_keys() {
+        let unique = format!(
+            "gntools-rs-ncbi-config-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        );
+        let directory = std::env::temp_dir().join(unique);
+        std::fs::create_dir_all(&directory).unwrap();
+        let path = directory.join("config.json");
+        std::fs::write(
+            &path,
+            "{\"custom\": \"keep\", \"ncbi_email\": \"old@example.org\"}",
+        )
+        .unwrap();
+        save_config_at(&path, "new@example.org", "key123", 7).unwrap();
+        let parsed = json::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+        assert_eq!(parsed.get("custom").and_then(Json::as_str), Some("keep"));
+        assert_eq!(
+            parsed.get("ncbi_email").and_then(Json::as_str),
+            Some("new@example.org")
+        );
+        assert_eq!(
+            parsed.get("ncbi_api_key").and_then(Json::as_str),
+            Some("key123")
+        );
+        assert_eq!(
+            parsed
+                .get("smart_max_records")
+                .and_then(Json::scalar_string)
+                .as_deref(),
+            Some("7")
+        );
+        assert!(parsed.get("blast_db_dir").is_some());
+        let _ = std::fs::remove_dir_all(directory);
     }
 }

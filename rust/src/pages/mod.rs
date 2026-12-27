@@ -19,6 +19,7 @@ pub mod blast_xml_plots;
 pub mod blast_xml_to_table;
 pub mod blast_zone;
 pub mod blast_zone_core;
+pub mod bulk_ncbi_sequence_download_advanced;
 pub mod complete_orf_predict_batch_mode;
 pub mod complete_partial_orf_predict_single_mode;
 pub mod cubic_heatmap;
@@ -38,6 +39,8 @@ pub mod fasta_window_stat;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
+pub mod genbank_to_fasta;
+pub mod gene_family_structure;
 pub mod gxf_cat;
 pub mod gxf_fix;
 pub mod gxf_gene_density;
@@ -69,11 +72,13 @@ pub mod layout_heatmap;
 pub mod merge_and_split;
 pub mod msa_viewer;
 pub mod ncbi_sequence_download_basic;
+pub mod ncbi_smart_mixed_id_fetch;
 pub mod ncbi_utils;
 pub mod newick_subtree;
 pub mod one_step_ml_tree;
 pub mod orf_utils;
 pub mod pretty_table;
+pub mod primer_check;
 pub mod protein_align;
 pub mod qpcr_summary;
 pub mod quick_gene_family;
@@ -111,6 +116,7 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "Batch Translate CDS to Protein"
             | "Basic PCA Analysis"
+            | "Bulk NCBI Sequence Download (Advanced)"
             | "Complete ORF Predict (Batch Mode)"
             | "Complete/Partial ORF Predict (Single Mode)"
             | "Cubic HeatMap"
@@ -141,6 +147,8 @@ pub fn is_implemented(title: &str) -> bool {
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
+            | "GenBank to Fasta"
+            | "Gene Family Gene Structure Error Detect"
             | "GXF Cat"
             | "GXF Gene Position & Info. Extract"
             | "GXF Genome Match Test"
@@ -169,11 +177,13 @@ pub fn is_implemented(title: &str) -> bool {
             | "Layout Heatmap"
             | "Merge and Split"
             | "NCBI Sequence Download (Basic)"
+            | "NCBI Smart Mixed-ID Fetch (Detect+Convert)"
             | "Newick SubTree"
             | "One Step Build a ML Tree"
             | "Simple MSA Viewer"
             | "Simple HMM Search"
             | "Pretty Table"
+            | "Primer Check (Simple e-PCR)"
             | "Sequence Manipulate (Rev&Comp)"
             | "Sequence Pattern Locate"
             | "Simple q-PCR Summary"
@@ -204,6 +214,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
     match title {
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "Batch Translate CDS to Protein" => batch_translate_cds_to_protein::setup(builder, window),
+        "Bulk NCBI Sequence Download (Advanced)" => {
+            bulk_ncbi_sequence_download_advanced::setup(builder, window)
+        }
         "Complete ORF Predict (Batch Mode)" => {
             complete_orf_predict_batch_mode::setup(builder, window)
         }
@@ -237,6 +250,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
+        "GenBank to Fasta" => genbank_to_fasta::setup(builder, window),
+        "Gene Family Gene Structure Error Detect" => gene_family_structure::setup(builder, window),
         "GXF Cat" => gxf_cat::setup(builder, window),
         "GXF Gene Position & Info. Extract" => gxf_gene_pos::setup(builder, window),
         "GXF Genome Match Test" => gxf_genome_match::setup(builder, window),
@@ -265,11 +280,15 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Layout Heatmap" => layout_heatmap::setup(builder, window),
         "Merge and Split" => merge_and_split::setup(builder, window),
         "NCBI Sequence Download (Basic)" => ncbi_sequence_download_basic::setup(builder, window),
+        "NCBI Smart Mixed-ID Fetch (Detect+Convert)" => {
+            ncbi_smart_mixed_id_fetch::setup(builder, window)
+        }
         "Newick SubTree" => newick_subtree::setup(builder, window),
         "One Step Build a ML Tree" => one_step_ml_tree::setup(builder, window),
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
         "Simple HMM Search" => simple_hmm_search::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
+        "Primer Check (Simple e-PCR)" => primer_check::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
         "Basic PCA Analysis" => simple_pca::setup(builder, window),
@@ -9122,6 +9141,455 @@ mod tests {
                     "[Basic] Finished: 1 record(s) from 1 ID(s); 0 ID(s) failed.\n[Basic] Output written to: {}",
                     resolved_output.display()
                 )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Bulk NCBI Sequence Download (Advanced): validation, output-directory
+        // fallback and a stubbed E-utilities run without a 100-ID limit.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+
+            let work_dir = temp_path("bulk-ncbi-advanced-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "NCBI Sequence Fetch"],
+                "Bulk NCBI Sequence Download (Advanced)",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Bulk NCBI Sequence Download (Advanced)",
+            )
+            .expect("Bulk NCBI Sequence Download (Advanced) setup should find all widgets");
+            let id_view: gtk::TextView = loaded.builder.object("id_textview").unwrap();
+            let format_dropdown: gtk::DropDown =
+                loaded.builder.object("seqformat_dropdown").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[Advanced] Error: The ID list is empty.")
+            });
+            assert!(
+                log.contains("[Advanced] Error: The ID list is empty."),
+                "{log:?}"
+            );
+
+            let stub = work_dir.join("curl-stub");
+            let stub_script = "#!/bin/sh\nurl=\"\"\nfor arg in \"$@\"; do\n  url=\"$arg\"\ndone\ncase \"$url\" in\n  *esearch.fcgi*)\n    printf '%s\\n' '{\"esearchresult\":{\"idlist\":[\"12345\"],\"count\":\"1\",\"querytranslation\":\"NC_000001.1\"}}' ;;\n  *efetch.fcgi*)\n    printf '>NC_000001.1 Test sequence\\nACGTACGT\\n' ;;\n  *)\n    printf 'unexpected\\n' >&2\n    exit 1 ;;\nesac\n";
+            std::fs::write(&stub, stub_script).unwrap();
+            std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let _curl_guard = TestEnvGuard::set("GNTOOLS_NCBI_CURL", stub.as_os_str());
+            let _email_guard = TestEnvGuard::set("GNTOOLS_NCBI_EMAIL", std::ffi::OsStr::new(""));
+            let _key_guard = TestEnvGuard::set("GNTOOLS_NCBI_API_KEY", std::ffi::OsStr::new(""));
+
+            id_view.buffer().set_text("NC_000001.1\n");
+            output_entry.set_text(&work_dir.to_string_lossy());
+            format_dropdown.set_selected(0);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(">NC_000001.1 Test sequence")
+            });
+            assert_eq!(result, ">NC_000001.1 Test sequence\nACGTACGT\n");
+            let resolved = work_dir.join("ncbi_advanced.fasta");
+            assert_eq!(output_entry.text().as_str(), resolved.to_string_lossy());
+            assert_eq!(
+                std::fs::read_to_string(&resolved).unwrap(),
+                ">NC_000001.1 Test sequence\nACGTACGT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[Advanced] Starting: 1 ID(s), seqtype=nuccore, format=fasta, greedy=False -> {}",
+                    resolved.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Advanced] NC_000001.1: 1 record(s) fetched (NC_000001.1)."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Advanced] Finished: 1 record(s) from 1 ID(s); 0 ID(s) failed.\n[Advanced] Output written to: {}",
+                    resolved.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // NCBI Smart Mixed-ID Fetch: validation, report/audit files and a
+        // stubbed GeneID -> gene -> ELink -> protein/FASTA fetch.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+
+            let work_dir = temp_path("smart-fetch-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "NCBI Sequence Fetch"],
+                "NCBI Smart Mixed-ID Fetch (Detect+Convert)",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "NCBI Smart Mixed-ID Fetch (Detect+Convert)",
+            )
+            .expect("NCBI Smart Mixed-ID Fetch (Detect+Convert) setup should find all widgets");
+            let id_view: gtk::TextView = loaded.builder.object("id_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_dir_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[SmartFetch] Error: The mixed ID list is empty.")
+            });
+            assert!(
+                log.contains("[SmartFetch] Error: The mixed ID list is empty."),
+                "{log:?}"
+            );
+
+            id_view.buffer().set_text("GeneID:7157\n");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[SmartFetch] Error: Output directory not found: (not set)")
+            });
+            assert!(
+                log.contains("[SmartFetch] Error: Output directory not found: (not set)"),
+                "{log:?}"
+            );
+
+            let stub = work_dir.join("curl-stub");
+            let stub_script = "#!/bin/sh\nurl=\"\"\nfor arg in \"$@\"; do\n  url=\"$arg\"\ndone\ncase \"$url\" in\n  *esearch.fcgi*)\n    printf '%s\\n' '{\"esearchresult\":{\"idlist\":[\"7157\"]}}' ;;\n  *elink.fcgi*)\n    printf '%s\\n' '{\"linksets\":[{\"linksetdbs\":[{\"links\":[\"111\"]}]}]}' ;;\n  *efetch.fcgi*)\n    printf '>NP_000546.2 Test protein\\nMEEPQ\\n' ;;\n  *)\n    printf 'unexpected\\n' >&2\n    exit 1 ;;\nesac\n";
+            std::fs::write(&stub, stub_script).unwrap();
+            std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let _home_guard = TestEnvGuard::set("HOME", work_dir.as_os_str());
+            let _slow_guard =
+                TestEnvGuard::set("GNTOOLS_SMART_MAX_RECORDS", std::ffi::OsStr::new("10"));
+            let _curl_guard = TestEnvGuard::set("GNTOOLS_NCBI_CURL", stub.as_os_str());
+            let _email_guard = TestEnvGuard::set("GNTOOLS_NCBI_EMAIL", std::ffi::OsStr::new(""));
+            let _key_guard = TestEnvGuard::set("GNTOOLS_NCBI_API_KEY", std::ffi::OsStr::new(""));
+
+            output_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains("GeneID:7157\tgene\tgene\tprotein\t111\tNP_000546.2\t1\tOK\t")
+            });
+            assert_eq!(
+                result,
+                "Input_ID\tDetected_Type\tSource_DB\tTarget_DB\tTarget_UIDs\tFetched_IDs\tRecords\tStatus\tMessage\nGeneID:7157\tgene\tgene\tprotein\t111\tNP_000546.2\t1\tOK\t\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(work_dir.join("smart_fetch.fa")).unwrap(),
+                ">NP_000546.2 Test protein\nMEEPQ\n"
+            );
+            assert!(work_dir.join("smart_fetch_report.tsv").is_file());
+            assert!(work_dir.join("smart_fetch_audit.txt").is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[SmartFetch] Starting: 1 ID(s), target=protein, format=fasta, max_records=10 -> {}",
+                    work_dir.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[SmartFetch] GeneID:7157: OK, 1 record(s) (NP_000546.2)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[SmartFetch] Finished: 1 record(s) from 1 ID(s); 0 ID(s) produced no sequence."
+                ),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GenBank to Fasta: file/paste validation, GenBank parsing, output
+        // directory fallback and Result/Log wiring.
+        {
+            let work_dir = temp_path("genbank-to-fasta-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "NCBI Sequence Fetch"],
+                "GenBank to Fasta",
+            );
+            super::setup(&loaded.builder, &window, "GenBank to Fasta")
+                .expect("GenBank to Fasta setup should find all widgets");
+            let notebook: gtk::Notebook = loaded.builder.object("input_notebook").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let input_view: gtk::TextView = loaded.builder.object("input_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GenBankToFasta] Error: Input file not found: (not set)")
+            });
+            assert!(
+                log.contains("[GenBankToFasta] Error: Input file not found: (not set)"),
+                "{log:?}"
+            );
+            notebook.set_current_page(Some(1));
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GenBankToFasta] Error: Paste Input is empty.")
+            });
+            assert!(
+                log.contains("[GenBankToFasta] Error: Paste Input is empty."),
+                "{log:?}"
+            );
+            input_entry.set_text("");
+            input_view.buffer().set_text(
+                "LOCUS       NM_000240.4              6 bp    mRNA    linear   PRI 01-JAN-2020\nDEFINITION  Homo sapiens test.\nORIGIN\n        1 atggcc\n//\n",
+            );
+            output_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(">NM_000240.4 Homo sapiens test")
+            });
+            assert_eq!(result, ">NM_000240.4 Homo sapiens test\nATGGCC\n");
+            let resolved = work_dir.join("genbank.fasta");
+            assert_eq!(output_entry.text().as_str(), resolved.to_string_lossy());
+            assert_eq!(
+                std::fs::read_to_string(&resolved).unwrap(),
+                ">NM_000240.4 Homo sapiens test\nATGGCC\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GenBankToFasta] Starting: Paste Input (detected genbank) -> {}",
+                    resolved.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GenBankToFasta] Finished: 1 record(s) converted.\n[GenBankToFasta] Output written to:"
+                ),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Primer Check (Simple e-PCR): default example, primer/subject
+        // validation, mismatch validation and product output.
+        {
+            let work_dir = temp_path("primer-check-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let subject = work_dir.join("subject.fa");
+            std::fs::write(&subject, ">subject one\nTTTTACGTACGTGGGG\n").unwrap();
+            let loaded = load_page_in(&["Sequence Toolkit"], "Primer Check (Simple e-PCR)");
+            super::setup(&loaded.builder, &window, "Primer Check (Simple e-PCR)")
+                .expect("Primer Check (Simple e-PCR) setup should find all widgets");
+            let primer_view: gtk::TextView = loaded.builder.object("primer_textview").unwrap();
+            let subject_entry: gtk::Entry = loaded.builder.object("subject_entry").unwrap();
+            let max_entry: gtk::Entry = loaded.builder.object("max_mismatch_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(max_entry.text(), "0");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[PrimerCheck] Error: No primer records found.")
+            });
+            assert!(
+                log.contains("[PrimerCheck] Error: No primer records found."),
+                "{log:?}"
+            );
+            primer_view.buffer().set_text("F1\tACGT\nR1\tCCCC\n");
+            subject_entry.set_text(&subject.to_string_lossy());
+            max_entry.set_text("x");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[PrimerCheck] Error: Max Mismatch in Each Primer")
+            });
+            assert!(
+                log.contains(
+                    "[PrimerCheck] Error: Max Mismatch in Each Primer must be a non-negative integer, got 'x'."
+                ),
+                "{log:?}"
+            );
+            max_entry.set_text("0");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains("F1\tsubject\t+\t4--ACGT")
+            });
+            assert!(
+                result.starts_with("F1\tsubject\t+\t4--ACGT-->>>>>>>"),
+                "{result:?}"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[PrimerCheck] F1/R1: 2 product(s)."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[PrimerCheck] Finished: 2 product(s) from 1 of 1 primer pair(s)."),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Gene Family Gene Structure Error Detect: validation, default output
+        // table path and the stubbed DIAMOND/GSAQ pipeline in the GTK page.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+
+            let work_dir = temp_path("gene-family-structure-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let gff = work_dir.join("test.gff3");
+            let genome = work_dir.join("genome.fa");
+            std::fs::write(
+                &gff,
+                "##gff-version 3\nchr1\ttest\tmRNA\t1\t140\t.\t+\t.\tID=gene1\nchr1\ttest\tCDS\t1\t80\t.\t+\t0\tID=cds1;Parent=gene1\nchr1\ttest\tCDS\t101\t140\t.\t+\t0\tID=cds2;Parent=gene1\nchr2\ttest\tmRNA\t1\t130\t.\t+\t.\tID=gene2\nchr2\ttest\tCDS\t1\t70\t.\t+\t0\tID=cds3;Parent=gene2\nchr2\ttest\tCDS\t81\t130\t.\t+\t1\tID=cds4;Parent=gene2\n",
+            )
+            .unwrap();
+            std::fs::write(
+                &genome,
+                format!(">chr1\n{}\n>chr2\n{}\n", "ATG".repeat(50), "CCC".repeat(50)),
+            )
+            .unwrap();
+            let diamond = work_dir.join("diamond");
+            std::fs::write(
+                &diamond,
+                "#!/bin/sh\ncase \"$1\" in\n  makedb) exit 0 ;;\n  blastp) printf 'gene1\\tgene2\\t95.0\\t100\\t5\\t0\\t1\\t100\\t1\\t100\\t1e-50\\t200.0\\n' > hits.tsv; exit 0 ;;\n  *) exit 1 ;;\nesac\n",
+            )
+            .unwrap();
+            std::fs::set_permissions(&diamond, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "Gene Family Gene Structure Error Detect",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Gene Family Gene Structure Error Detect",
+            )
+            .expect("Gene Family Gene Structure Error Detect setup should find all widgets");
+            let gff_entry: gtk::Entry = loaded.builder.object("gff_entry").unwrap();
+            let genome_entry: gtk::Entry = loaded.builder.object("genome_entry").unwrap();
+            let list_entry: gtk::Entry = loaded.builder.object("cds_list_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GeneFamilyAssess] Error: annotation file not found: (not set)")
+            });
+            assert!(
+                log.contains("[GeneFamilyAssess] Error: annotation file not found: (not set)"),
+                "{log:?}"
+            );
+            gff_entry.set_text(&gff.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GeneFamilyAssess] Error: genome FASTA not found: (not set)")
+            });
+            assert!(
+                log.contains("[GeneFamilyAssess] Error: genome FASTA not found: (not set)"),
+                "{log:?}"
+            );
+            genome_entry.set_text(&genome.to_string_lossy());
+            let missing_list = work_dir.join("missing.list");
+            list_entry.set_text(&missing_list.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GeneFamilyAssess] Error: CDS ID list not found: {}",
+                    missing_list.display()
+                ))
+            });
+            assert!(
+                log.contains(&format!(
+                    "[GeneFamilyAssess] Error: CDS ID list not found: {}",
+                    missing_list.display()
+                )),
+                "{log:?}"
+            );
+            list_entry.set_text("");
+            let _diamond_guard =
+                TestEnvGuard::set("GNTOOLS_GENE_FAMILY_DIAMOND", diamond.as_os_str());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Genes assessed: 1"));
+            let output = work_dir.join("test.GSAQ.assess.txt");
+            assert!(
+                result.starts_with("# Gene Family Gene Structure Error Detect\n"),
+                "{result:?}"
+            );
+            assert!(
+                result.contains(&format!("Annotation: {}", gff.display())),
+                "{result:?}"
+            );
+            assert!(
+                result.contains(&format!("Genome: {}", genome.display())),
+                "{result:?}"
+            );
+            assert!(
+                result.contains("CDS ID list: (all transcripts)"),
+                "{result:?}"
+            );
+            assert!(
+                result.contains(&format!("GSAQ table: {}", output.display())),
+                "{result:?}"
+            );
+            assert!(
+                result.contains("=== Comprehensive Gene Annotation Scoring Results ==="),
+                "{result:?}"
+            );
+            assert!(
+                result.contains("Average Quality Score: 0.3122"),
+                "{result:?}"
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "QueryGene\tQualityScore\tPairCount\tRank\ngene1\t0.312153\t1\t1\n"
+            );
+            assert_eq!(
+                std::fs::read_to_string(work_dir.join("test.GSAQ.assess_quality_distribution.tab"))
+                    .unwrap(),
+                "PairID\tQueryGene\tSubjectGene\tSequenceIdentity\tAlignmentLength\tMismatches\tGapOpens\tQueryStart\tQueryEnd\tSubjectStart\tSubjectEnd\tEValue\tBitScore\tOverallSimilarity\tQualityCategory\tCodonPhaseScore\tLengthPatternScore\tEditDistanceScore\npair_001\tgene1\tgene2\t95.00\t100\t5\t0\t1\t100\t1\t100\t1e-50\t200.0\t71.72\tMEDIUM\t0.250\t0.919\t0.750\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GeneFamilyAssess] Starting: {} + {} -> {}",
+                    gff.display(),
+                    genome.display(),
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("Successfully loaded 1 homologous gene pairs."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GeneFamilyAssess] Finished: 1 gene(s), high 0, medium 0, low 1."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GeneFamilyAssess] Table: {}", output.display())),
                 "{log:?}"
             );
             assert!(run_button.is_sensitive());
