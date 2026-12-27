@@ -73,6 +73,7 @@ pub mod regions_between_two_genomes;
 pub mod remote_blast;
 pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
+pub mod simple_hmm_search;
 pub mod simple_pca;
 pub mod simple_tree_view;
 pub mod ssrminer;
@@ -156,6 +157,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Merge and Split"
             | "Newick SubTree"
             | "Simple MSA Viewer"
+            | "Simple HMM Search"
             | "Pretty Table"
             | "Sequence Manipulate (Rev&Comp)"
             | "Sequence Pattern Locate"
@@ -241,6 +243,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Merge and Split" => merge_and_split::setup(builder, window),
         "Newick SubTree" => newick_subtree::setup(builder, window),
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
+        "Simple HMM Search" => simple_hmm_search::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
@@ -8570,6 +8573,97 @@ mod tests {
             );
             let log = wait_for_result(&log_view, |text| text.contains("five or more"));
             assert!(log.contains("[Venn] Error:"), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Simple HMM Search: default output next to the protein FASTA, then an
+        // explicit output path, then a missing-input and unmatched-ID error.
+        {
+            let loaded = load_page_in(&["Others"], "Simple HMM Search");
+            super::setup(&loaded.builder, &window, "Simple HMM Search")
+                .expect("Simple HMM Search setup should find all widgets");
+            let work_dir = temp_path("hmm-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("tests")
+                .join("fixtures")
+                .join("simple_hmm_search");
+            let protein = work_dir.join("proteins.faa");
+            std::fs::copy(fixture_dir.join("proteins.faa"), &protein).unwrap();
+            let aaa = std::fs::read_to_string(fixture_dir.join("AAA_pfam.hmm")).unwrap();
+            let ank = std::fs::read_to_string(fixture_dir.join("Ank_pfam.hmm")).unwrap();
+            let hmms = work_dir.join("combined.hmm");
+            std::fs::write(&hmms, format!("{aaa}\n{ank}")).unwrap();
+            let ids = work_dir.join("ids.txt");
+            std::fs::write(&ids, "PF00004\n").unwrap();
+            let protein_entry: gtk::Entry = loaded.builder.object("protein_entry").unwrap();
+            let id_list_entry: gtk::Entry = loaded.builder.object("id_list_entry").unwrap();
+            let hmm_entry: gtk::Entry = loaded.builder.object("hmm_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[HMMSearch] Error: select a protein FASTA file.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            protein_entry.set_text(&protein.to_string_lossy());
+            id_list_entry.set_text(&ids.to_string_lossy());
+            hmm_entry.set_text(&hmms.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let default_output = work_dir.join("TBtools.SimpleHMM.Result.xls");
+            let result = wait_for_result(&result_view, |text| text.contains("Output:"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Simple HMM Search\nPfam IDs: 1/1\nModels: 1\nSequences: 5\nHits: 3\nDomains: 4\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[HMMSearch] Done."));
+            assert!(
+                log.contains("[HMMSearch] AAA: 3 hit(s), 4 domain(s)."),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            let custom_output = work_dir.join("custom.table");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Output:"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Simple HMM Search\nPfam IDs: 1/1\nModels: 1\nSequences: 5\nHits: 3\nDomains: 4\nOutput: {}\n",
+                    custom_output.display()
+                )
+            );
+            assert!(custom_output.is_file());
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            std::fs::write(&ids, "PF99999\n").unwrap();
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error:"));
+            assert_eq!(
+                result,
+                "# Simple HMM Search\n\nError:\nNo HMM models matched the Pfam ID list.\n"
+            );
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[HMMSearch] Error: No HMM models matched the Pfam ID list.")
+            });
+            assert!(
+                log.contains("[HMMSearch] Warning: no HMM record matched Pfam ID 'PF99999'."),
+                "{log:?}"
+            );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

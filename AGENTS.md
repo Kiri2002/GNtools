@@ -843,9 +843,17 @@ on the tree button appears only in that mixed case.
   raster region centroids, 80-pass label repulsion, palette colours with
   matching alpha fills and outlines, centered title, default
   `VennDiagram.png` output, suffix completion and Result/Log text) in
-  `rust/src/pages/venn_diagram.rs`. Like Python, four or more sets beyond four
-  produce an error that points to UpSet, despite the menu title; the Rust port
-  matches that behavior. Simple
+  `rust/src/pages/venn_diagram.rs`. Like Python, five or more sets produce an
+  error that points to UpSet, despite the menu title; the Rust port matches
+  that behavior. Simple HMM Search is ported end-to-end (new Others-root page
+  with protein FASTA, Pfam ID list, Pfam-A.hmm and output-table inputs;
+  streaming NAME/ACC/DESC HMM-record filtering before parsing; in-process
+  `hmmer-pure-rs` 0.8.1 sequential search with HMMER 3.4 defaults; PFAM table
+  output matching hmmsearch 3.4, default `TBtools.SimpleHMM.Result.xls` next to
+  the protein FASTA or in a chosen output directory, and Result/Log summaries)
+  in `rust/src/pages/simple_hmm_search.rs`. HMM fixtures under
+  `rust/tests/fixtures/simple_hmm_search/` come from `hmmer-pure-rs` test data.
+  Simple
   q-PCR Summary
   is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
@@ -1084,10 +1092,11 @@ on the tree button appears only in that mixed case.
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9, `flate2` 1,
-  `cairo-rs` 0.22 (png, pdf and svg), `losat` 0.2 (in-process BLAST+
-  reimplementation), `mafft-rs` 0.3 (in-process MAFFT alignment), `mmft` 0.9
-  with default features disabled (in-process FASTA/FASTQ reading/writing),
-  `md-5` 0.10, `regex` 1 and `zip` 9 (deflate, bzip2 and lzma features).
+  `hmmer-pure-rs` 0.8.1 (in-process HMMER 3.4 port), `cairo-rs` 0.22 (png, pdf
+  and svg), `losat` 0.2 (in-process BLAST+ reimplementation), `mafft-rs` 0.3
+  (in-process MAFFT alignment), `mmft` 0.9 with default features disabled
+  (in-process FASTA/FASTQ reading/writing), `md-5` 0.10, `regex` 1 and `zip` 9
+  (deflate, bzip2 and lzma features).
   Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests
   (`GNTOOLS_REMOTE_BLAST_CURL` overrides the executable path).
   Blast Zone uses LOSAT in-process for database creation/search and
