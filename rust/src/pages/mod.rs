@@ -57,6 +57,7 @@ pub mod id_rename;
 pub mod id_simplify;
 pub mod invalid_char_clean;
 pub mod merge_and_split;
+pub mod msa_viewer;
 pub mod pretty_table;
 pub mod protein_align;
 pub mod qpcr_summary;
@@ -134,6 +135,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "ID Simplify"
             | "Invalid Char Clean"
             | "Merge and Split"
+            | "Simple MSA Viewer"
             | "Pretty Table"
             | "Sequence Manipulate (Rev&Comp)"
             | "Sequence Pattern Locate"
@@ -206,6 +208,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "ID Simplify" => id_simplify::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Merge and Split" => merge_and_split::setup(builder, window),
+        "Simple MSA Viewer" => msa_viewer::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
@@ -7031,6 +7034,94 @@ mod tests {
             assert!(temp_output.ends_with(".tsv"));
             assert!(std::path::Path::new(&temp_output).is_file());
             let _ = std::fs::remove_file(&temp_output);
+            let _ = std::fs::remove_dir_all(&work_dir);
+        }
+
+        // Simple MSA Viewer: default MSAView.png output, explicit suffix
+        // completion, the Python-compatible result/log text, and the
+        // unequal-length error path.
+        {
+            let loaded = load_page_in(&["Others", "Phylogenetics"], "Simple MSA Viewer");
+            super::setup(&loaded.builder, &window, "Simple MSA Viewer")
+                .expect("Simple MSA Viewer setup should find all widgets");
+            let work_dir = temp_path("msa-viewer-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("aligned.fa");
+            std::fs::write(
+                &input,
+                ">seq1\nACGTACGT\n>seq2\nACGTTCGT\n>seq3\nACGTACGA\n",
+            )
+            .unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let per_line_spin: gtk::SpinButton = loaded.builder.object("per_line_spin").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(per_line_spin.value_as_int(), 80);
+            input_entry.set_text(&input.to_string_lossy());
+            per_line_spin.set_value(20.0);
+            title_entry.set_text("Test MSA");
+            run_button.emit_clicked();
+            let default_output = work_dir.join("MSAView.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(&format!("Output: {}", default_output.display()))
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Simple MSA Viewer\nSequences: 3\nAlignment length: 8\nMolecule: nucleotide\nBlocks: 1\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[MSAViewer] 3 sequence(s), length 8 (nucleotide, 1 block(s))"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[MSAViewer] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[MSAViewer] Done."), "{log:?}");
+            let bytes = std::fs::read(&default_output).unwrap();
+            assert!(bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a]));
+
+            let custom_base = work_dir.join("custom-output");
+            output_entry.set_text(&custom_base.to_string_lossy());
+            run_button.emit_clicked();
+            let custom_png = custom_base.with_extension("png");
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(&format!("Output: {}", custom_png.display()))
+            });
+            assert!(
+                result.contains(&format!("Output: {}", custom_png.display())),
+                "{result:?}"
+            );
+            assert!(custom_png.is_file());
+
+            let invalid = work_dir.join("invalid.fa");
+            std::fs::write(&invalid, ">a\nAC\n>b\nAAA\n").unwrap();
+            input_entry.set_text(&invalid.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error:"));
+            assert!(
+                result.contains("# Simple MSA Viewer\n\nError:\n"),
+                "{result:?}"
+            );
+            assert!(
+                result.contains("Sequences have different lengths"),
+                "{result:?}"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[MSAViewer] Error: Sequences have different lengths"),
+                "{log:?}"
+            );
             let _ = std::fs::remove_dir_all(&work_dir);
         }
 

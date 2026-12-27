@@ -981,6 +981,12 @@ on the tree button appears only in that mixed case.
   test (run with `--ignored`) builds synthetic sequences through the full
   database → BLAST XML → mmft → mafft-rs → Modeltest-NG → RAxML-NG pipeline
   when those external tools are available.
+  Simple MSA Viewer is ported end-to-end in `rust/src/pages/msa_viewer.rs`:
+  equal-length aligned FASTA parsing with Python's name fallback and error
+  messages, DNA/protein palette detection, 150-dpi Cairo block rendering with
+  fill/colour/ID/title options, default `MSAView.png` output selection,
+  drag-and-drop input/output entries, background logs and result/error text.
+  Its backend tests cover parsing, output paths and PNG figure sizing.
   All other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).

@@ -376,6 +376,12 @@ reaches parity.
   (`pages::blast_zone::tests::live_tree_pipeline_uses_mmft_mafft_modeltest_raxml`,
   run with `--ignored`) exercises the full synthetic database/BLAST/tree
   pipeline with real Modeltest-NG and RAxML-NG when installed.
+- **Simple MSA Viewer** is ported end-to-end: equal-length aligned FASTA
+  parsing with Python's empty-header fallback and error messages, automatic
+  DNA/protein detection, 150-dpi Cairo block rendering with colour/fill/ID and
+  title controls, default `MSAView.png` behaviour (plus `.png` suffix
+  completion), drag-and-drop file entries, background logs, and the same
+  Result/Error text as Python.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -456,7 +462,7 @@ Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
 Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
 ID Converter, Regions Between Two Genomes, Quick Protein Anno, Quick Gene
 Family Identification, e-Genome Walking / e-RACE, BLASTXML Visualization,
-Remote BLAST (via Web), Blast Zone, Sequence Manipulate (Rev&Comp), Sequence Pattern
+Remote BLAST (via Web), Blast Zone, Simple MSA Viewer, Sequence Manipulate (Rev&Comp), Sequence Pattern
 Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
