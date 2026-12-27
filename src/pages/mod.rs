@@ -128,6 +128,7 @@ pub mod table_row_manipulate;
 pub mod table_transposition;
 pub mod tau_calc;
 pub mod text_block_extract;
+pub mod trans_value_sum;
 pub mod unrooted_tree_view;
 pub mod upset_plot;
 pub mod upset_plot_batch;
@@ -244,6 +245,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Transposition"
             | "Tissue Specificity Index (TAU) Calc"
             | "Text Block Extract"
+            | "Trans Value Sum"
             | "Volcano Plot"
             | "Zip Utils"
     )
@@ -363,6 +365,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Transposition" => table_transposition::setup(builder, window),
         "Tissue Specificity Index (TAU) Calc" => tau_calc::setup(builder, window),
         "Text Block Extract" => text_block_extract::setup(builder, window),
+        "Trans Value Sum" => trans_value_sum::setup(builder, window),
         "Volcano Plot" => volcano_plot::setup(builder, window),
         "Zip Utils" => zip_utils::setup(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
@@ -1079,6 +1082,64 @@ mod tests {
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
             let _ = std::fs::remove_file(groups);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Trans Value Sum: transcript matrix plus transcript-to-gene map,
+        // including the no-hit transcript warning and output summary.
+        {
+            let loaded = load_page("Trans Value Sum");
+            super::setup(&loaded.builder, &window, "Trans Value Sum")
+                .expect("Trans Value Sum setup should find all widgets");
+            let matrix = temp_path("trans-value-matrix.tsv");
+            let map = temp_path("trans-value-map.tsv");
+            let output = temp_path("trans-value-output.tsv");
+            std::fs::write(&matrix, "Transcript\tT1\tT2\nTX1\t1\t2\nTX2\t3\t4\n").unwrap();
+            std::fs::write(&map, "TX1\tG1\nTX2\tG1\nTX3\tG2\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&matrix.to_string_lossy());
+            let map_entry: gtk::Entry = loaded.builder.object("map_entry").unwrap();
+            map_entry.set_text(&map.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Trans Value Sum\nOutput: {}\n\nTranscript\tT1\tT2\nG1\t4.0\t6.0\nG2\t0.0\t0.0\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "Transcript\tT1\tT2\nG1\t4.0\t6.0\nG2\t0.0\t0.0\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[TransSum] Summing {} ...", matrix.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[TransSum] Warning: Expression Matrix do not cover transcript:[TX3]"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[TransSum] 1 transcripts are not detected."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[TransSum] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[TransSum] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(matrix);
+            let _ = std::fs::remove_file(map);
             let _ = std::fs::remove_file(output);
         }
 
