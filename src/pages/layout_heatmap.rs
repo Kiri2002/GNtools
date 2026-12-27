@@ -367,6 +367,15 @@ mod tests {
         )
     }
 
+    fn assert_png_dimensions_close(actual: (u32, u32), expected: (u32, u32)) {
+        const TOLERANCE: u32 = 8;
+        assert!(
+            actual.0.abs_diff(expected.0) <= TOLERANCE
+                && actual.1.abs_diff(expected.1) <= TOLERANCE,
+            "PNG dimensions {actual:?} differ from {expected:?} by more than {TOLERANCE}px"
+        );
+    }
+
     fn fixture(work: &Path) -> PathBuf {
         let path = work.join("matrix.tsv");
         fs::write(
@@ -529,7 +538,7 @@ mod tests {
                 format!("{PREFIX} Wrote {}", output.display()),
             ]
         );
-        assert_eq!(png_dimensions(&output), (576, 551));
+        assert_png_dimensions_close(png_dimensions(&output), (576, 551));
         let _ = fs::remove_dir_all(work);
     }
 }

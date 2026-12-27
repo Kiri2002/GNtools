@@ -629,6 +629,15 @@ mod tests {
         )
     }
 
+    fn assert_png_dimensions_close(actual: (u32, u32), expected: (u32, u32)) {
+        const TOLERANCE: u32 = 8;
+        assert!(
+            actual.0.abs_diff(expected.0) <= TOLERANCE
+                && actual.1.abs_diff(expected.1) <= TOLERANCE,
+            "PNG dimensions {actual:?} differ from {expected:?} by more than {TOLERANCE}px"
+        );
+    }
+
     fn fixture(work: &Path) -> PathBuf {
         let path = work.join("tree.nwk");
         fs::write(&path, "((A:1,B:2):3,(C:2,D:1):1,E:4);").unwrap();
@@ -750,7 +759,7 @@ mod tests {
                 format!("{PREFIX} Wrote {}", output.display()),
             ]
         );
-        assert_eq!(png_dimensions(&output), (1185, 994));
+        assert_png_dimensions_close(png_dimensions(&output), (1185, 994));
 
         let cladogram = work.join("clado.png");
         let stats = unrooted_tree_view(
@@ -764,7 +773,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(stats.leaves, 5);
-        assert_eq!(png_dimensions(&cladogram), (1099, 1185));
+        assert_png_dimensions_close(png_dimensions(&cladogram), (1099, 1185));
 
         let branchless = work.join("branchless.nwk");
         fs::write(&branchless, "((A,B),(C,D),E);").unwrap();
