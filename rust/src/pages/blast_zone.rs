@@ -16,6 +16,7 @@ use std::time::Duration;
 use gtk::prelude::*;
 use gtk::{gio, glib};
 use losat::api::{Inputs, Program, Role, read_fasta, run_collect, validate};
+use mafft_rs::{Mafft, SilentProgress};
 
 use super::blast_defaults::{
     BLASTDB_LOCK, RESULT_PREVIEW_LINES, apply_blast_defaults, evalue_text, head_lines, max_threads,
@@ -1442,6 +1443,40 @@ fn tool_path(directory_env: &str, name: &str) -> PathBuf {
     PathBuf::from(name)
 }
 
+fn extract_fasta_by_ids(input: &Path, output: &Path, ids: &[String]) -> Result<usize, String> {
+    let wanted: HashSet<Vec<u8>> = ids.iter().map(|id| id.as_bytes().to_vec()).collect();
+    let mut reader = mmft::open(input).map_err(|error| error.to_string())?;
+    let mut writer = mmft::Out::open(output, 1).map_err(|error| error.to_string())?;
+    let mut written = 0usize;
+    while let Some(record) = reader.next().map_err(|error| error.to_string())? {
+        if !wanted.contains(record.id()) {
+            continue;
+        }
+        writer
+            .fasta(record.head, &record.bases(), 60)
+            .map_err(|error| error.to_string())?;
+        written += 1;
+    }
+    writer.finish().map_err(|error| error.to_string())?;
+    Ok(written)
+}
+
+fn align_with_mafft(input: &Path, output: &Path, is_protein: bool) -> Result<(), String> {
+    let builder = Mafft::new()
+        .auto()
+        .format("fasta")
+        .input(input)
+        .output(output)
+        .progress(SilentProgress);
+    let builder = if is_protein {
+        builder.amino()
+    } else {
+        builder.nuc()
+    };
+    let mut sink = std::io::sink();
+    builder.run(&mut sink).map_err(|error| error.to_string())
+}
+
 fn run_captured(
     command: &mut Command,
     pid_slot: &Arc<Mutex<Option<u32>>>,
@@ -2202,26 +2237,11 @@ fn run_tree_job(job: &TreeJob, sender: &mpsc::Sender<ZoneEvent>) -> String {
     if let Err(error) = fs::write(&tmp_id_file, ids.join("\n")) {
         return format!("[Tree] Pipeline Error: {error}");
     }
-    let mut seqkit = Command::new(tool_path("GNTOOLS_ZONE_TREE_TOOL_DIR", "seqkit"));
-    seqkit
-        .arg("grep")
-        .arg("-f")
-        .arg(&tmp_id_file)
-        .arg(&original_fasta)
-        .arg("-o")
-        .arg(&fasta_out);
-    match run_captured(&mut seqkit, &job.pid) {
-        Ok(output) => {
-            if !output.status.success() {
-                return format!(
-                    "[Tree] Seqkit extract failed:\n{}",
-                    String::from_utf8_lossy(&output.stderr)
-                );
-            }
-        }
-        Err(error) => return format!("[Tree] Pipeline Error: {error}"),
-    }
-    if fasta_record_count(&fasta_out) == 0 {
+    let extracted = match extract_fasta_by_ids(&original_fasta, &fasta_out, &ids) {
+        Ok(count) => count,
+        Err(error) => return format!("[Tree] Sequence extraction failed: {error}"),
+    };
+    if extracted == 0 {
         let sample_ids = ids.iter().take(5).cloned().collect::<Vec<_>>().join(", ");
         return format!(
             "[Tree] Error: None of the XML subject IDs matched the selected database FASTA. Extracted IDs: {sample_ids}"
@@ -2263,22 +2283,11 @@ fn run_tree_job(job: &TreeJob, sender: &mpsc::Sender<ZoneEvent>) -> String {
 
     tree_progress(sender, 0.4, "Running MAFFT alignment...");
     let msa_out = work_dir.join("aligned.fa");
-    let mafft_mode = if is_protein { "--amino" } else { "--nuc" };
-    let mut mafft = Command::new(tool_path("GNTOOLS_ZONE_TREE_TOOL_DIR", "mafft"));
-    mafft.arg(mafft_mode).arg("--auto").arg(&alignment_input);
-    match run_captured(&mut mafft, &job.pid) {
-        Ok(output) => {
-            if let Err(error) = fs::write(&msa_out, &output.stdout) {
-                return format!("[Tree] Pipeline Error: {error}");
-            }
-            if !output.status.success() {
-                return format!(
-                    "[Tree] MAFFT failed:\n{}",
-                    String::from_utf8_lossy(&output.stderr)
-                );
-            }
-        }
-        Err(error) => return format!("[Tree] Pipeline Error: {error}"),
+    if let Err(error) = align_with_mafft(&alignment_input, &msa_out, is_protein) {
+        return format!("[Tree] MAFFT failed:\n{error}");
+    }
+    if !msa_out.is_file() {
+        return "[Tree] MAFFT failed: no alignment output was written.".to_string();
     }
 
     tree_progress(sender, 0.6, "Running modeltest-ng...");
@@ -2643,6 +2652,11 @@ fn stop_pid(pid_slot: &Arc<Mutex<Option<u32>>>, log: &gtk::TextView, message: &s
             .arg("-TERM")
             .arg(pid.to_string())
             .status();
+    } else {
+        append_log(
+            log,
+            "[Stop] No external process is running; sequence extraction and MAFFT alignment run in-process and cannot be stopped.",
+        );
     }
 }
 
@@ -2928,6 +2942,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
     ui.stop_blast_button.set_tooltip_text(Some(
         "BLAST searches run in-process with LOSAT and cannot be stopped.",
     ));
+    ui.stop_tree_button.set_tooltip_text(Some(
+        "Stops the external Modeltest-NG or RAxML-NG stage; sequence extraction and MAFFT alignment run in-process and cannot be stopped.",
+    ));
     bind_entry_chooser(
         &ui.query_file_button,
         &ui.query_file_entry,
@@ -3095,4 +3112,66 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         glib::ControlFlow::Continue
     });
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mmft_extracts_requested_sequences_in_input_order() {
+        let work = create_temp_dir("zone_mmft").unwrap();
+        let input = work.join("all.fa");
+        let output = work.join("selected.fa");
+        fs::write(
+            &input,
+            ">a first\nACGT\nAC\n>b second\nTTTT\n>c third\nGGGG\n",
+        )
+        .unwrap();
+        let ids = vec!["a".to_string(), "c".to_string(), "missing".to_string()];
+        let count = extract_fasta_by_ids(&input, &output, &ids).unwrap();
+        assert_eq!(count, 2);
+        assert_eq!(fasta_record_count(&output), 2);
+        assert_eq!(
+            fs::read_to_string(&output).unwrap(),
+            ">a first\nACGTAC\n>c third\nGGGG\n"
+        );
+        let _ = fs::remove_dir_all(work);
+    }
+
+    #[test]
+    fn mafft_rs_aligns_dna_and_protein_to_fasta() {
+        let work = create_temp_dir("zone_mafft").unwrap();
+        let input = work.join("input.fa");
+        let output = work.join("aligned.fa");
+        fs::write(&input, ">a\nACGTACGT\n>b\nACGTTACGT\n").unwrap();
+        align_with_mafft(&input, &output, false).unwrap();
+        assert!(output.is_file());
+        let text = fs::read_to_string(&output).unwrap();
+        assert!(text.contains(">a"), "{text}");
+        assert!(text.contains(">b"), "{text}");
+        assert!(text.contains('-'), "{text}");
+        let mut reader = mmft::open(&output).unwrap();
+        let mut lengths = Vec::new();
+        while let Some(record) = reader.next().unwrap() {
+            lengths.push(record.seq_len());
+        }
+        assert_eq!(lengths.len(), 2);
+        assert_eq!(lengths[0], lengths[1]);
+        assert!(lengths[0] >= 9);
+
+        let protein_input = work.join("protein.fa");
+        let protein_output = work.join("protein_aligned.fa");
+        fs::write(&protein_input, ">p1\nMKTAYIAK\n>p2\nMKTAYIAKQ\n").unwrap();
+        align_with_mafft(&protein_input, &protein_output, true).unwrap();
+        let mut reader = mmft::open(&protein_output).unwrap();
+        let mut protein_lengths = Vec::new();
+        while let Some(record) = reader.next().unwrap() {
+            protein_lengths.push(record.seq_len());
+        }
+        assert_eq!(protein_lengths.len(), 2);
+        assert_eq!(protein_lengths[0], protein_lengths[1]);
+        assert!(protein_lengths[0] >= 9);
+        let _ = fs::remove_dir_all(work);
+    }
 }

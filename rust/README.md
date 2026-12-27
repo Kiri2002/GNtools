@@ -361,13 +361,15 @@ reaches parity.
   creation/rename/delete, auto BLAST mode detection, default
   output naming, suffix and per-database suffix previews, merged or
   per-database Tabular/XML/JSON/Fasta-extract outputs, a tree-pipeline Stop
-  control and live logs/results. Database creation and searches run in-process
+  control for the external Modeltest-NG/RAxML-NG stages and live logs/results.
+  Database creation and searches run in-process
   through LOSAT (`run_makeblastdb`/`run_collect`); the BLAST Stop button is
-  disabled because that call cannot be cancelled. The tree pipeline uses
-  `seqkit`, `mafft`,
-  `modeltest-ng` and `raxml-ng` (`GNTOOLS_ZONE_TREE_TOOL_DIR` override), picks
-  the best model, deduplicates/translate reference sequences, streams RAxML
-  logs/bootstrap progress and unlocks visualization from the
+  disabled because that call cannot be cancelled. The tree pipeline uses the
+  in-process `mmft` and `mafft-rs` crates for sequence extraction and
+  alignment, then runs `modeltest-ng` and `raxml-ng`
+  (`GNTOOLS_ZONE_TREE_TOOL_DIR` override), picks the best model,
+  deduplicates/translate reference sequences, streams RAxML logs/bootstrap
+  progress and unlocks visualization from the
   `.raxml.support` file. `blast_tree.rs` renders the Newick tree as a 300-dpi
   Cairo PNG with midpoint rooting, ladderize and bootstrap colours/legend.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable

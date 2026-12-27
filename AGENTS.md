@@ -959,17 +959,21 @@ on the tree button appears only in that mixed case.
   context menus, group drag-and-drop, FASTA/FastQ database creation/rename/
   delete, auto mode detection, default output naming,
   suffix/database-suffix previews, merged or per-database Tabular/XML/JSON/
-  Fasta-extract outputs, a tree-pipeline Stop control and live logs/results.
+  Fasta-extract outputs, a Stop control for the external Modeltest-NG/
+  RAxML-NG stages, and live logs/results.
   Database creation and searches use LOSAT's in-process
   `run_makeblastdb`/`run_collect` API (the same approach as the other Rust
   BLAST pages), not BLAST+ executables; the BLAST Stop button is disabled
   because the LOSAT search call cannot be cancelled.
-  The tree pipeline runs `seqkit`, `mafft`, `modeltest-ng` and `raxml-ng`
-  (`GNTOOLS_ZONE_TREE_TOOL_DIR` override), extracts unique subject IDs from
-  XML, gathers/deduplicates reference FASTAs, translates mixed DNA/protein
-  references with the shared six-frame longest-ORF helper, streams RAxML
+  The tree pipeline extracts unique subject IDs from XML with the in-process
+  `mmft` crate, gathers/deduplicates reference FASTAs, translates mixed
+  DNA/protein references with the shared six-frame longest-ORF helper,
+  aligns with the in-process `mafft-rs` crate, then runs `modeltest-ng` and
+  `raxml-ng` (`GNTOOLS_ZONE_TREE_TOOL_DIR` override), streams RAxML
   logs/bootstrap progress, and unlocks visualization from the
-  `.raxml.support` file. `rust/src/pages/blast_tree.rs` renders the Newick
+  `.raxml.support` file. The mmft/MAFFT stages cannot be interrupted by the
+  tree Stop button; it can stop the external Modeltest-NG/RAxML-NG stages.
+  `rust/src/pages/blast_tree.rs` renders the Newick
   tree as a 300-dpi Cairo PNG with midpoint rooting, ladderize, support
   colours/legend and a title. The headless page test uses a temporary
   database/group config and runs an in-process LOSAT search.
@@ -982,14 +986,16 @@ on the tree button appears only in that mixed case.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
   `glib-compile-resources`, crates `gtk4` 0.11, `libadwaita` 0.9, `flate2` 1,
   `cairo-rs` 0.22 (png, pdf and svg), `losat` 0.2 (in-process BLAST+
-  reimplementation), `md-5` 0.10, `regex` 1 and `zip` 9 (deflate, bzip2 and
-  lzma features).
+  reimplementation), `mafft-rs` 0.3 (in-process MAFFT alignment), `mmft` 0.9
+  with default features disabled (in-process FASTA/FASTQ reading/writing),
+  `md-5` 0.10, `regex` 1 and `zip` 9 (deflate, bzip2 and lzma features).
   Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests
   (`GNTOOLS_REMOTE_BLAST_CURL` overrides the executable path).
-  Blast Zone uses LOSAT in-process for database creation/search; its tree
-  pipeline requires `seqkit`, `mafft`, `modeltest-ng` and `raxml-ng`, and
-  `GNTOOLS_ZONE_TREE_TOOL_DIR` selects an alternate executable directory for
-  testing or non-standard installations.
+  Blast Zone uses LOSAT in-process for database creation/search and
+  `mmft`/`mafft-rs` in-process for tree sequence extraction/alignment; only
+  `modeltest-ng` and `raxml-ng` remain external tree tools, and
+  `GNTOOLS_ZONE_TREE_TOOL_DIR` selects their executable directory for testing
+  or non-standard installations.
   For HMMER-based workflows, use the `hmmer-pure-rs` crate in-process instead of
   invoking external `hmmer` executables.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see
