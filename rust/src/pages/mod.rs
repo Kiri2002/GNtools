@@ -60,6 +60,7 @@ pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
 pub mod invalid_char_clean;
+pub mod layout_heatmap;
 pub mod merge_and_split;
 pub mod msa_viewer;
 pub mod pretty_table;
@@ -145,6 +146,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "ID Rename"
             | "ID Simplify"
             | "Invalid Char Clean"
+            | "Layout Heatmap"
             | "Merge and Split"
             | "Simple MSA Viewer"
             | "Pretty Table"
@@ -223,6 +225,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
+        "Layout Heatmap" => layout_heatmap::setup(builder, window),
         "Merge and Split" => merge_and_split::setup(builder, window),
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
@@ -7979,6 +7982,85 @@ mod tests {
             run_button.emit_clicked();
             let _ = wait_for_result(&log_view, |text| {
                 text.contains("[CubicHeatMap] Error: column arrangement not found.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Layout Heatmap: default LayoutHeatMap.png output with a layout file,
+        // renaming map and missing-sample log, then layout and renaming
+        // validation errors.
+        {
+            let loaded = load_page_in(&["Graphics", "HeatMap Illustrator"], "Layout Heatmap");
+            super::setup(&loaded.builder, &window, "Layout Heatmap")
+                .expect("Layout Heatmap setup should find all widgets");
+            let work_dir = temp_path("layout-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let matrix = work_dir.join("layout.tsv");
+            std::fs::write(
+                &matrix,
+                "gene\tS1\tS2\tS3\tS4\nG1\t1\t2\t3\t4\nG2\t4\t3\t2\t1\nG3\t2\t2\t2\t2\nG4\t5\t1\t4\t2\nG5\t3\t5\t2\t4\n",
+            )
+            .unwrap();
+            let layout = work_dir.join("layout.txt");
+            std::fs::write(&layout, "S1\tS2\nS3\t\tS4\nS2\tNOPE\tS1\n").unwrap();
+            let renaming = work_dir.join("rename.txt");
+            std::fs::write(&renaming, "S1\tLeaf\nS2\tStem\nS3\tRoot\nS4\tFlower\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let layout_entry: gtk::Entry = loaded.builder.object("layout_entry").unwrap();
+            let renaming_entry: gtk::Entry = loaded.builder.object("renaming_entry").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(title_entry.text().as_str(), "Layout HeatMap");
+            input_entry.set_text(&matrix.to_string_lossy());
+            layout_entry.set_text(&layout.to_string_lossy());
+            renaming_entry.set_text(&renaming.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Layout rows: 3"));
+            let output_png = work_dir.join("LayoutHeatMap.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# Layout HeatMap\nGenes: 5\nSamples: 6\nLayout rows: 3\nOutput: {}\n",
+                    output_png.display()
+                )
+            );
+            assert!(output_png.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[LayoutHeatMap] Done."));
+            assert!(
+                log.contains("[LayoutHeatMap] Sample not in matrix: NOPE"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[LayoutHeatMap] 6 sample(s), 3 layout row(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[LayoutHeatMap] Wrote {}", output_png.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            layout_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[LayoutHeatMap] Error: select a sample layout file.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            layout_entry.set_text(&layout.to_string_lossy());
+            renaming_entry.set_text(&work_dir.join("missing-rename.txt").to_string_lossy());
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[LayoutHeatMap] Error: renaming map not found.")
             });
             assert_eq!(read_view(&result_view), "");
             assert!(run_button.is_sensitive());

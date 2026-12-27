@@ -697,6 +697,352 @@ pub(crate) fn render_cubic_heatmap_png(
     )
 }
 
+pub(crate) struct LayoutStrip {
+    pub indices: Vec<Option<usize>>,
+    pub labels: Vec<String>,
+}
+
+/// Render the sample-layout heatmap: one Cairo axes per layout row, a shared
+/// Viridis color scale, row labels on every strip, and a tight-cropped canvas
+/// like Matplotlib's bbox_inches="tight".
+pub(crate) fn render_layout_heatmap_png(
+    row_names: &[String],
+    values: &[Vec<f64>],
+    strips: &[LayoutStrip],
+    out_png: &Path,
+    title: &str,
+) -> Result<(), String> {
+    let stops = colormap_stops("Viridis").expect("Viridis colormap is built in");
+    let rows = row_names.len();
+    let strip_count = strips.len().max(1);
+
+    let mut finite_min = f64::INFINITY;
+    let mut finite_max = f64::NEG_INFINITY;
+    for row in values {
+        for value in row {
+            if value.is_finite() {
+                finite_min = finite_min.min(*value);
+                finite_max = finite_max.max(*value);
+            }
+        }
+    }
+    // Matplotlib's colorbar expands a singular finite range, while an
+    // all-nonfinite matrix keeps the imshow fallback limits (0, 1).
+    let (vmin, vmax) = if finite_min.is_finite() {
+        if finite_min == finite_max {
+            let delta = if finite_min == 0.0 {
+                0.1
+            } else {
+                finite_min.abs() * 0.1
+            };
+            (finite_min - delta, finite_min + delta)
+        } else {
+            (finite_min, finite_max)
+        }
+    } else {
+        (0.0, 1.0)
+    };
+
+    let max_layout_columns = strips
+        .iter()
+        .map(|strip| strip.indices.len())
+        .max()
+        .unwrap_or(0);
+    let width_in = 4.0_f64.max((max_layout_columns as f64 * 0.55 + 2.0).min(20.0));
+    let height_in = 3.0_f64.max((rows as f64 * 0.22 + strips.len() as f64 * 0.9).min(26.0));
+    let figure_width = (width_in * DPI).round();
+    let figure_height = (height_in * DPI).round();
+
+    let title_size = 12.0 * PT_TO_PX;
+    let row_label_size = 6.0 * PT_TO_PX;
+    let column_label_size = 7.0 * PT_TO_PX;
+    let color_label_size = 10.0 * PT_TO_PX;
+    let tick_length = 3.5 * PT_TO_PX;
+    let tick_pad = 3.5 * PT_TO_PX;
+    let label_pad = 4.0 * PT_TO_PX;
+    let title_pad = 6.0 * PT_TO_PX;
+    let pad = 0.1 * DPI;
+
+    let (color_ticks, color_step) = nice_ticks(vmin, vmax, 4);
+    let color_labels: Vec<String> = color_ticks
+        .iter()
+        .map(|value| format_tick(*value, color_step))
+        .collect();
+    let color_label_text = "Value";
+
+    let scratch_surface =
+        ImageSurface::create(Format::ARgb32, 1, 1).map_err(|error| error.to_string())?;
+    let scratch = Context::new(&scratch_surface).map_err(|error| error.to_string())?;
+    let title_metrics = if title.is_empty() {
+        None
+    } else {
+        Some(measure_text(&scratch, title, "Sans", title_size))
+    };
+    let max_row_label_width = row_names
+        .iter()
+        .map(|label| measure_text(&scratch, label, "Sans", row_label_size).width)
+        .fold(0.0_f64, f64::max);
+    let color_label_metrics = measure_text(&scratch, color_label_text, "Sans", color_label_size);
+    let max_color_tick_width = color_labels
+        .iter()
+        .map(|label| measure_text(&scratch, label, "Sans", color_label_size).width)
+        .fold(0.0_f64, f64::max);
+    let max_color_tick_height = color_labels
+        .iter()
+        .map(|label| measure_text(&scratch, label, "Sans", color_label_size).height)
+        .fold(0.0_f64, f64::max);
+    let mut column_label_metrics = Vec::with_capacity(strips.len());
+    for strip in strips {
+        let metrics: Vec<TextMetrics> = strip
+            .labels
+            .iter()
+            .map(|label| {
+                if label.is_empty() {
+                    TextMetrics {
+                        width: 0.0,
+                        height: 0.0,
+                        y_bearing: 0.0,
+                    }
+                } else {
+                    measure_text(&scratch, label, "Sans", column_label_size)
+                }
+            })
+            .collect();
+        column_label_metrics.push(metrics);
+    }
+    drop(scratch);
+    drop(scratch_surface);
+
+    // Matplotlib's default subplot margins and gridspec hspace=0.45.
+    let panel_left = 0.125 * figure_width;
+    let original_width = (0.9 - 0.125) * figure_width;
+    let panel_width = original_width * 0.96;
+    let colorbar_gap = original_width * 0.02;
+    let colorbar_width = original_width * 0.02;
+    let colorbar_x = panel_left + panel_width + colorbar_gap;
+    let axes_top = (1.0 - 0.88) * figure_height;
+    let axes_bottom = (1.0 - 0.11) * figure_height;
+    let union_height = (axes_bottom - axes_top).max(1.0);
+    let spacing_factor = 0.45;
+    let axes_height =
+        union_height / (strip_count as f64 + spacing_factor * (strip_count as f64 - 1.0));
+    let spacing = spacing_factor * axes_height;
+    let colorbar_height = (colorbar_width * 20.0).min(union_height);
+    let colorbar_center_y = (axes_top + axes_bottom) / 2.0;
+    let colorbar_top = colorbar_center_y - colorbar_height / 2.0;
+    let colorbar_bottom = colorbar_top + colorbar_height;
+
+    // Match Matplotlib's bbox_inches="tight" and its 0.1-inch padding.
+    let mut content_left = panel_left;
+    let mut content_right = 0.9 * figure_width;
+    let mut content_top = axes_top;
+    let mut content_bottom = axes_bottom;
+    content_left = content_left.min(panel_left - tick_length - tick_pad - max_row_label_width);
+    for (index, metrics) in column_label_metrics.iter().enumerate() {
+        let panel_bottom = axes_top + index as f64 * (axes_height + spacing) + axes_height;
+        let anchor_y = panel_bottom + tick_length + tick_pad;
+        for (column, metric) in metrics.iter().enumerate() {
+            if metric.width == 0.0 && metric.height == 0.0 {
+                continue;
+            }
+            let extent = (metric.width + metric.height) * std::f64::consts::FRAC_1_SQRT_2;
+            let anchor_x =
+                panel_left + (column as f64 + 0.5) / metrics.len().max(1) as f64 * panel_width;
+            content_left = content_left.min(anchor_x - extent);
+            content_bottom = content_bottom.max(anchor_y + extent);
+        }
+    }
+    if let Some(metrics) = title_metrics.as_ref() {
+        let title_baseline = axes_top - title_pad;
+        let title_center = panel_left + panel_width / 2.0;
+        content_top = content_top.min(title_baseline + metrics.y_bearing);
+        content_left = content_left.min(title_center - metrics.width / 2.0);
+        content_right = content_right.max(title_center + metrics.width / 2.0);
+    }
+    let colorbar_ticks_right =
+        colorbar_x + colorbar_width + tick_length + tick_pad + max_color_tick_width;
+    let color_label_x = colorbar_ticks_right + label_pad + color_label_metrics.height / 2.0;
+    content_right = content_right
+        .max(colorbar_ticks_right)
+        .max(color_label_x + color_label_metrics.height / 2.0);
+    if !color_labels.is_empty() {
+        content_top = content_top.min(colorbar_top - max_color_tick_height / 2.0);
+        content_bottom = content_bottom.max(colorbar_bottom + max_color_tick_height / 2.0);
+    }
+    content_top = content_top.min(colorbar_center_y - color_label_metrics.width / 2.0);
+    content_bottom = content_bottom.max(colorbar_center_y + color_label_metrics.width / 2.0);
+
+    let final_width = (content_right - content_left + 2.0 * pad).round().max(1.0) as i32;
+    let final_height = (content_bottom - content_top + 2.0 * pad).round().max(1.0) as i32;
+    let shift_x = -content_left + pad;
+    let shift_y = -content_top + pad;
+
+    let surface = ImageSurface::create(Format::ARgb32, final_width, final_height)
+        .map_err(|error| error.to_string())?;
+    let context = Context::new(&surface).map_err(|error| error.to_string())?;
+    context.set_source_rgb(1.0, 1.0, 1.0);
+    let _ = context.paint();
+
+    let panel_left = panel_left + shift_x;
+    let colorbar_x = colorbar_x + shift_x;
+    let color_label_x = color_label_x + shift_x;
+    let axes_top = axes_top + shift_y;
+    let colorbar_top = colorbar_top + shift_y;
+    let colorbar_center_y = colorbar_center_y + shift_y;
+
+    for (strip_index, strip) in strips.iter().enumerate() {
+        let panel_top = axes_top + strip_index as f64 * (axes_height + spacing);
+        let panel_bottom = panel_top + axes_height;
+        let columns = strip.indices.len();
+        if columns > 0 && rows > 0 {
+            let cell_width = panel_width / columns as f64;
+            let cell_height = axes_height / rows as f64;
+            let _ = context.save();
+            context.set_antialias(Antialias::None);
+            for (column, sample_index) in strip.indices.iter().enumerate() {
+                let Some(sample_index) = sample_index else {
+                    continue;
+                };
+                for row in 0..rows {
+                    let value = values
+                        .get(row)
+                        .and_then(|values| values.get(*sample_index))
+                        .copied()
+                        .unwrap_or(f64::NAN);
+                    if value.is_nan() {
+                        continue;
+                    }
+                    let normalized = if vmax > vmin {
+                        ((value - vmin) / (vmax - vmin)).clamp(0.0, 1.0)
+                    } else {
+                        0.5
+                    };
+                    let color = colormap_color(stops, normalized);
+                    let x0 = panel_left + column as f64 * cell_width;
+                    let y0 = panel_top + row as f64 * cell_height;
+                    fill_rectangle(&context, x0, y0, x0 + cell_width, y0 + cell_height, color);
+                }
+            }
+            let _ = context.restore();
+        }
+
+        context.set_source_rgb(0.0, 0.0, 0.0);
+        context.set_line_width(0.8 * PT_TO_PX);
+        context.rectangle(panel_left, panel_top, panel_width, axes_height);
+        let _ = context.stroke();
+
+        for row in 0..rows {
+            let y = panel_top + (row as f64 + 0.5) * axes_height / rows.max(1) as f64;
+            context.move_to(panel_left - tick_length, y);
+            context.line_to(panel_left, y);
+            let _ = context.stroke();
+            draw_centered_text(
+                &context,
+                &row_names[row],
+                panel_left - tick_length - tick_pad,
+                y,
+                "Sans",
+                row_label_size,
+                TextAlign::Right,
+                BLACK,
+            );
+        }
+        if columns > 0 {
+            for column in 0..columns {
+                let x = panel_left + (column as f64 + 0.5) * panel_width / columns as f64;
+                context.move_to(x, panel_bottom);
+                context.line_to(x, panel_bottom + tick_length);
+                let _ = context.stroke();
+                if let Some(label) = strip.labels.get(column) {
+                    if !label.is_empty() {
+                        draw_rotated_top_right_text(
+                            &context,
+                            label,
+                            x,
+                            panel_bottom + tick_length + tick_pad,
+                            -std::f64::consts::FRAC_PI_4,
+                            "Sans",
+                            column_label_size,
+                            BLACK,
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    if !title.is_empty() {
+        draw_baseline_text(
+            &context,
+            title,
+            panel_left + panel_width / 2.0,
+            axes_top - title_pad,
+            "Sans",
+            title_size,
+            TextAlign::Center,
+            BLACK,
+        );
+    }
+
+    let colorbar_bands = colorbar_height.ceil().max(1.0) as usize;
+    for band in 0..colorbar_bands {
+        let top = colorbar_top + band as f64 / colorbar_bands as f64 * colorbar_height;
+        let bottom = colorbar_top + (band + 1) as f64 / colorbar_bands as f64 * colorbar_height;
+        let normalized = 1.0 - (band as f64 + 0.5) / colorbar_bands as f64;
+        let color = colormap_color(stops, normalized);
+        fill_rectangle(
+            &context,
+            colorbar_x,
+            top,
+            colorbar_x + colorbar_width,
+            bottom,
+            color,
+        );
+    }
+    context.set_source_rgb(0.0, 0.0, 0.0);
+    context.set_line_width(0.8 * PT_TO_PX);
+    context.rectangle(colorbar_x, colorbar_top, colorbar_width, colorbar_height);
+    let _ = context.stroke();
+    for (index, tick) in color_ticks.iter().enumerate() {
+        let normalized = if vmax > vmin {
+            ((tick - vmin) / (vmax - vmin)).clamp(0.0, 1.0)
+        } else {
+            0.5
+        };
+        let y = colorbar_top + (1.0 - normalized) * colorbar_height;
+        context.move_to(colorbar_x + colorbar_width, y);
+        context.line_to(colorbar_x + colorbar_width + tick_length, y);
+        let _ = context.stroke();
+        draw_centered_text(
+            &context,
+            &color_labels[index],
+            colorbar_x + colorbar_width + tick_length + tick_pad,
+            y,
+            "Sans",
+            color_label_size,
+            TextAlign::Left,
+            BLACK,
+        );
+    }
+    draw_centered_rotated_text(
+        &context,
+        color_label_text,
+        color_label_x,
+        colorbar_center_y,
+        -std::f64::consts::FRAC_PI_2,
+        "Sans",
+        color_label_size,
+        BLACK,
+    );
+
+    drop(context);
+    surface.flush();
+    let mut file = File::create(out_png).map_err(|error| error.to_string())?;
+    surface
+        .write_to_png(&mut file)
+        .map_err(|error| error.to_string())
+}
+
 pub(crate) fn heatmap(
     matrix_path: &Path,
     out_png: &Path,

@@ -795,7 +795,13 @@ on the tree button appears only in that mixed case.
   files with Python duplicate/order semantics, missing-name logs, the shared
   Viridis heatmap renderer with a #333333/1.2 border and 26-inch height cap,
   default `CubicHeatMap.png` output, Result/Log text) in
-  `rust/src/pages/cubic_heatmap.rs`. Simple q-PCR Summary is ported
+  `rust/src/pages/cubic_heatmap.rs`. Layout Heatmap is ported end-to-end
+  (sample-grid layout with per-row strips and gaps, optional renaming map,
+  missing-sample logs, one shared Viridis scale, repeated gene labels,
+  tight-cropped multi-strip Cairo rendering with a shared colorbar and default
+  `LayoutHeatMap.png` output, Result/Log text) in
+  `rust/src/pages/layout_heatmap.rs`, with the multi-strip renderer in
+  `rust/src/pages/heatmap.rs`. Simple q-PCR Summary is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
   preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported
