@@ -39,6 +39,8 @@ change. The human reviews and tests the pushed result.
 
 - `Cargo.toml`, `Cargo.lock`, `build.rs` — the top-level Cargo crate, package
   name `gntools`, Rust 2024 / Rust 1.92+.
+- `build-aux/cargo-build.py` — cross-platform Cargo build/copy helper invoked
+  by Meson.
 - `src/` — Rust sources (`main.rs`, `window.rs`, `menu.rs`, `page_loader.rs`,
   `pages/`), GTK templates (`window.ui`, `shortcuts-dialog.ui`, `style.css`), the
   page UI tree under `src/ui/pages/`, `gntools.gresource.xml`, and

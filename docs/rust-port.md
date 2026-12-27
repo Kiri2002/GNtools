@@ -745,7 +745,7 @@ dbus-run-session -- cargo test
 ## Build and run (Linux)
 
 System packages: Rust 1.92+, Cargo, Meson, Ninja, GTK4 development files,
-libadwaita development files and `glib-compile-resources` (GLib).
+libadwaita 1.8+ development files and `glib-compile-resources` (GLib).
 
 The Meson build follows the GNOME Builder Rust project layout (Rust sources in
 `src/`, cargo metadata at the root, and GNOME data/i18n subdirectories):

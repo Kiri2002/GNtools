@@ -71,7 +71,8 @@ GNtools is a standard GNOME Builder / Meson project: you can also open the
 project directory in GNOME Builder and press **Run**. For a quick uninstalled
 development run, use `cargo run`.
 
-Example dependency installation on Debian/Ubuntu:
+Example dependency installation on Ubuntu 26.04 (Ubuntu 24.04 ships
+libadwaita 1.5, which is too old):
 
 ```bash
 sudo apt install appstream desktop-file-utils gettext libadwaita-1-dev \
@@ -79,8 +80,8 @@ sudo apt install appstream desktop-file-utils gettext libadwaita-1-dev \
 ```
 
 Install Rust 1.92+ separately with `rustup` if needed. On other distributions,
-install the equivalent development packages for GTK 4, libadwaita and GLib,
-plus Meson, Ninja, gettext and a C toolchain.
+install the equivalent development packages for GTK 4, libadwaita 1.8+ and
+GLib, plus Meson, Ninja, gettext and a C toolchain.
 
 The optional validation checks can be run with:
 

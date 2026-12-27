@@ -1,6 +1,8 @@
 # Python implementation, kept locally but no longer part of the Rust project
 /python/
 /python-archive.tar.gz
+__pycache__/
+*.pyc
 
 # Meson and Cargo build output
 build/

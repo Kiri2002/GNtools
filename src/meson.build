@@ -1,5 +1,6 @@
 pkgdatadir = get_option('prefix') / get_option('datadir') / meson.project_name()
 gnome = import('gnome')
+python = import('python')
 
 exe_suffix = ''
 if host_machine.system() == 'windows'
@@ -15,17 +16,9 @@ gnome.compile_resources('gntools',
 )
 
 cargo_bin = find_program('cargo')
-cargo_opt = [
-  '--manifest-path', meson.project_source_root() / 'Cargo.toml',
-  '--target-dir', meson.project_build_root() / 'src',
-]
-cargo_env = [
-  'CARGO_HOME=' + meson.project_build_root() / 'cargo-home',
-  'GNTOOLS_PKGDATADIR=' + pkgdatadir,
-]
+python_bin = python.find_installation('python3')
 
 if get_option('buildtype') == 'release'
-  cargo_opt += [ '--release' ]
   rust_target = 'release'
 else
   rust_target = 'debug'
@@ -40,10 +33,16 @@ cargo_build = custom_target(
   install: true,
   install_dir: get_option('bindir'),
   command: [
-    'env', cargo_env,
-    cargo_bin, 'build',
-    cargo_opt, '&&', 'cp',
-    meson.project_build_root() / 'src' / rust_target / cargo_target,
+    python_bin.full_path(),
+    meson.project_source_root() / 'build-aux' / 'cargo-build.py',
+    '--cargo', cargo_bin.full_path(),
+    '--manifest-path', meson.project_source_root() / 'Cargo.toml',
+    '--target-dir', meson.project_build_root() / 'src',
+    '--target', cargo_target,
+    '--profile', rust_target,
+    '--cargo-home', meson.project_build_root() / 'cargo-home',
+    '--pkgdatadir', pkgdatadir,
+    '--output',
     '@OUTPUT@',
   ]
 )
