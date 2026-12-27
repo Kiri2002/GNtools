@@ -19,6 +19,7 @@ pub mod fasta_window_stat;
 pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
+pub mod gxf_cat;
 pub mod gxf_fix;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
@@ -67,6 +68,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File Line Count"
             | "File MD5Sum"
             | "Genbank Info. Extract"
+            | "GXF Cat"
             | "GXF ID Prefix"
             | "GXF Fix"
             | "GXF mRNA Feature Re-calc"
@@ -115,6 +117,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File Line Count" => file_line_count::setup(builder, window),
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
+        "GXF Cat" => gxf_cat::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
         "GXF Fix" => gxf_fix::setup(builder, window),
         "GXF mRNA Feature Re-calc" => gxf_mrna_feature_re_calc::setup(builder, window),
@@ -2998,6 +3001,130 @@ mod tests {
             let log = read_view(&log_view);
             assert!(
                 log.contains("[GXFStat] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Cat: default merged output and conflict prefix, duplicate IDs,
+        // conflict diversion, live logs and pre-run validation.
+        {
+            let loaded = load_page_in(&["Sequence Toolkit", "GFF3/GTF Manipulate"], "GXF Cat");
+            super::setup(&loaded.builder, &window, "GXF Cat")
+                .expect("GXF Cat setup should find all widgets");
+            let work_dir = temp_path("gxf-cat-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input_0 = work_dir.join("conflict_0.gff3");
+            let input_1 = work_dir.join("conflict_1.gff3");
+            std::fs::write(
+                &input_0,
+                include_str!("../../tests/fixtures/gxf_cat/conflict_0.in.gff3"),
+            )
+            .unwrap();
+            std::fs::write(
+                &input_1,
+                include_str!("../../tests/fixtures/gxf_cat/conflict_1.in.gff3"),
+            )
+            .unwrap();
+            let output = work_dir.join("conflict_0.merged.gff3");
+            let conflict_prefix = work_dir.join("conflict_0.merged.conflict");
+            let conflict_file = work_dir.join("conflict_0.merged.conflict.chr1.300.400");
+
+            let input_view: gtk::TextView = loaded.builder.object("input_list_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let conflict_entry: gtk::Entry =
+                loaded.builder.object("conflict_prefix_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_view.buffer().set_text(&format!(
+                "{}\n{}\n",
+                input_0.display(),
+                input_1.display()
+            ));
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                include_str!("../../tests/fixtures/gxf_cat/conflict.merged.gff3")
+            );
+            assert_eq!(
+                std::fs::read_to_string(&conflict_file).unwrap(),
+                include_str!("../../tests/fixtures/gxf_cat/conflict.conflict.chr1.300.400")
+            );
+            assert_eq!(
+                result,
+                format!(
+                    "# GXF Cat\nInput files: 2\nMerged output: {}\nMerged records: 2\nConflict files: 1\nConflict records: 6\n\nConflict region files:\n  {}\n",
+                    output.display(),
+                    conflict_file.display()
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFCat] Starting: 2 file(s) -> {}",
+                    output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[GXFCat] Conflict prefix: {}",
+                    conflict_prefix.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFCat] Check and fix conflict_0.gff3"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFCat] Check and fix conflict_1.gff3"),
+                "{log:?}"
+            );
+            assert!(log.contains("[GXFCat] Merged 2 file(s)."), "{log:?}");
+            assert!(
+                log.contains("[GXFCat] 1 conflict region file(s) written."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFCat] Finished: 2 merged record(s), 1 conflict file(s) with 6 record(s)."
+                ),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GXFCat] Merged output: {}", output.display())),
+                "{log:?}"
+            );
+            assert_eq!(output_entry.text().to_string(), "");
+            assert_eq!(conflict_entry.text().to_string(), "");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFCat] Error: add at least one input GXF file."),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let missing = work_dir.join("missing.gff3");
+            input_view.buffer().set_text(&missing.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFCat] Error: input file(s) not found: {}",
+                    missing.display()
+                )),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");

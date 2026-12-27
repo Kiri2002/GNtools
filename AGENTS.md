@@ -849,8 +849,10 @@ on the tree button appears only in that mixed case.
   `rust/tests/fixtures/gxf_fix/`. GXF Stat is ported end-to-end (runs the GXF
   Fix pipeline, then writes per-mRNA gene/exon/intron/CDS/UTR statistics,
   deterministic first-seen mRNA order, default/directory output paths and live
-  Fix stage logs) in `rust/src/pages/gxf_stat.rs`; all other tools still open
-  a placeholder.
+  Fix stage logs) in `rust/src/pages/gxf_stat.rs`. GXF Cat is ported end-to-end
+  (Fix each input, `.dupflag.N` ID/Parent suffixing, cross-file overlap
+  regions, conflict files with `DupSource`, merge output and live logs) in
+  `rust/src/pages/gxf_cat.rs`; all other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

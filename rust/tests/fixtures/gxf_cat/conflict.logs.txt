@@ -1,0 +1,4 @@
+[GXFCat] Check and fix conflict_0.gff3
+[GXFCat] Check and fix conflict_1.gff3
+[GXFCat] Merged 2 file(s).
+[GXFCat] 1 conflict region file(s) written.

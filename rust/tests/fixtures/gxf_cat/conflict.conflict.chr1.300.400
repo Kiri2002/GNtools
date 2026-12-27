@@ -1,0 +1,7 @@
+##gff-version 3
+chr1	src	gene	100	400	.	+	.	ID=g;DupSource=conflict_0.gff3
+chr1	src	mRNA	100	400	.	+	.	ID=t;Parent=g;DupSource=conflict_0.gff3
+chr1	src	exon	300	400	.	+	.	ID=e2;Parent=t;DupSource=conflict_0.gff3
+chr1	src	gene	300	600	.	+	.	ID=g.dupflag.2;DupSource=conflict_1.gff3
+chr1	src	mRNA	300	600	.	+	.	ID=t.dupflag.2;Parent=g.dupflag.2;DupSource=conflict_1.gff3
+chr1	src	exon	300	400	.	+	.	ID=e1.dupflag.2;Parent=t.dupflag.2;DupSource=conflict_1.gff3

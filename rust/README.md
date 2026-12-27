@@ -202,6 +202,12 @@ reaches parity.
   file choosers, drop targets and Result/Log tabs. Per-gene mRNA rows use
   deterministic first-seen order because the Python `set` iteration order
   varies with the process hash seed.
+- **GXF Cat** is ported end-to-end: it Fixes each input, suffixes duplicate
+  IDs per file with `.dupflag.N`, merges non-conflicting records, detects
+  cross-file overlapping regions on each chromosome, and writes each conflict
+  region to `<prefix>.<chr>.<start>.<end>` with `DupSource` attributes. It
+  supports default/directory output and conflict-prefix handling, add/drop
+  input lists, Result/Log reporting and live stage logs.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -275,14 +281,14 @@ cargo test --manifest-path rust/Cargo.toml
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Fasta Extract (Recommended), GXF ID
 Prefix, GXF Rename, GXF Select, GXF Region Overlap, GXF Quick Diagnosis, GXF
-mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, Sequence Manipulate (Rev&Comp),
+mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, Sequence Manipulate (Rev&Comp),
 Sequence Pattern Locate, SSRminer, Fasta Get Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
 Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all forty-three embedded
+Extract behaviour, plus menu-path mapping. It also loads all forty-four embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
 

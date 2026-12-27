@@ -1,0 +1,4 @@
+[GXFCat] Check and fix dup_0.gff3
+[GXFCat] Check and fix dup_1.gff3
+[GXFCat] Check and fix dup_2.gff3
+[GXFCat] Merged 3 file(s).

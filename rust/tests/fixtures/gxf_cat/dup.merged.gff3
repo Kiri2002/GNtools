@@ -1,0 +1,13 @@
+##gff-version 3
+chr1	src	gene	100	400	.	+	.	ID=g
+chr1	src	mRNA	100	400	.	+	.	ID=t;Parent=g
+chr1	src	exon	100	200	.	+	.	ID=e1;Parent=t
+chr1	src	exon	300	400	.	+	.	ID=e2;Parent=t
+chr2	src	gene	100	400	.	+	.	ID=g.dupflag.2
+chr2	src	mRNA	100	400	.	+	.	ID=t.dupflag.2;Parent=g.dupflag.2
+chr2	src	exon	100	200	.	+	.	ID=e1.dupflag.2;Parent=t.dupflag.2
+chr2	src	exon	300	400	.	+	.	ID=e2.dupflag.2;Parent=t.dupflag.2
+chr3	src	gene	100	400	.	+	.	ID=g.dupflag.3
+chr3	src	mRNA	100	400	.	+	.	ID=t.dupflag.3;Parent=g.dupflag.3
+chr3	src	exon	100	200	.	+	.	ID=e1.dupflag.3;Parent=t.dupflag.3
+chr3	src	exon	300	400	.	+	.	ID=e2.dupflag.3;Parent=t.dupflag.3

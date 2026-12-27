@@ -1,0 +1,4 @@
+inputs=3
+merged=12
+conflict_files=0
+conflict_records=0

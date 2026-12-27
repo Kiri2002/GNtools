@@ -1,0 +1,4 @@
+chr1	src	gene	300	600	.	+	.	ID=g
+chr1	src	mRNA	300	600	.	+	.	ID=t;Parent=g
+chr1	src	exon	300	400	.	+	.	ID=e1;Parent=t
+chr1	src	exon	500	600	.	+	.	ID=e2;Parent=t

@@ -339,7 +339,7 @@ fn record_columns(record: &GxfRecord) -> Vec<&str> {
     ]
 }
 
-fn format_gff3_record(record: &GxfRecord) -> String {
+pub(crate) fn format_gff3_record(record: &GxfRecord) -> String {
     let columns = record_columns(record).join("\t");
     let chunks: Vec<String> = record
         .attributes
