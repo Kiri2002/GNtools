@@ -110,6 +110,10 @@ cargo test
   KEGG Enrichment Analyse and KEGG Pathway Map Illustrate.
 - All pages in the **Table/Text File Manipulator** group are available,
   including split-volume archive packing and unpacking.
+- The Windows GitHub Actions artifact (**gntools-windows-x86_64-portable**) is
+  a portable folder with the GTK runtime bundled. Extract it and run
+  `gntools.exe`; keep the DLL files and the `share/` and `etc/` folders next to
+  the executable.
 
 ## Configuration
 

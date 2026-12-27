@@ -850,6 +850,14 @@ Windows); Cargo produces `target/debug/gntools` (or
 GitHub Actions (`.github/workflows/build.yml`) has separate jobs that check
 formatting and Rust tests on Linux x86_64 and build release binaries with Meson
 for Linux x86_64, Windows x86_64 (MSYS2 UCRT64) and macOS arm64 (Apple
-Silicon). The uploaded artifacts are raw build outputs; the Windows and macOS
-binaries still require their platform GTK4/libadwaita runtime, and runtime
-packaging for those platforms is not provided yet.
+Silicon). The Linux and macOS artifacts are raw build outputs and still require
+their platform GTK4/libadwaita runtime.
+
+The Windows artifact (`gntools-windows-x86_64-portable`) is self-contained.
+`build-aux/package-windows.sh` copies `gntools.exe`, walks its MinGW DLL
+dependency closure (including GTK, Cairo, gdk-pixbuf, GLib and libadwaita),
+bundles the GTK schema/icon/MIME/fontconfig data, optional gdk-pixbuf loaders
+plus a relative `loaders.cache`, and license notices into one folder. At
+startup the Windows build points `GTK_DATA_PREFIX`, `XDG_DATA_DIRS`,
+`GSETTINGS_SCHEMA_DIR`, `GDK_PIXBUF_MODULE_FILE` and `FONTCONFIG_FILE` at the
+files shipped beside the executable when present.

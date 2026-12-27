@@ -95,11 +95,16 @@ jobs:
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-gettext-tools
             mingw-w64-ucrt-x86_64-glib2
+            mingw-w64-ucrt-x86_64-gsettings-desktop-schemas
             mingw-w64-ucrt-x86_64-gtk4
+            mingw-w64-ucrt-x86_64-hicolor-icon-theme
+            mingw-w64-ucrt-x86_64-adwaita-icon-theme
             mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-librsvg
             mingw-w64-ucrt-x86_64-meson
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-rust
+            mingw-w64-ucrt-x86_64-shared-mime-info
 
       - name: Build with Meson
         shell: msys2 {0}
@@ -122,12 +127,31 @@ jobs:
             meson compile -C build
           } 2>&1 | tee build.log
 
+      - name: Package portable Windows runtime
+        shell: msys2 {0}
+        run: |
+          set -e -o pipefail
+          {
+            bash build-aux/package-windows.sh \
+              build/src/gntools.exe dist/gntools-windows-x86_64 /ucrt64
+            echo "--- Package contents ---"
+            ls -la dist/gntools-windows-x86_64 | sed -n '1,80p'
+            echo "--- gdk-pixbuf loader cache ---"
+            head -n 8 dist/gntools-windows-x86_64/lib/gdk-pixbuf-2.0/2.10.0/loaders.cache || true
+            du -sh dist/gntools-windows-x86_64
+          } 2>&1 | tee package.log
+
       - name: Report Windows build failure
         if: failure()
         shell: msys2 {0}
         run: |
-          if [ -f build.log ]; then
-            message=$(tail -n 80 build.log | tr '\n' '|' | sed 's/%/%25/g')
+          if [ -f package.log ]; then
+            log_file=package.log
+          elif [ -f build.log ]; then
+            log_file=build.log
+          fi
+          if [ -n "${log_file:-}" ]; then
+            message=$(tail -n 80 "$log_file" | tr '\n' '|' | sed 's/%/%25/g')
             echo "::error title=Windows build failure::${message: -3500}"
           else
             echo "::error title=Windows build failure::build.log was not created"
@@ -136,8 +160,8 @@ jobs:
       - name: Upload Windows binary
         uses: actions/upload-artifact@v4
         with:
-          name: gntools-windows-x86_64-build
-          path: build/src/gntools.exe
+          name: gntools-windows-x86_64-portable
+          path: dist/gntools-windows-x86_64
           if-no-files-found: error
 
   macos_arm64:

@@ -1,0 +1,173 @@
+#!/usr/bin/env bash
+# Build a self-contained MSYS2 UCRT64 runtime folder for gntools.exe.
+#
+# Usage: package-windows.sh <gntools.exe> <staging-directory> [mingw-prefix]
+#
+# The staging directory receives the executable, its complete MinGW DLL
+# dependency closure, gdk-pixbuf loaders plus a relocatable loader cache, and
+# the GTK/GLib/fontconfig data files needed by the portable build.
+
+set -euo pipefail
+
+if [[ $# -lt 2 || $# -gt 3 ]]; then
+    echo "usage: $0 <gntools.exe> <staging-directory> [mingw-prefix]" >&2
+    exit 2
+fi
+
+exe="$1"
+stage="$2"
+prefix="${3:-${MINGW_PREFIX:-/ucrt64}}"
+prefix="${prefix%/}"
+
+if [[ ! -f "$exe" ]]; then
+    echo "error: executable not found: $exe" >&2
+    exit 1
+fi
+if [[ ! -d "$prefix" ]]; then
+    echo "error: MSYS2 prefix not found: $prefix" >&2
+    exit 1
+fi
+if [[ -z "$stage" || "$stage" == "/" ]]; then
+    echo "error: refusing to use an unsafe staging directory: $stage" >&2
+    exit 1
+fi
+
+rm -rf -- "$stage"
+mkdir -p -- "$stage"
+cp -- "$exe" "$stage/$(basename "$exe")"
+
+copy_runtime_tree() {
+    local relative="$1"
+    if [[ -d "$prefix/$relative" ]]; then
+        mkdir -p -- "$stage/$(dirname "$relative")"
+        cp -R -- "$prefix/$relative" "$stage/$relative"
+    fi
+}
+
+# Icons, MIME data, GTK emoji/settings, themes, fontconfig and license notices.
+copy_runtime_tree "share/icons"
+copy_runtime_tree "share/mime"
+copy_runtime_tree "share/gtk-4.0"
+copy_runtime_tree "share/themes"
+copy_runtime_tree "share/fonts"
+copy_runtime_tree "share/licenses"
+copy_runtime_tree "share/glib-2.0/schemas"
+copy_runtime_tree "etc/fonts"
+copy_runtime_tree "etc/gtk-4.0"
+
+declare -a scan_queue=("$exe")
+declare -a copied_modules=()
+
+copy_module_directory() {
+    local relative="$1"
+    local source_dir="$prefix/$relative"
+    [[ -d "$source_dir" ]] || return 0
+    mkdir -p -- "$stage/$relative"
+    local module
+    shopt -s nullglob
+    for module in "$source_dir"/*.dll; do
+        cp -- "$module" "$stage/$relative/"
+        copied_modules+=("$module")
+        scan_queue+=("$module")
+    done
+    shopt -u nullglob
+}
+
+# GIO modules are optional, but include them when present so TLS/proxy support
+# keeps working in the portable tree.
+copy_module_directory "lib/gio/modules"
+
+# gdk-pixbuf is built relocatable on MSYS2. Include optional loaders (SVG for
+# symbolic icons, for example) and generate a cache using relative paths.
+gdk_pixbuf_loaders=""
+for loader_dir in "$prefix"/lib/gdk-pixbuf-2.0/*/loaders; do
+    [[ -d "$loader_dir" ]] || continue
+    relative="${loader_dir#"$prefix"/}"
+    copy_module_directory "$relative"
+    if [[ -z "$gdk_pixbuf_loaders" ]]; then
+        gdk_pixbuf_loaders="$relative"
+    fi
+done
+
+# Walk imports recursively and copy every MinGW runtime DLL. DLLs that are not
+# found under the MSYS2 prefix are Windows system components and are not copied.
+declare -A seen_dlls=()
+copied_dll_count=0
+while ((${#scan_queue[@]} > 0)); do
+    current="${scan_queue[0]}"
+    scan_queue=("${scan_queue[@]:1}")
+    mapfile -t imports < <(
+        "$prefix/bin/objdump.exe" -p "$current" |
+            awk '/^[[:space:]]*DLL Name:/ {print $3}'
+    )
+    for dll in "${imports[@]}"; do
+        [[ -n "$dll" ]] || continue
+        key="${dll,,}"
+        [[ -n "${seen_dlls[$key]:-}" ]] && continue
+        seen_dlls["$key"]=1
+        source_dll=""
+        for candidate in "$prefix/bin/$dll" "$prefix/lib/$dll"; do
+            if [[ -f "$candidate" ]]; then
+                source_dll="$candidate"
+                break
+            fi
+        done
+        if [[ -n "$source_dll" ]]; then
+            cp -- "$source_dll" "$stage/$dll"
+            scan_queue+=("$source_dll")
+            copied_dll_count=$((copied_dll_count + 1))
+        fi
+    done
+done
+
+required_dlls=(
+    libadwaita-1-0.dll
+    libcairo-2.dll
+    libcairo-gobject-2.dll
+    libgdk_pixbuf-2.0-0.dll
+    libglib-2.0-0.dll
+    libgobject-2.0-0.dll
+    libgtk-4-1.dll
+)
+for dll in "${required_dlls[@]}"; do
+    if [[ ! -f "$stage/$dll" ]]; then
+        echo "error: required runtime DLL was not found: $dll" >&2
+        exit 1
+    fi
+done
+
+if [[ -n "$gdk_pixbuf_loaders" ]]; then
+    cache_relative="$(dirname "$gdk_pixbuf_loaders")/loaders.cache"
+    mkdir -p -- "$stage/$(dirname "$cache_relative")"
+    (
+        cd -- "$stage"
+        GDK_PIXBUF_MODULE_FILE="$cache_relative" \
+        GDK_PIXBUF_MODULEDIR="$gdk_pixbuf_loaders" \
+            "$prefix/bin/gdk-pixbuf-query-loaders.exe" --update-cache
+    )
+    if [[ ! -s "$stage/$cache_relative" ]]; then
+        echo "error: gdk-pixbuf loader cache was not generated" >&2
+        exit 1
+    fi
+fi
+
+if [[ -d "$stage/share/glib-2.0/schemas" ]]; then
+    (
+        cd -- "$stage"
+        "$prefix/bin/glib-compile-schemas.exe" "share/glib-2.0/schemas"
+    )
+fi
+
+cat > "$stage/README-Windows.txt" <<'EOF'
+GNtools for Windows (x86_64, MSYS2 UCRT64)
+
+Run gntools.exe. Keep gntools.exe together with the DLL files and the
+share/ and etc/ folders in this directory.
+
+The bundled GTK, GLib, Cairo, fontconfig, gdk-pixbuf and libadwaita
+components come from MSYS2 UCRT64. Their license notices are stored under
+share/licenses.
+EOF
+
+echo "Packaged $exe into $stage"
+echo "Copied $copied_dll_count runtime DLL(s); optional modules: ${#copied_modules[@]}"

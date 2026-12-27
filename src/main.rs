@@ -19,6 +19,71 @@ const DEVELOPERS: [(&str, &str); 2] = [
     ("William Goodspeed", "goodspeed@posteo.net"),
 ];
 
+/// Point GLib/GTK at the runtime data shipped next to a portable Windows
+/// executable. The DLLs already live beside the executable, so this only
+/// supplies the data paths that are otherwise compiled to the MSYS2 prefix.
+fn bundled_runtime_entries(root: &std::path::Path) -> Vec<(&'static str, std::path::PathBuf)> {
+    let mut entries = Vec::new();
+    let share = root.join("share");
+    if share.is_dir() {
+        entries.push(("GTK_DATA_PREFIX", root.to_path_buf()));
+        entries.push(("XDG_DATA_DIRS", share.clone()));
+    }
+    let schemas = share.join("glib-2.0").join("schemas");
+    if schemas.is_dir() {
+        entries.push(("GSETTINGS_SCHEMA_DIR", schemas));
+    }
+    let pixbuf = root
+        .join("lib")
+        .join("gdk-pixbuf-2.0")
+        .join("2.10.0")
+        .join("loaders.cache");
+    if pixbuf.is_file() {
+        entries.push(("GDK_PIXBUF_MODULE_FILE", pixbuf));
+    }
+    let fonts = root.join("etc").join("fonts").join("fonts.conf");
+    if fonts.is_file() {
+        entries.push(("FONTCONFIG_FILE", fonts));
+    }
+    entries
+}
+
+fn configure_bundled_runtime() {
+    if !cfg!(target_os = "windows") {
+        return;
+    }
+    let Ok(executable) = std::env::current_exe() else {
+        return;
+    };
+    let Some(root) = executable.parent() else {
+        return;
+    };
+    let share = root.join("share");
+    if share.is_dir() {
+        let mut directories = vec![share];
+        if let Some(existing) = std::env::var_os("XDG_DATA_DIRS") {
+            directories.extend(std::env::split_paths(&existing));
+        }
+        if let Ok(joined) = std::env::join_paths(directories) {
+            // Configure the environment before GTK initialises, while the
+            // process is still single-threaded.
+            unsafe {
+                std::env::set_var("XDG_DATA_DIRS", joined);
+            }
+        }
+    }
+    for (key, value) in bundled_runtime_entries(root) {
+        if key == "XDG_DATA_DIRS" || std::env::var_os(key).is_some() {
+            continue;
+        }
+        // See above: this runs at the very start of main, before any thread
+        // that may read the environment is started.
+        unsafe {
+            std::env::set_var(key, value);
+        }
+    }
+}
+
 fn load_resource() -> gio::Resource {
     // Meson installs the GResource bundle beside the application data. Direct
     // Cargo builds and tests use the copy embedded at compile time.
@@ -34,6 +99,7 @@ fn load_resource() -> gio::Resource {
 }
 
 fn main() -> glib::ExitCode {
+    configure_bundled_runtime();
     let resource = load_resource();
     gio::resources_register(&resource);
 
@@ -126,4 +192,66 @@ fn main() -> glib::ExitCode {
     });
 
     app.run()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> std::path::PathBuf {
+        let unique = format!(
+            "gntools-rs-runtime-{}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos(),
+            name
+        );
+        let path = std::env::temp_dir().join(unique);
+        std::fs::create_dir_all(&path).unwrap();
+        path
+    }
+
+    #[test]
+    fn bundled_runtime_entries_find_only_present_files() {
+        let root = temp_dir("layout");
+        assert!(bundled_runtime_entries(&root).is_empty());
+
+        std::fs::create_dir_all(root.join("share").join("glib-2.0").join("schemas")).unwrap();
+        std::fs::create_dir_all(root.join("lib").join("gdk-pixbuf-2.0").join("2.10.0")).unwrap();
+        std::fs::write(
+            root.join("lib")
+                .join("gdk-pixbuf-2.0")
+                .join("2.10.0")
+                .join("loaders.cache"),
+            "",
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.join("etc").join("fonts")).unwrap();
+        std::fs::write(root.join("etc").join("fonts").join("fonts.conf"), "").unwrap();
+
+        let entries = bundled_runtime_entries(&root);
+        let keys: Vec<&str> = entries.iter().map(|(key, _)| *key).collect();
+        assert_eq!(
+            keys,
+            [
+                "GTK_DATA_PREFIX",
+                "XDG_DATA_DIRS",
+                "GSETTINGS_SCHEMA_DIR",
+                "GDK_PIXBUF_MODULE_FILE",
+                "FONTCONFIG_FILE",
+            ]
+        );
+        assert_eq!(entries[1].1, root.join("share"));
+        assert_eq!(
+            entries[2].1,
+            root.join("share").join("glib-2.0").join("schemas")
+        );
+        assert_eq!(
+            entries[4].1,
+            root.join("etc").join("fonts").join("fonts.conf")
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
 }
