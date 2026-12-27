@@ -17,6 +17,7 @@ const BLACK: (f64, f64, f64) = (0.0, 0.0, 0.0);
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Tree {
     pub(crate) name: Option<String>,
+    pub(crate) confidence: Option<f64>,
     pub(crate) branch_length: Option<f64>,
     pub(crate) children: Vec<Tree>,
 }
@@ -174,10 +175,18 @@ impl NewickParser {
             } else {
                 self.pos += 1;
             }
-            let name = self.parse_label()?;
+            let raw_name = self.parse_label()?;
             let branch_length = self.parse_branch_length()?;
+            let (name, confidence) = match raw_name {
+                Some(raw) => match raw.trim().parse::<f64>() {
+                    Ok(value) => (None, Some(value)),
+                    Err(_) => (Some(raw), None),
+                },
+                None => (None, None),
+            };
             Ok(Tree {
                 name,
+                confidence,
                 branch_length,
                 children,
             })
@@ -186,6 +195,7 @@ impl NewickParser {
             let branch_length = self.parse_branch_length()?;
             Ok(Tree {
                 name,
+                confidence: None,
                 branch_length,
                 children: Vec::new(),
             })

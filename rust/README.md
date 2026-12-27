@@ -499,6 +499,14 @@ reaches parity.
   summaries. The Python source has the same obsolete `unit_branch_length`
   keyword, so its radial cladogram and branchless fallback fail; the Rust port
   renders them.
+- **Newick SubTree** is ported end-to-end: the shared parser now retains
+  numeric internal labels as confidence, matching Biopython; exact and
+  substring taxon matching prune unmatched leaves, single-child nodes are
+  collapsed with summed branch lengths and transferred names, and output uses
+  Python `:g` formatting with root lengths omitted. It defaults to
+  `SubTree.nwk`, preserves `.newick`/`.tree`/`.txt` suffixes, supports
+  drag-and-drop inputs, and reproduces the Result/Log text including the
+  emitted Newick.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -532,8 +540,9 @@ Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
-Tree View, Unrooted Tree Viz, Expression Calculate (RPKM/FPKM/TPM), Expression
-Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
+Tree View, Unrooted Tree Viz, Newick SubTree, Expression Calculate
+(RPKM/FPKM/TPM), Expression Correlation Calc, Simple q-PCR Summary, TAU Calc
+and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:

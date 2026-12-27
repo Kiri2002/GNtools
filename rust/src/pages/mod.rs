@@ -63,6 +63,7 @@ pub mod invalid_char_clean;
 pub mod layout_heatmap;
 pub mod merge_and_split;
 pub mod msa_viewer;
+pub mod newick_subtree;
 pub mod pretty_table;
 pub mod protein_align;
 pub mod qpcr_summary;
@@ -150,6 +151,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Invalid Char Clean"
             | "Layout Heatmap"
             | "Merge and Split"
+            | "Newick SubTree"
             | "Simple MSA Viewer"
             | "Pretty Table"
             | "Sequence Manipulate (Rev&Comp)"
@@ -231,6 +233,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Layout Heatmap" => layout_heatmap::setup(builder, window),
         "Merge and Split" => merge_and_split::setup(builder, window),
+        "Newick SubTree" => newick_subtree::setup(builder, window),
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
@@ -8179,6 +8182,115 @@ mod tests {
             assert!(read_view(&log_view).contains(
                 "[UnrootedTree] Error: Could not parse the Newick tree: Mismatch, 2 open vs 1 close parentheses."
             ));
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Newick SubTree: exact-mode default SubTree.nwk output, then a
+        // contain-mode custom output with suffix completion, then missing
+        // inputs and a no-matching-taxa error.
+        {
+            let loaded = load_page_in(&["Others", "Phylogenetics"], "Newick SubTree");
+            super::setup(&loaded.builder, &window, "Newick SubTree")
+                .expect("Newick SubTree setup should find all widgets");
+            let work_dir = temp_path("subtree-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let tree = work_dir.join("tree.nwk");
+            let names = work_dir.join("names.txt");
+            let contain_names = work_dir.join("contain.txt");
+            let no_match = work_dir.join("no-match.txt");
+            std::fs::write(&tree, "((A:1,B:2)90:3,(C:2,D:1)Root:1,E:4);").unwrap();
+            std::fs::write(&names, "A\nC\nE\n").unwrap();
+            std::fs::write(&contain_names, "A\nC\n").unwrap();
+            std::fs::write(&no_match, "NOPE\n").unwrap();
+            let tree_entry: gtk::Entry = loaded.builder.object("tree_entry").unwrap();
+            let names_entry: gtk::Entry = loaded.builder.object("names_entry").unwrap();
+            let contain_check: gtk::CheckButton = loaded.builder.object("contain_check").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(!contain_check.is_active());
+            tree_entry.set_text(&tree.to_string_lossy());
+            names_entry.set_text(&names.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Taxa kept: 3"));
+            let default_output = work_dir.join("SubTree.nwk");
+            assert_eq!(
+                result,
+                format!(
+                    "# Newick SubTree\nTaxa kept: 3\nOutput: {}\n\n(A:4,C:3,E:4);\n",
+                    default_output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&default_output).unwrap(),
+                "(A:4,C:3,E:4);\n"
+            );
+            let log = wait_for_result(&log_view, |text| text.contains("[SubTree] Done."));
+            assert!(
+                log.contains(&format!("[SubTree] Extracting from {} ...", tree.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[SubTree] Kept 3 taxon/taxa"), "{log:?}");
+            assert!(
+                log.contains(&format!("[SubTree] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            contain_check.set_active(true);
+            names_entry.set_text(&contain_names.to_string_lossy());
+            let custom_output = work_dir.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("(A:4,C:3);"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Newick SubTree\nTaxa kept: 2\nOutput: {}\n\n(A:4,C:3);\n",
+                    custom_output.with_extension("nwk").display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(custom_output.with_extension("nwk")).unwrap(),
+                "(A:4,C:3);\n"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            tree_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[SubTree] Error: select a Newick tree.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            tree_entry.set_text(&tree.to_string_lossy());
+            names_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[SubTree] Error: select a taxon list.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            names_entry.set_text(&no_match.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error"));
+            assert_eq!(
+                result,
+                "# Newick SubTree\n\nError:\nNone of the requested taxa occur in the input tree.\n"
+            );
+            assert!(
+                read_view(&log_view).contains(
+                    "[SubTree] Error: None of the requested taxa occur in the input tree."
+                )
+            );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

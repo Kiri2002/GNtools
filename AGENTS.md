@@ -816,7 +816,13 @@ on the tree button appears only in that mixed case.
   title, 8x8-inch fit followed by tight cropping, default `UnrootedTree.png`
   output and Result/Log text) in `rust/src/pages/unrooted_tree_view.rs`. The
   Python source has the same obsolete unit-branch keyword, so its radial
-  cladogram and branchless fallback fail; the Rust port renders them. Simple
+  cladogram and branchless fallback fail; the Rust port renders them. Newick
+  SubTree is ported end-to-end (shared parser now retaining numeric internal
+  confidence labels; exact/contain taxon matching; pruning, unary-node
+  collapse with branch-length summing and name/confidence transfer; Python
+  `:g` branch-length formatting with root lengths omitted; default
+  `SubTree.nwk` output and suffix rules; Result/Log text including the emitted
+  Newick) in `rust/src/pages/newick_subtree.rs`. Simple
   q-PCR Summary
   is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
