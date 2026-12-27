@@ -893,7 +893,14 @@ on the tree button appears only in that mixed case.
   end-to-end (GFF3/gzip inputs, gene scopes, overlap modes, interval metrics,
   bridge pruning, locus resolution, change-log/summary/BED/curation CSV
   outputs, run-name inference and validation) in
-  `rust/src/pages/gxf_struct_compare.rs`; all other tools still open a
+  `rust/src/pages/gxf_struct_compare.rs`. BLAST Query vs Subject is ported
+  end-to-end with LOSAT's in-process `run_makeblastdb`/`run_collect` API
+  (FASTA/FastQ files or paste, type detection and program selection, shared
+  defaults, output suffix handling, XML/TSV/JSON conversion and FastA
+  extraction) in `rust/src/pages/blast_query_vs_subject.rs`, with shared
+  helpers in `rust/src/pages/blast_defaults.rs` and the BLAST XML converter in
+  `rust/src/pages/blast_xml.rs`; the Stop button stays disabled because the
+  LOSAT search call is not cancellable. All other tools still open a
   placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).

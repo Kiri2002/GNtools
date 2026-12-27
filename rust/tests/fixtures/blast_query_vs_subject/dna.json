@@ -1,0 +1,88 @@
+{
+  "BlastOutput2": [
+    {
+      "report": {
+        "program": "blastn",
+        "version": "BLASTN 2.18.0+",
+        "reference": "Zheng Zhang, Scott Schwartz, Lukas Wagner, and Webb Miller (2000), \"A greedy algorithm for aligning DNA sequences\", J Comput Biol 2000; 7(1-2):203-14.",
+        "search_target": {
+          "db": "dna_subject.fa.TBtoolsDB"
+        },
+        "iterations": [
+          {
+            "num": 1,
+            "query_id": "Query_1",
+            "query_title": "q1 query one",
+            "query_len": 90,
+            "hits": [
+              {
+                "num": 1,
+                "id": "gnl|BL_ORD_ID|0",
+                "def": "s1 subject one",
+                "accession": "0",
+                "len": 180,
+                "hsps": [
+                  {
+                    "num": 1,
+                    "bit_score": 158.086,
+                    "score": 85,
+                    "evalue": 6.53568e-44,
+                    "identity": 85,
+                    "positive": 85,
+                    "query_from": 1,
+                    "query_to": 85,
+                    "hit_from": 41,
+                    "hit_to": 125,
+                    "query_strand": "plus",
+                    "hit_strand": "plus",
+                    "align_len": 85,
+                    "gaps": 0,
+                    "query_seq": "AAGACGTGACGTCTAGCTGTTCATATGACGTCCGGCTGACATCAGGTTCGTGTCGTACTCAATACCTGCTGGGCTGCTAGACCAT",
+                    "hit_seq": "AAGACGTGACGTCTAGCTGTTCATATGACGTCCGGCTGACATCAGGTTCGTGTCGTACTCAATACCTGCTGGGCTGCTAGACCAT",
+                    "midline": "|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "num": 2,
+            "query_id": "Query_2",
+            "query_title": "q2 query two",
+            "query_len": 70,
+            "hits": [
+              {
+                "num": 1,
+                "id": "gnl|BL_ORD_ID|1",
+                "def": "s2 subject two",
+                "accession": "1",
+                "len": 145,
+                "hsps": [
+                  {
+                    "num": 1,
+                    "bit_score": 102.686,
+                    "score": 55,
+                    "evalue": 2.34842e-27,
+                    "identity": 55,
+                    "positive": 55,
+                    "query_from": 11,
+                    "query_to": 65,
+                    "hit_from": 1,
+                    "hit_to": 55,
+                    "query_strand": "plus",
+                    "hit_strand": "plus",
+                    "align_len": 55,
+                    "gaps": 0,
+                    "query_seq": "CGGAACTCAGAGGGGTCCATTAAGTGGCTGGGCGCGATGTTATCACGCGCCCGAG",
+                    "hit_seq": "CGGAACTCAGAGGGGTCCATTAAGTGGCTGGGCGCGATGTTATCACGCGCCCGAG",
+                    "midline": "|||||||||||||||||||||||||||||||||||||||||||||||||||||||"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

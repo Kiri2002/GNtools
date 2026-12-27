@@ -8,6 +8,9 @@ use gtk::glib;
 use gtk::prelude::*;
 
 pub mod batch_string_replace;
+pub mod blast_defaults;
+pub mod blast_query_vs_subject;
+pub mod blast_xml;
 pub mod expression_calculate;
 pub mod expression_correlation;
 pub mod fasta_extract_recommended;
@@ -67,6 +70,7 @@ pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
         "Batch String Replace"
+            | "BLAST Query vs Subject"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
             | "Fasta Extract (Recommended)"
@@ -126,6 +130,7 @@ pub fn is_implemented(title: &str) -> bool {
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Result<(), String> {
     match title {
         "Batch String Replace" => batch_string_replace::setup(builder, window),
+        "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
@@ -5114,6 +5119,345 @@ mod tests {
                 read_view(&result_view),
                 "# GXF Struct. Anno. Compare\n\nError:\nNo common seqids between before and after annotation files.\n"
             );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // BLAST Query vs Subject: detection, output naming and suffix
+        // handling, in-process LOSAT searches, paste/FastQ inputs, format
+        // conversion, program mappings and validation failures.
+        {
+            let loaded = load_page_in(&["BLAST", "BLAST GUI Wrapper"], "BLAST Query vs Subject");
+            super::setup(&loaded.builder, &window, "BLAST Query vs Subject")
+                .expect("BLAST Query vs Subject setup should find all widgets");
+            let work_dir = temp_path("blast-query-vs-subject-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/blast_query_vs_subject");
+            let query = work_dir.join("dna_query.fa");
+            let subject = work_dir.join("dna_subject.fa");
+            let query_fastq = work_dir.join("dna_query.fastq");
+            let subject_fastq = work_dir.join("dna_subject.fastq");
+            let prot_query = work_dir.join("prot_query.fa");
+            let prot_subject = work_dir.join("prot_subject.fa");
+            std::fs::copy(fixture_dir.join("dna_query.fa"), &query).unwrap();
+            std::fs::copy(fixture_dir.join("dna_subject.fa"), &subject).unwrap();
+            std::fs::copy(fixture_dir.join("dna_query.fastq"), &query_fastq).unwrap();
+            std::fs::copy(fixture_dir.join("dna_subject.fastq"), &subject_fastq).unwrap();
+            std::fs::copy(fixture_dir.join("prot_query.fa"), &prot_query).unwrap();
+            std::fs::copy(fixture_dir.join("prot_subject.fa"), &prot_subject).unwrap();
+            let dna_query_text = std::fs::read_to_string(&query).unwrap();
+            let dna_subject_text = std::fs::read_to_string(&subject).unwrap();
+            let dna_expected = std::fs::read_to_string(fixture_dir.join("dna.tsv")).unwrap();
+            let prot_expected = std::fs::read_to_string(fixture_dir.join("prot.tsv")).unwrap();
+            let dna_json_expected = std::fs::read_to_string(fixture_dir.join("dna.json")).unwrap();
+
+            let query_notebook: gtk::Notebook = loaded.builder.object("query_notebook").unwrap();
+            let query_entry: gtk::Entry = loaded.builder.object("query_fasta_entry").unwrap();
+            let query_view: gtk::TextView = loaded.builder.object("query_set_textview").unwrap();
+            let subject_notebook: gtk::Notebook =
+                loaded.builder.object("subject_notebook").unwrap();
+            let subject_entry: gtk::Entry = loaded.builder.object("subject_fasta_entry").unwrap();
+            let subject_view: gtk::TextView =
+                loaded.builder.object("subject_set_textview").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_blast_entry").unwrap();
+            let output_suffix_label: gtk::Label =
+                loaded.builder.object("output_suffix_label").unwrap();
+            let query_type_label: gtk::Label = loaded.builder.object("query_type_label").unwrap();
+            let subject_type_label: gtk::Label =
+                loaded.builder.object("subject_type_label").unwrap();
+            let program_label: gtk::Label = loaded.builder.object("blast_program_label").unwrap();
+            let mode_hint_label: gtk::Label = loaded.builder.object("mode_hint_label").unwrap();
+            let mode_warning_label: gtk::Label =
+                loaded.builder.object("mode_warning_label").unwrap();
+            let evalue_entry: gtk::Entry = loaded.builder.object("evalue_entry").unwrap();
+            let hits_entry: gtk::Entry = loaded.builder.object("num_hits_entry").unwrap();
+            let alignments_entry: gtk::Entry =
+                loaded.builder.object("num_alignments_entry").unwrap();
+            let tabular_check: gtk::CheckButton =
+                loaded.builder.object("outfmt_tabular_check").unwrap();
+            let xml_check: gtk::CheckButton = loaded.builder.object("outfmt_xml_check").unwrap();
+            let json_check: gtk::CheckButton = loaded.builder.object("outfmt_json_check").unwrap();
+            let fasta_check: gtk::CheckButton =
+                loaded.builder.object("fasta_extract_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(evalue_entry.text().to_string(), "1 × 10⁻⁵");
+            assert_eq!(hits_entry.text().to_string(), "500");
+            assert_eq!(alignments_entry.text().to_string(), "250");
+            assert_eq!(query_type_label.text().to_string(), "Detected type: —");
+            assert_eq!(subject_type_label.text().to_string(), "Detected type: —");
+            assert_eq!(program_label.text().to_string(), "Auto");
+            assert!(!mode_warning_label.is_visible());
+            assert!(run_button.is_sensitive());
+            assert_eq!(output_suffix_label.text().to_string(), ".tsv .xml");
+
+            query_entry.set_text(&query.to_string_lossy());
+            subject_entry.set_text(&subject.to_string_lossy());
+            assert_eq!(query_type_label.text().to_string(), "Detected type: DNA");
+            assert_eq!(subject_type_label.text().to_string(), "Detected type: DNA");
+            assert_eq!(program_label.text().to_string(), "Auto (blastn)");
+            assert!(mode_hint_label.text().to_string().contains("→ blastn"));
+            assert!(!mode_warning_label.is_visible());
+            assert!(run_button.is_sensitive());
+            let auto_output = work_dir.join("dna_query_blast_dna_subject");
+            assert_eq!(
+                output_entry.text().to_string(),
+                auto_output.to_string_lossy()
+            );
+
+            run_button.emit_clicked();
+            let auto_tsv = PathBuf::from(format!("{}.tsv", auto_output.to_string_lossy()));
+            let auto_xml = PathBuf::from(format!("{}.xml", auto_output.to_string_lossy()));
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BlastQueryVsSubject] Output: {}",
+                    auto_tsv.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[BlastQueryVsSubject] Starting: blastn query={} subject={} -> {}, {}",
+                query.display(),
+                subject.display(),
+                auto_tsv.display(),
+                auto_xml.display()
+            )));
+            assert!(
+                log.contains(
+                    "[BlastQueryVsSubject] SUCCESS: 2 query sequence(s), 2 hit(s), exit 0."
+                )
+            );
+            assert_eq!(std::fs::read_to_string(&auto_tsv).unwrap(), dna_expected);
+            let xml_text = std::fs::read_to_string(&auto_xml).unwrap();
+            assert!(xml_text.contains("<BlastOutput_program>blastn</BlastOutput_program>"));
+            assert!(xml_text.contains("<Iteration_query-def>q1 query one</Iteration_query-def>"));
+            let preview = crate::pages::blast_defaults::head_lines(&auto_tsv, 500);
+            let expected_result = format!(
+                "# BLAST Query vs Subject\nStatus: SUCCESS\nProgram: blastn\nOutput formats: tabular, xml\nQuery: {}\nSubject: {}\nOutput tabular: {}\nOutput xml: {}\nQuery sequences: 2\nHits: 2\nBLAST exit code: 0\n\nResult preview (first 500 lines):\n{}\n",
+                query.display(),
+                subject.display(),
+                auto_tsv.display(),
+                auto_xml.display(),
+                preview
+            );
+            assert_eq!(read_view(&result_view), expected_result);
+            assert!(run_button.is_sensitive());
+
+            output_entry.set_text(&work_dir.join("custom.tsv").to_string_lossy());
+            tabular_check.set_active(false);
+            xml_check.set_active(false);
+            json_check.set_active(true);
+            fasta_check.set_active(true);
+            assert_eq!(output_suffix_label.text().to_string(), ".json .fasta");
+            run_button.emit_clicked();
+            let custom_json = work_dir.join("custom.json");
+            let custom_fasta = work_dir.join("custom.fasta");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BlastQueryVsSubject] Output: {}",
+                    custom_json.display()
+                ))
+            });
+            let expected_json = dna_json_expected.replace(
+                "\"version\": \"BLASTN 2.18.0+\"",
+                &format!("\"version\": \"BLASTN (LOSAT {})\"", losat::api::VERSION),
+            );
+            assert_eq!(
+                std::fs::read_to_string(&custom_json).unwrap(),
+                expected_json
+            );
+            assert_eq!(
+                std::fs::read_to_string(&custom_fasta).unwrap(),
+                dna_subject_text
+            );
+            assert!(log.contains("[BlastXML] JSON result written to"));
+            assert!(log.contains("[BlastQueryVsSubject] Subject FASTA written:"));
+            assert!(
+                log.contains(
+                    "[BlastQueryVsSubject] SUCCESS: 2 query sequence(s), 2 hit(s), exit 0."
+                )
+            );
+            let custom_result = read_view(&result_view);
+            assert!(custom_result.contains("Output formats: json, fasta"));
+            assert!(custom_result.contains(&format!("Output json: {}", custom_json.display())));
+            assert!(custom_result.contains(&format!("Output fasta: {}", custom_fasta.display())));
+
+            let out_dir = work_dir.join("outdir");
+            std::fs::create_dir_all(&out_dir).unwrap();
+            output_entry.set_text(&out_dir.to_string_lossy());
+            json_check.set_active(false);
+            fasta_check.set_active(false);
+            tabular_check.set_active(true);
+            xml_check.set_active(false);
+            let directory_tsv = out_dir.join("dna_query_blast_dna_subject.tsv");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BlastQueryVsSubject] Output: {}",
+                    directory_tsv.display()
+                ))
+            });
+            assert!(
+                log.contains(
+                    "[BlastQueryVsSubject] SUCCESS: 2 query sequence(s), 2 hit(s), exit 0."
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&directory_tsv).unwrap(),
+                dna_expected
+            );
+
+            query_entry.set_text(&query_fastq.to_string_lossy());
+            subject_entry.set_text(&subject_fastq.to_string_lossy());
+            assert_eq!(
+                query_type_label.text().to_string(),
+                "Detected type: DNA (FastQ)"
+            );
+            assert_eq!(
+                subject_type_label.text().to_string(),
+                "Detected type: DNA (FastQ)"
+            );
+            assert_eq!(program_label.text().to_string(), "Auto (blastn)");
+            output_entry.set_text(&work_dir.join("fastq.tsv").to_string_lossy());
+            run_button.emit_clicked();
+            let fastq_tsv = work_dir.join("fastq.tsv");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BlastQueryVsSubject] Output: {}",
+                    fastq_tsv.display()
+                ))
+            });
+            assert_eq!(std::fs::read_to_string(&fastq_tsv).unwrap(), dna_expected);
+            assert!(log.contains(&format!("query=FastQ: {}", query_fastq.display())));
+            assert!(
+                read_view(&result_view)
+                    .contains(&format!("Query: FastQ: {}", query_fastq.display()))
+            );
+
+            query_entry.set_text(&prot_query.to_string_lossy());
+            subject_entry.set_text(&prot_subject.to_string_lossy());
+            assert_eq!(
+                query_type_label.text().to_string(),
+                "Detected type: Protein"
+            );
+            assert_eq!(
+                subject_type_label.text().to_string(),
+                "Detected type: Protein"
+            );
+            assert_eq!(program_label.text().to_string(), "Auto (blastp)");
+            output_entry.set_text(&work_dir.join("prot.tsv").to_string_lossy());
+            run_button.emit_clicked();
+            let prot_tsv = work_dir.join("prot.tsv");
+            wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BlastQueryVsSubject] Output: {}",
+                    prot_tsv.display()
+                ))
+            });
+            assert_eq!(std::fs::read_to_string(&prot_tsv).unwrap(), prot_expected);
+            assert!(read_view(&result_view).contains("Program: blastp\n"));
+
+            query_notebook.set_current_page(Some(1));
+            subject_notebook.set_current_page(Some(1));
+            query_view.buffer().set_text(&dna_query_text);
+            subject_view.buffer().set_text(&dna_subject_text);
+            assert_eq!(query_type_label.text().to_string(), "Detected type: DNA");
+            assert_eq!(subject_type_label.text().to_string(), "Detected type: DNA");
+            assert_eq!(program_label.text().to_string(), "Auto (blastn)");
+            output_entry.set_text(&work_dir.join("paste.tsv").to_string_lossy());
+            run_button.emit_clicked();
+            let paste_tsv = work_dir.join("paste.tsv");
+            wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BlastQueryVsSubject] Output: {}",
+                    paste_tsv.display()
+                ))
+            });
+            assert_eq!(std::fs::read_to_string(&paste_tsv).unwrap(), dna_expected);
+            let paste_result = read_view(&result_view);
+            assert!(paste_result.contains("Query: Paste\n"));
+            assert!(paste_result.contains("Subject: Paste\n"));
+
+            for (query_text, subject_text, expected_program) in [
+                (">d\nACGTACGTACGT\n", ">d\nACGTACGTACGT\n", "blastn"),
+                (">p\nEFILPQZX\n", ">p\nEFILPQZX\n", "blastp"),
+                (">d\nACGTACGTACGT\n", ">p\nEFILPQZX\n", "blastx"),
+                (">p\nEFILPQZX\n", ">d\nACGTACGTACGT\n", "tblastn"),
+            ] {
+                query_view.buffer().set_text(query_text);
+                subject_view.buffer().set_text(subject_text);
+                assert_eq!(
+                    program_label.text().to_string(),
+                    format!("Auto ({expected_program})")
+                );
+                assert!(!mode_warning_label.is_visible());
+                assert!(run_button.is_sensitive());
+            }
+
+            query_view.buffer().set_text(">q\nACGT\n>p\nEFIL\n");
+            subject_view.buffer().set_text(">d\nACGTACGT\n");
+            assert_eq!(query_type_label.text().to_string(), "Detected type: Mixed");
+            assert_eq!(program_label.text().to_string(), "Auto");
+            assert!(mode_warning_label.is_visible());
+            assert_eq!(
+                mode_warning_label.text().to_string(),
+                "Mixed protein/nucleotide sequences detected; split them into separate inputs."
+            );
+            assert!(mode_hint_label.text().to_string().contains("Query: Mixed"));
+            assert!(!run_button.is_sensitive());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(log.contains(
+                "[BlastQueryVsSubject] Error: Mixed protein/nucleotide sequences detected; split them into separate inputs."
+            ));
+
+            query_notebook.set_current_page(Some(0));
+            subject_notebook.set_current_page(Some(0));
+            let missing = work_dir.join("missing.fa");
+            query_entry.set_text(&missing.to_string_lossy());
+            subject_entry.set_text(&subject.to_string_lossy());
+            assert_eq!(program_label.text().to_string(), "Auto");
+            assert!(run_button.is_sensitive());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(log.contains(&format!(
+                "[BlastQueryVsSubject] Error: Query file not found: {}",
+                missing.display()
+            )));
+
+            query_notebook.set_current_page(Some(1));
+            query_view.buffer().set_text("");
+            subject_notebook.set_current_page(Some(1));
+            subject_entry.set_text(&subject.to_string_lossy());
+            subject_view.buffer().set_text(&dna_subject_text);
+            assert!(run_button.is_sensitive());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(log.contains("[BlastQueryVsSubject] Error: Query input is empty"));
+
+            query_notebook.set_current_page(Some(0));
+            query_entry.set_text(&query.to_string_lossy());
+            subject_notebook.set_current_page(Some(0));
+            subject_entry.set_text(&subject.to_string_lossy());
+            tabular_check.set_active(false);
+            xml_check.set_active(false);
+            json_check.set_active(false);
+            fasta_check.set_active(false);
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(log.contains(
+                "[BlastQueryVsSubject] Error: select at least one output format (Tabular, XML, JSON or Fasta extract)."
+            ));
+
+            tabular_check.set_active(true);
+            evalue_entry.set_text("abc");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# BLAST Query vs Subject\n\nError:\n")
+            });
+            assert!(result.starts_with("# BLAST Query vs Subject\n\nError:\n"));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

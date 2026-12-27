@@ -279,6 +279,15 @@ reaches parity.
   curation CSV outputs, default/directory output paths, run-name inference,
   numeric validation and exact result/log summaries. Visualization figures
   are intentionally omitted.
+- **BLAST Query vs Subject** is ported end-to-end through LOSAT's in-process
+  database and search API (no BLAST+ command execution): FASTA/FastQ files or
+  pasted sequences, record-wise type detection and `blastn`/`blastp`/`blastx`/
+  `tblastn` selection, all-CPU threads capped at 16, shared 1e-5/500/250
+  defaults, output base/suffix handling, XML-to-tabular and XML-to-JSON
+  conversion, FASTA extraction, 500-line result previews and exact
+  logging/error paths. LOSAT's XML carries its own version string and the
+  Result text omits the BLAST+ command list. The Stop button remains disabled
+  because the LOSAT search call cannot be cancelled mid-search.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -356,7 +365,8 @@ mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, GXF Split,
 GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
 Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
 Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
-Compare, Sequence Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer,
+Compare, BLAST Query vs Subject, Sequence Manipulate (Rev&Comp), Sequence
+Pattern Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
@@ -364,7 +374,7 @@ Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
 Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all fifty-four embedded
+Extract behaviour, plus menu-path mapping. It also loads all fifty-five embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
 
