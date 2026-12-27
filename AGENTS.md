@@ -801,7 +801,16 @@ on the tree button appears only in that mixed case.
   tight-cropped multi-strip Cairo rendering with a shared colorbar and default
   `LayoutHeatMap.png` output, Result/Log text) in
   `rust/src/pages/layout_heatmap.rs`, with the multi-strip renderer in
-  `rust/src/pages/heatmap.rs`. Simple q-PCR Summary is ported
+  `rust/src/pages/heatmap.rs`. Simple Tree View is ported end-to-end (Newick
+  parsing with comments, quoted labels and unnamed leaves; Biopython-compatible
+  ladderization and branch/unit depths; rectangular phylogram/cladogram with
+  repeated leaf labels, optional title and 150-dpi Cairo axes; default
+  `SimpleTree.png` output; Result/Log text) in
+  `rust/src/pages/simple_tree_view.rs`. The Python source passes the obsolete
+  Biopython singular `unit_branch_length` keyword for cladograms and the
+  branchless fallback; the Rust port uses the intended unit-branch behavior,
+  so both modes render instead of raising a TypeError. Simple q-PCR Summary
+  is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
   preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported

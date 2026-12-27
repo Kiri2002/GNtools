@@ -482,6 +482,15 @@ reaches parity.
   logs and one shared Viridis scale; the tight-cropped Cairo figure repeats
   gene labels, uses an optional title and a shared colorbar, defaults to
   `LayoutHeatMap.png`, and reports the same Result/Log summaries as Python.
+- **Simple Tree View** is ported end-to-end: Newick parsing with comments,
+  quoted labels and unnamed leaves; Biopython-compatible ladderization and
+  branch/unit depths; rectangular phylograms and cladograms with leaf labels,
+  an optional title, x-axis labels and 150-dpi Cairo rendering; default
+  `SimpleTree.png` output, suffix completion, drag-and-drop entries and the
+  same Result/Log text. The current Python source passes the obsolete
+  singular `unit_branch_length` keyword to Biopython, so its cladogram and
+  branchless fallback paths fail; the Rust port implements the intended
+  unit-branch behavior for those modes.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -514,9 +523,9 @@ Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
-Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap,
-Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc, Simple
-q-PCR Summary, TAU Calc and Genbank Info.
+Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
+Tree View, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc,
+Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
