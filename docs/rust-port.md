@@ -433,6 +433,10 @@ environment variables point the relevant pages at non-default installations:
   header/comment handling, duplicate-row merging with `;` joins, remove
   empty/duplicate and retain-first options, NA filling, short-line logs,
   optional output file, and Result/Log tabs.
+- **Table Column Collapse** is ported end-to-end: sample-to-group maps,
+  duplicate map lines, Mean/Sum/Max/Min/Var/Std aggregation with the Python
+  NaN and variance quirks, Java HashSet sample order, JDK-style numeric output,
+  optional output file, and Result/Log tabs.
 - **Table Column(Simple) Manipulate** is ported end-to-end: header-name or
   `Column N` selection, Python-style negative indices, tab/comma/space
   separators, plain or `.gz` input, comment/blank skipping, unknown-column and
@@ -780,8 +784,9 @@ Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
-Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
-Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
+Prefix, ID Rename, Merge and Split, Table Column Unique, Table Column Collapse,
+Table Collapse, Table Column selection, Table Row Manipulate, Table
+Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),

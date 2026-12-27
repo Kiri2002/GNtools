@@ -83,6 +83,7 @@ pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
 pub mod invalid_char_clean;
+pub mod java_collections;
 pub mod json;
 pub mod kegg_enrichment;
 pub mod kegg_map;
@@ -119,6 +120,7 @@ pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
 pub mod table_column_batch_select;
+pub mod table_column_collapse;
 pub mod table_column_select;
 pub mod table_column_unique;
 pub mod table_merge;
@@ -234,6 +236,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Table Cast"
             | "Table Column(Batch) Manipulate"
             | "Table Column(Simple) Manipulate"
+            | "Table Column Collapse"
             | "Table Column Unique"
             | "Table Collapse"
             | "Table Merge"
@@ -351,6 +354,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
         "Table Column(Batch) Manipulate" => table_column_batch_select::setup(builder, window),
+        "Table Column Collapse" => table_column_collapse::setup(builder, window),
         "Table Column(Simple) Manipulate" => table_column_select::setup(builder, window),
         "Table Column Unique" => table_column_unique::setup(builder, window),
         "Table Collapse" => table_collapse::setup(builder, window),
@@ -1020,6 +1024,61 @@ mod tests {
             assert!(log.contains("[Collapse] Done."), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(output);
+        }
+
+        // Table Column Collapse: the six aggregation modes use Java HashSet
+        // sample order; the page reports the generated table.
+        {
+            let loaded = load_page("Table Column Collapse");
+            super::setup(&loaded.builder, &window, "Table Column Collapse")
+                .expect("Table Column Collapse setup should find all widgets");
+            let input = temp_path("column-collapse-input.tsv");
+            let groups = temp_path("column-collapse-groups.tsv");
+            let output = temp_path("column-collapse-output.tsv");
+            std::fs::write(&input, "Gene\tS1\tS2\tS3\tS4\tS5\nr1\t1\t2\t3\t4\t5\n").unwrap();
+            std::fs::write(&groups, "S1\tA\nS2\tA\nS5\tA\nS3\tB\nS4\tB\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            input_entry.set_text(&input.to_string_lossy());
+            let group_entry: gtk::Entry = loaded.builder.object("group_entry").unwrap();
+            group_entry.set_text(&groups.to_string_lossy());
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            output_entry.set_text(&output.to_string_lossy());
+            let type_dropdown: gtk::DropDown = loaded.builder.object("type_dropdown").unwrap();
+            type_dropdown.set_selected(1);
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(
+                result,
+                format!(
+                    "# Table Column Collapse\nOutput: {}\n\n\tA\tB\nr1\t8.0\t7.0\n",
+                    output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                "\tA\tB\nr1\t8.0\t7.0\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[ColCollapse] Collapsing {} by Sum ...",
+                    input.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[ColCollapse] Wrote {}", output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ColCollapse] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_file(input);
+            let _ = std::fs::remove_file(groups);
             let _ = std::fs::remove_file(output);
         }
 
