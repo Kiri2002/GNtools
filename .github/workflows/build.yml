@@ -58,14 +58,14 @@ jobs:
           CARGO_TARGET_DIR: ${{ github.workspace }}/build/src
         run: |
           set -o pipefail
-          cargo test --release 2>&1 | tee cargo-test.log
+          cargo test --release -- --test-threads=1 2>&1 | tee cargo-test.log
 
       - name: Report Linux test failure
         if: failure()
         run: |
           if [ -f cargo-test.log ]; then
             message=$(tail -n 150 cargo-test.log | tr '\n' '|' | sed 's/%/%25/g')
-            echo "::error title=Linux test failure::${message:0:3500}"
+            echo "::error title=Linux test failure::${message: -3500}"
           fi
 
       - name: Upload Linux binary
@@ -128,7 +128,7 @@ jobs:
         run: |
           if [ -f build.log ]; then
             message=$(tail -n 80 build.log | tr '\n' '|' | sed 's/%/%25/g')
-            echo "::error title=Windows build failure::${message:0:3500}"
+            echo "::error title=Windows build failure::${message: -3500}"
           else
             echo "::error title=Windows build failure::build.log was not created"
           fi
