@@ -81,6 +81,11 @@ environment variables point the relevant pages at non-default installations:
   Packing writes deflate entries. An archive written inside the source
   directory is excluded from its own contents (avoiding Python's
   self-inclusion quirk).
+- **Zip Utils (split volumes)** is ported end-to-end: packing to a base name
+  (`.zip` appended when missing) and fixed-size `.001`, `.002`, ... volumes,
+  joining the numbered volumes and unpacking them, default base/destination
+  paths, volume-size validation, numeric-suffix validation, parent-directory
+  creation, and Result/Log tabs.
 - **Sequence Manipulate (Rev&Comp)** is ported end-to-end: file or pasted
   FASTA input, first-token record IDs and raw-sequence `Query` fallback,
   reverse/complement/RNA/case transforms, Only IDs/Only Seqs, one-line or
@@ -774,7 +779,8 @@ cargo test
 ```
 
 The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
-Table Append, Table Merge, Zip Utils, Fasta Extract (Recommended), GXF ID
+Table Append, Table Merge, Zip Utils, Zip Utils (split volumes), Fasta Extract
+(Recommended), GXF ID
 Prefix, GXF Rename, GXF Select, GXF Region Overlap, GXF Quick Diagnosis, GXF
 mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, GXF Split,
 GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF

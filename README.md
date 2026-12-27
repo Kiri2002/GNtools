@@ -108,6 +108,8 @@ cargo test
   Count, GO Level Compare, GO Enrichment, GO Annotation, the BiNGO formatter,
   the eggNOG-mapper helper and local runner, Simple Enrich, Enrichment Bar Plot,
   KEGG Enrichment Analyse and KEGG Pathway Map Illustrate.
+- All pages in the **Table/Text File Manipulator** group are available,
+  including split-volume archive packing and unpacking.
 
 ## Configuration
 

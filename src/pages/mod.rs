@@ -248,6 +248,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Trans Value Sum"
             | "Volcano Plot"
             | "Zip Utils"
+            | "Zip Utils (split volumes)"
     )
 }
 
@@ -368,6 +369,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Trans Value Sum" => trans_value_sum::setup(builder, window),
         "Volcano Plot" => volcano_plot::setup(builder, window),
         "Zip Utils" => zip_utils::setup(builder, window),
+        "Zip Utils (split volumes)" => zip_utils::setup_split(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
     }
 }
@@ -1868,6 +1870,84 @@ mod tests {
                 "{log:?}"
             );
             assert!(log.contains("[Zip] Unpack done."), "{log:?}");
+            assert!(pack_btn.is_sensitive());
+            assert!(unpack_run_btn.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Zip Utils (split volumes): pack into one .001 volume and join/unpack
+        // it again through the split-page controls.
+        {
+            let loaded = load_page("Zip Utils (split volumes)");
+            super::setup(&loaded.builder, &window, "Zip Utils (split volumes)")
+                .expect("Zip Utils split setup should find all widgets");
+            let work_dir = temp_path("zip-split-work");
+            let source = work_dir.join("source");
+            std::fs::create_dir_all(&source).unwrap();
+            std::fs::write(source.join("a.txt"), "A\n").unwrap();
+
+            let pack_dir_entry: gtk::Entry = loaded.builder.object("pack_dir_entry").unwrap();
+            let pack_out_entry: gtk::Entry = loaded.builder.object("pack_out_entry").unwrap();
+            let volume_spin: gtk::SpinButton = loaded.builder.object("volume_spin").unwrap();
+            let pack_btn: gtk::Button = loaded.builder.object("pack_btn").unwrap();
+            let unpack_entry: gtk::Entry = loaded.builder.object("unpack_entry").unwrap();
+            let unpack_out_entry: gtk::Entry = loaded.builder.object("unpack_out_entry").unwrap();
+            let unpack_run_btn: gtk::Button = loaded.builder.object("unpack_run_btn").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            let base = work_dir.join("bundle");
+            pack_dir_entry.set_text(&source.to_string_lossy());
+            pack_out_entry.set_text(&base.to_string_lossy());
+            volume_spin.set_value(1.0);
+            pack_btn.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Volumes: 1"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Zip Utils (split volumes)\n\nVolumes: 1\nBase: {}.zip\n",
+                    base.display()
+                )
+            );
+            let first_volume = work_dir.join("bundle.zip.001");
+            assert!(first_volume.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[ZipSplit] Packing {} ...", source.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Zip] Split into 1 volume(s) of 1 MB"),
+                "{log:?}"
+            );
+            assert!(log.contains("[ZipSplit] Pack done."), "{log:?}");
+
+            let target = work_dir.join("unpacked");
+            unpack_entry.set_text(&first_volume.to_string_lossy());
+            unpack_out_entry.set_text(&target.to_string_lossy());
+            unpack_run_btn.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Files: 1"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Zip Utils (split volumes)\n\nVolumes: 1\nFiles: 1\nDirectory: {}\n",
+                    target.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(target.join("source").join("a.txt")).unwrap(),
+                "A\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[ZipSplit] Joining {} ...",
+                    first_volume.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[Zip] Joined 1 volume(s),"), "{log:?}");
+            assert!(log.contains("[ZipSplit] Unpack done."), "{log:?}");
             assert!(pack_btn.is_sensitive());
             assert!(unpack_run_btn.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
