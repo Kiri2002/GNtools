@@ -1,0 +1,5 @@
+chr1	.	gene	1	4	.	+	.	ID=a
+chr1	.	gene	5	6	.	+	.	ID=b
+chr1	.	gene	0	2	.	+	.	ID=c
+badline
+chr1	.	gene	X	2	.	+	.	ID=d

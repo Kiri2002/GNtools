@@ -859,8 +859,11 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/gxf_split.rs`. GXF Patch is ported end-to-end (Fix both
   inputs, merged region comparison, novel/delete/patch timestamps, glued
   conflict markers, two-pass duplicate-ID splitting, headerless outputs and
-  GTF support) in `rust/src/pages/gxf_patch.rs`; all other tools still open a
-  placeholder.
+  GTF support) in `rust/src/pages/gxf_patch.rs`. GXF Genome Match Test is
+  ported end-to-end (file/paste inputs, auto field-order detection/swapping,
+  exact-verdict matching, normalized-ID/coordinate diagnostics, duplicate
+  genome IDs and exact reports) in `rust/src/pages/gxf_genome_match.rs`; all
+  other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

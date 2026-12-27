@@ -1,0 +1,6 @@
+>chr1 first
+AC GT
+>chr2
+NN
+>chr2 duplicate
+AAAA

@@ -1,0 +1,24 @@
+# GXF Genome Match Test
+Result: MATCH
+Congratulation!
+The input files are matched.
+
+Rule: all GXF chromosome IDs must be present in the genome, with at least one shared ID.
+
+GXF input: pasted text (field 1)
+Genome input: pasted text (field 2)
+Intersection Size: 1
+Difference (GXF - Fasta) Size: 0
+Difference (Fasta - GXF) Size: 1
+
+Genome sequences: 3 (2 unique ID(s), 6 bp)
+GXF feature records: 3 (1 unique sequence ID(s))
+Genome IDs not used by the GXF: chr2
+
+Additional diagnostics (informational; they do not change the TBtools match result above):
+GXF features extending beyond genome sequence lengths: 1
+Out-of-range examples: chr1:5-6 > 4 (overrun 2)
+Maximum coordinate overrun: 2 bp
+Malformed GXF lines skipped: 2
+GXF features with invalid coordinates skipped: 1
+Duplicate genome sequence IDs: 1

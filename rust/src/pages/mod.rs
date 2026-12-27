@@ -21,6 +21,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod gxf_cat;
 pub mod gxf_fix;
+pub mod gxf_genome_match;
 pub mod gxf_id_prefix;
 pub mod gxf_io;
 pub mod gxf_mrna_feature_re_calc;
@@ -71,6 +72,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "GXF Cat"
+            | "GXF Genome Match Test"
             | "GXF ID Prefix"
             | "GXF Fix"
             | "GXF mRNA Feature Re-calc"
@@ -122,6 +124,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GXF Cat" => gxf_cat::setup(builder, window),
+        "GXF Genome Match Test" => gxf_genome_match::setup(builder, window),
         "GXF ID Prefix" => gxf_id_prefix::setup(builder, window),
         "GXF Fix" => gxf_fix::setup(builder, window),
         "GXF mRNA Feature Re-calc" => gxf_mrna_feature_re_calc::setup(builder, window),
@@ -3365,6 +3368,149 @@ mod tests {
                     "[GXFPatch] Error: patch GXF file not found: {}",
                     missing.display()
                 )),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Genome Match Test: file inputs, auto-swapped fields, paste
+        // inputs, detection failure and missing/empty input validation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Genome Match Test",
+            );
+            super::setup(&loaded.builder, &window, "GXF Genome Match Test")
+                .expect("GXF Genome Match Test setup should find all widgets");
+            let work_dir = temp_path("gxf-genome-match-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let gxf_path = work_dir.join("input.gxf");
+            let genome_path = work_dir.join("input.fa");
+            let gxf_text = include_str!("../../tests/fixtures/gxf_genome_match/match.gxf.txt");
+            let genome_text =
+                include_str!("../../tests/fixtures/gxf_genome_match/match.genome.txt");
+            std::fs::write(&gxf_path, gxf_text).unwrap();
+            std::fs::write(&genome_path, genome_text).unwrap();
+            let base_report =
+                include_str!("../../tests/fixtures/gxf_genome_match/match.report.txt");
+            let summary =
+                include_str!("../../tests/fixtures/gxf_genome_match/match.summary.txt").trim_end();
+
+            let gxf_notebook: gtk::Notebook = loaded.builder.object("gxf_notebook").unwrap();
+            let gxf_entry: gtk::Entry = loaded.builder.object("gxf_entry").unwrap();
+            let gxf_textview: gtk::TextView = loaded.builder.object("gxf_textview").unwrap();
+            let genome_notebook: gtk::Notebook = loaded.builder.object("genome_notebook").unwrap();
+            let genome_entry: gtk::Entry = loaded.builder.object("genome_entry").unwrap();
+            let genome_textview: gtk::TextView = loaded.builder.object("genome_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            gxf_notebook.set_current_page(Some(0));
+            genome_notebook.set_current_page(Some(0));
+            gxf_entry.set_text(&gxf_path.to_string_lossy());
+            genome_entry.set_text(&genome_path.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected = base_report
+                .replace(
+                    "GXF input: pasted text (field 1)",
+                    &format!("GXF input: file: {} (field 1)", gxf_path.display()),
+                )
+                .replace(
+                    "Genome input: pasted text (field 2)",
+                    &format!("Genome input: file: {} (field 2)", genome_path.display()),
+                );
+            assert_eq!(result, expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFMatch] Starting: GXF=file: {} (field 1), genome=file: {} (field 2)",
+                    gxf_path.display(),
+                    genome_path.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains(summary), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            gxf_entry.set_text(&genome_path.to_string_lossy());
+            genome_entry.set_text(&gxf_path.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            let expected = base_report
+                .replace(
+                    "GXF input: pasted text (field 1)",
+                    &format!("GXF input: file: {} (field 2)", gxf_path.display()),
+                )
+                .replace(
+                    "Genome input: pasted text (field 2)",
+                    &format!("Genome input: file: {} (field 1)", genome_path.display()),
+                );
+            assert_eq!(result, expected);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFMatch] Starting: GXF=file: {} (field 2), genome=file: {} (field 1) [field order auto-detected/swapped]",
+                    gxf_path.display(),
+                    genome_path.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            gxf_notebook.set_current_page(Some(1));
+            genome_notebook.set_current_page(Some(1));
+            gxf_textview.buffer().set_text(gxf_text);
+            genome_textview.buffer().set_text(genome_text);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| !text.is_empty());
+            assert_eq!(result, base_report);
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFMatch] Starting: GXF=pasted text (field 1), genome=pasted text (field 2)"
+                ),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            gxf_notebook.set_current_page(Some(0));
+            genome_notebook.set_current_page(Some(0));
+            gxf_entry.set_text(&gxf_path.to_string_lossy());
+            genome_entry.set_text(&gxf_path.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFMatch] Error: could not detect one GXF and one genome FASTA input (field 1=gxf, field 2=gxf)."
+                ),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            gxf_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFMatch] Error: GXF input file not found: (not set)"),
+                "{log:?}"
+            );
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            gxf_notebook.set_current_page(Some(1));
+            gxf_textview.buffer().set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFMatch] Error: GXF input Paste Input is empty."),
                 "{log:?}"
             );
             assert_eq!(read_view(&result_view), "");

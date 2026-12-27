@@ -1,0 +1,1 @@
+[GXFMatch] Finished: MATCH (GXF records=3, GXF IDs=1, genome sequences=2, intersection=1, GXF-Fasta=0, Fasta-GXF=1, out-of-range features=1).

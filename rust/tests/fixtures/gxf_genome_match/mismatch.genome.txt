@@ -1,0 +1,6 @@
+>chr1
+AAAAAA
+>2
+CCCC
+>chr3
+GG

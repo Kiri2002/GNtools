@@ -1,0 +1,1 @@
+[GXFMatch] Finished: MISMATCH (GXF records=3, GXF IDs=3, genome sequences=3, intersection=0, GXF-Fasta=3, Fasta-GXF=3, out-of-range features=1).
