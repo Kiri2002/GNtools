@@ -889,7 +889,11 @@ on the tree button appears only in that mixed case.
   end-to-end (representative-GXF selection, midpoint binning, first-seen
   no-length-file bins, optional chromosome-length files with max lengths and
   ascending extra-end bins, float count formatting and output/log summaries)
-  in `rust/src/pages/gxf_gene_density.rs`; all other tools still open a
+  in `rust/src/pages/gxf_gene_density.rs`. GXF Struct. Anno. Compare is ported
+  end-to-end (GFF3/gzip inputs, gene scopes, overlap modes, interval metrics,
+  bridge pruning, locus resolution, change-log/summary/BED/curation CSV
+  outputs, run-name inference and validation) in
+  `rust/src/pages/gxf_struct_compare.rs`; all other tools still open a
   placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).

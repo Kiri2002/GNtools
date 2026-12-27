@@ -1,0 +1,9 @@
+column,description
+input_file_1,File name of the original annotation input.
+input_file_2,File name of the revised annotation input.
+deleted_loci,Number of loci in input_file_1 with no feature overlap in input_file_2.
+new_loci,Number of loci in input_file_2 with no feature overlap in input_file_1.
+split_events,Number of non-1:1 events where one input_file_1 locus maps to multiple input_file_2 loci.
+merge_events,Number of non-1:1 events where multiple input_file_1 loci map to one input_file_2 locus.
+exon_changes_in_file_1,Representative-transcript exon changes formatted as percent (changed loci / total input_file_1 loci).
+exon_changes_in_file_2,Representative-transcript exon changes formatted as percent (changed loci / total input_file_2 loci).

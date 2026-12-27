@@ -39,6 +39,7 @@ pub mod gxf_select;
 pub mod gxf_sequences_extract;
 pub mod gxf_split;
 pub mod gxf_stat;
+pub mod gxf_struct_compare;
 pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
@@ -89,6 +90,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Re-build from Sequences"
             | "Gene Density Profile"
             | "GXF Stat"
+            | "GXF Struct. Anno. Compare"
             | "GXF Split"
             | "GXF Rename"
             | "GXF Representative mRNA ID Select"
@@ -147,6 +149,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Re-build from Sequences" => gxf_rebuild::setup(builder, window),
         "Gene Density Profile" => gxf_gene_density::setup(builder, window),
         "GXF Stat" => gxf_stat::setup(builder, window),
+        "GXF Struct. Anno. Compare" => gxf_struct_compare::setup(builder, window),
         "GXF Split" => gxf_split::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
         "GXF Representative mRNA ID Select" => gxf_representative_id::setup(builder, window),
@@ -4800,6 +4803,317 @@ mod tests {
             assert!(log.contains(
                 "[GXFDensity] Error: Cannot decide whether the input file is GFF3 or GTF format."
             ));
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Struct. Anno. Compare: validation, default/directory outputs,
+        // scope and overlap modes, strict thresholds, run-name inference and
+        // the common-seqid failure.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Struct. Anno. Compare",
+            );
+            super::setup(&loaded.builder, &window, "GXF Struct. Anno. Compare")
+                .expect("GXF Struct. Anno. Compare setup should find all widgets");
+            let work_dir = temp_path("gxf-struct-compare-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let before = work_dir.join("before.gff3");
+            let after = work_dir.join("after.gff3");
+            std::fs::write(
+                &before,
+                include_str!("../../tests/fixtures/gxf_struct_compare/before.gff3"),
+            )
+            .unwrap();
+            std::fs::write(
+                &after,
+                include_str!("../../tests/fixtures/gxf_struct_compare/after.gff3"),
+            )
+            .unwrap();
+            let sample_before = work_dir.join("sample.before.gff3");
+            std::fs::copy(&before, &sample_before).unwrap();
+            let fixture_base = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/gxf_struct_compare");
+            let assert_case = |out: &std::path::Path, prefix: &str, case: &str| {
+                let expected_dir = fixture_base.join(case);
+                let checks = [
+                    (
+                        format!("{prefix}_change_summary.csv"),
+                        "case_change_summary.csv".to_string(),
+                    ),
+                    (
+                        format!("{prefix}_change_log.csv"),
+                        "case_change_log.csv".to_string(),
+                    ),
+                    (
+                        format!("tracks/{prefix}_annotation_changes.bed"),
+                        "tracks/case_annotation_changes.bed".to_string(),
+                    ),
+                    (
+                        "curation_summary_table.csv".to_string(),
+                        "curation_summary_table.csv".to_string(),
+                    ),
+                    (
+                        "curation_summary_table_columns.csv".to_string(),
+                        "curation_summary_table_columns.csv".to_string(),
+                    ),
+                    (
+                        "curation_core_metrics.csv".to_string(),
+                        "curation_core_metrics.csv".to_string(),
+                    ),
+                ];
+                for (actual, expected) in checks {
+                    let actual_path = out.join(&actual);
+                    let expected_text =
+                        std::fs::read_to_string(expected_dir.join(&expected)).unwrap();
+                    let expected_text =
+                        if expected == "curation_core_metrics.csv" && prefix != "case" {
+                            expected_text.replacen("case,case,", &format!("{prefix},{prefix},"), 1)
+                        } else {
+                            expected_text
+                        };
+                    assert_eq!(
+                        std::fs::read_to_string(&actual_path).unwrap(),
+                        expected_text,
+                        "mismatch for {}",
+                        actual_path.display()
+                    );
+                }
+            };
+
+            let before_entry: gtk::Entry = loaded.builder.object("before_gxf_entry").unwrap();
+            let after_entry: gtk::Entry = loaded.builder.object("after_gxf_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_dir_entry").unwrap();
+            let run_name_entry: gtk::Entry = loaded.builder.object("run_name_entry").unwrap();
+            let reciprocal_entry: gtk::Entry = loaded.builder.object("reciprocal_entry").unwrap();
+            let boundary_entry: gtk::Entry = loaded.builder.object("boundary_entry").unwrap();
+            let cds_entry: gtk::Entry = loaded.builder.object("cds_change_entry").unwrap();
+            let utr_entry: gtk::Entry = loaded.builder.object("utr_change_entry").unwrap();
+            let scope_combo: gtk::ComboBoxText = loaded.builder.object("gene_scope_combo").unwrap();
+            let overlap_combo: gtk::ComboBoxText =
+                loaded.builder.object("overlap_mode_combo").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(scope_combo.active_id().as_deref(), Some("mrna"));
+            assert_eq!(overlap_combo.active_id().as_deref(), Some("hybrid"));
+
+            before_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFStructCompare] Error: before GFF3 file not found: (not set)"),
+                "{log:?}"
+            );
+
+            before_entry.set_text(&before.to_string_lossy());
+            after_entry.set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFStructCompare] Error: after GFF3 file not found: (not set)"),
+                "{log:?}"
+            );
+
+            after_entry.set_text(&after.to_string_lossy());
+            for (entry, error) in [
+                (
+                    &reciprocal_entry,
+                    "Reciprocal overlap is not a valid number: abc",
+                ),
+                (
+                    &boundary_entry,
+                    "Boundary tolerance is not a valid number: abc",
+                ),
+                (
+                    &cds_entry,
+                    "CDS change threshold is not a valid number: abc",
+                ),
+                (
+                    &utr_entry,
+                    "UTR change threshold is not a valid number: abc",
+                ),
+            ] {
+                entry.set_text("abc");
+                run_button.emit_clicked();
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains(&format!("[GXFStructCompare] Error: {error}")),
+                    "{log:?}"
+                );
+                entry.set_text("");
+            }
+
+            output_entry.set_text("");
+            run_name_entry.set_text("");
+            run_button.emit_clicked();
+            let derived_dir = work_dir.join("before_structCompare");
+            let derived_summary = derived_dir.join("before_change_summary.csv");
+            let derived_change_log = derived_dir.join("before_change_log.csv");
+            let derived_bed = derived_dir
+                .join("tracks")
+                .join("before_annotation_changes.bed");
+            let derived_curation = derived_dir.join("curation_summary_table.csv");
+            let derived_columns = derived_dir.join("curation_summary_table_columns.csv");
+            let derived_core = derived_dir.join("curation_core_metrics.csv");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFStructCompare] Output: {}",
+                    derived_core.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[GXFStructCompare] Starting: {} vs {} -> {}",
+                before.display(),
+                after.display(),
+                derived_dir.display()
+            )));
+            assert!(log.contains("[GXFStructCompare] Finished: 23 change-log entries."));
+            assert_case(&derived_dir, "before", "hybrid");
+            let expected_result = format!(
+                "# GXF Struct. Anno. Compare\nBefore: {}\nAfter: {}\nRun name: before\nGene scope: mrna\nOverlap mode: hybrid\nChange-log entries: 23\n\nOutput files:\n  {}\n  {}\n  {}\n  {}\n  {}\n  {}\n",
+                before.display(),
+                after.display(),
+                derived_summary.display(),
+                derived_change_log.display(),
+                derived_bed.display(),
+                derived_curation.display(),
+                derived_columns.display(),
+                derived_core.display()
+            );
+            assert_eq!(read_view(&result_view), expected_result);
+            assert!(run_button.is_sensitive());
+
+            let hybrid_dir = work_dir.join("hybrid");
+            output_entry.set_text(&hybrid_dir.to_string_lossy());
+            run_name_entry.set_text("case");
+            run_button.emit_clicked();
+            let hybrid_core = hybrid_dir.join("curation_core_metrics.csv");
+            wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFStructCompare] Output: {}",
+                    hybrid_core.display()
+                ))
+            });
+            assert_case(&hybrid_dir, "case", "hybrid");
+
+            let coding_dir = work_dir.join("coding");
+            output_entry.set_text(&coding_dir.to_string_lossy());
+            scope_combo.set_active_id(Some("coding"));
+            run_button.emit_clicked();
+            let coding_core = coding_dir.join("curation_core_metrics.csv");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFStructCompare] Output: {}",
+                    coding_core.display()
+                ))
+            });
+            assert!(log.contains("[GXFStructCompare] Finished: 22 change-log entries."));
+            assert_case(&coding_dir, "case", "coding");
+
+            let containment_dir = work_dir.join("containment");
+            output_entry.set_text(&containment_dir.to_string_lossy());
+            scope_combo.set_active_id(Some("mrna"));
+            overlap_combo.set_active_id(Some("containment"));
+            run_button.emit_clicked();
+            let containment_core = containment_dir.join("curation_core_metrics.csv");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFStructCompare] Output: {}",
+                    containment_core.display()
+                ))
+            });
+            assert!(log.contains("[GXFStructCompare] Finished: 25 change-log entries."));
+            assert_case(&containment_dir, "case", "containment");
+
+            let reciprocal_dir = work_dir.join("reciprocal");
+            output_entry.set_text(&reciprocal_dir.to_string_lossy());
+            overlap_combo.set_active_id(Some("reciprocal"));
+            run_button.emit_clicked();
+            let reciprocal_core = reciprocal_dir.join("curation_core_metrics.csv");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFStructCompare] Output: {}",
+                    reciprocal_core.display()
+                ))
+            });
+            assert!(log.contains("[GXFStructCompare] Finished: 24 change-log entries."));
+            assert_case(&reciprocal_dir, "case", "reciprocal");
+
+            let strict_dir = work_dir.join("strict");
+            output_entry.set_text(&strict_dir.to_string_lossy());
+            scope_combo.set_active_id(Some("all"));
+            overlap_combo.set_active_id(Some("hybrid"));
+            reciprocal_entry.set_text("0.75");
+            boundary_entry.set_text("0");
+            cds_entry.set_text("0.5");
+            utr_entry.set_text("0.5");
+            run_button.emit_clicked();
+            let strict_core = strict_dir.join("curation_core_metrics.csv");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFStructCompare] Output: {}",
+                    strict_core.display()
+                ))
+            });
+            assert!(log.contains("[GXFStructCompare] Finished: 23 change-log entries."));
+            assert_case(&strict_dir, "case", "strict");
+            assert!(run_button.is_sensitive());
+
+            before_entry.set_text(&sample_before.to_string_lossy());
+            after_entry.set_text(&after.to_string_lossy());
+            output_entry.set_text("");
+            run_name_entry.set_text("");
+            scope_combo.set_active_id(Some("mrna"));
+            overlap_combo.set_active_id(Some("hybrid"));
+            reciprocal_entry.set_text("");
+            boundary_entry.set_text("");
+            cds_entry.set_text("");
+            utr_entry.set_text("");
+            run_button.emit_clicked();
+            let sample_dir = work_dir.join("sample.before_structCompare");
+            let sample_core = sample_dir.join("curation_core_metrics.csv");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[GXFStructCompare] Output: {}",
+                    sample_core.display()
+                ))
+            });
+            assert!(log.contains("[GXFStructCompare] Finished: 23 change-log entries."));
+            assert!(sample_dir.join("sample_change_summary.csv").is_file());
+            assert!(read_view(&result_view).contains("Run name: sample\n"));
+
+            let chr_a = work_dir.join("chrA.gff3");
+            let chr_b = work_dir.join("chrB.gff3");
+            std::fs::write(
+                &chr_a,
+                "chrA\tsrc\tgene\t1\t100\t.\t+\t.\tID=gA\nchrA\tsrc\tmRNA\t1\t100\t.\t+\t.\tID=mA;Parent=gA\nchrA\tsrc\texon\t1\t100\t.\t+\t.\tID=eA;Parent=mA\n",
+            )
+            .unwrap();
+            std::fs::write(
+                &chr_b,
+                "chrB\tsrc\tgene\t1\t100\t.\t+\t.\tID=gB\nchrB\tsrc\tmRNA\t1\t100\t.\t+\t.\tID=mB;Parent=gB\nchrB\tsrc\texon\t1\t100\t.\t+\t.\tID=eB;Parent=mB\n",
+            )
+            .unwrap();
+            before_entry.set_text(&chr_a.to_string_lossy());
+            after_entry.set_text(&chr_b.to_string_lossy());
+            output_entry.set_text(&work_dir.join("no_common").to_string_lossy());
+            run_name_entry.set_text("case");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFStructCompare] Error: No common seqids between before and after annotation files.",
+                )
+            });
+            assert!(log.contains(
+                "[GXFStructCompare] Error: No common seqids between before and after annotation files."
+            ));
+            assert_eq!(
+                read_view(&result_view),
+                "# GXF Struct. Anno. Compare\n\nError:\nNo common seqids between before and after annotation files.\n"
+            );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

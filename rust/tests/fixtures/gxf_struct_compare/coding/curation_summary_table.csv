@@ -1,0 +1,2 @@
+input_file_1,input_file_2,deleted_loci,new_loci,split_events,merge_events,exon_changes_in_file_1,exon_changes_in_file_2
+before.gff3,after.gff3,1,1,1,1,18.75% (3/16),18.75% (3/16)

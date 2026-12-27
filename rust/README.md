@@ -272,6 +272,13 @@ reaches parity.
   bins (including the extra end bin), zero-valued bins, Python float count
   formatting, default/directory/explicit outputs, and exact result/log
   summaries.
+- **GXF Struct. Anno. Compare** is ported end-to-end: GFF3/gzip inputs,
+  gene-scope and overlap-mode filtering, interval overlap metrics, gene
+  pairing with bridge pruning and locus resolution, split/merge/complex/novel/
+  deleted events, structural-change classification, change-log/summary/BED/
+  curation CSV outputs, default/directory output paths, run-name inference,
+  numeric validation and exact result/log summaries. Visualization figures
+  are intentionally omitted.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -348,15 +355,16 @@ Prefix, GXF Rename, GXF Select, GXF Region Overlap, GXF Quick Diagnosis, GXF
 mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, GXF Split,
 GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
 Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
-Select, Representative GXF Obtain, Gene Density Profile, Sequence Manipulate
-(Rev&Comp), Sequence Pattern Locate, SSRminer, Fasta Get
+Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
+Compare, Sequence Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer,
+Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
 Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all fifty-three embedded
+Extract behaviour, plus menu-path mapping. It also loads all fifty-four embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
 
