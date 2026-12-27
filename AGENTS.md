@@ -900,8 +900,13 @@ on the tree button appears only in that mixed case.
   extraction) in `rust/src/pages/blast_query_vs_subject.rs`, with shared
   helpers in `rust/src/pages/blast_defaults.rs` and the BLAST XML converter in
   `rust/src/pages/blast_xml.rs`; the Stop button stays disabled because the
-  LOSAT search call is not cancellable. All other tools still open a
-  placeholder.
+  LOSAT search call is not cancellable. BLASTXML to Table is ported
+  end-to-end (input/output choosers and drops, automatic
+  `<input_stem>_blast.tsv` naming, directory fallback, exact 14-column table
+  and result text, worker errors) in `rust/src/pages/blast_xml_to_table.rs`;
+  the shared converter also implements the backend TBtools `tb` and summary
+  modes with Java double and HashMap-order parity. All other tools still open
+  a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

@@ -1,0 +1,3 @@
+Query_def	Query_len	Subject_id	Subject_def	Subject_accession	Subject_Len	WeightCoverage	Subject_Min_evalue	Subject_Mean_evalue	Subject_Max_evalue	Query_Start	Query_End	Subject_Start	Subject_End	Min_Identity	Max_Identity	Min_BitScore	Max_BitScore	Query_NonOverlapped_Hsp_Num	Subject_NonOverlapped_Hsp_Num	Query_Confident_AlignLen	Subject_Confident_AlignLen
+p1 protein query one	80	gnl|BL_ORD_ID|0	ps1 protein subject one	0	145	0.9875	2.65068E-59	2.65068E-59	2.65068E-59	1	79	31	109	0.9746835443037974	0.9746835443037974	165.236	165.236	1	1	79	79
+p2 protein query two	50	gnl|BL_ORD_ID|1	ps2 protein subject two	1	100	0.8	1.60982E-29	1.60982E-29	1.60982E-29	6	45	1	40	1.0	1.0	87.0409	87.0409	1	1	40	40

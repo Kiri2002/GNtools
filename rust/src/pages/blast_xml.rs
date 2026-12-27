@@ -1,6 +1,13 @@
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
+use std::sync::OnceLock;
+
+use regex::Regex;
+
+use super::tau_calc::java_double_to_string;
 
 const BLAST_HEADER: &str = "QueryID\tSubjectID\tIdentity\tAlignmentLen\tMismatch\tGapOpen\tQueryStart\tQueryEnd\tSubjectStart\tSubjectEnd\tE-value\tBitScore\tSubjectDefID\tSubjectDef";
+const TB_HEADER: &str = "Query_def\tQuery_len\tSubject_id\tSubject_def\tSubject_accession\tSubject_Len\tWeightCoverage\tSubject_Min_evalue\tSubject_Mean_evalue\tSubject_Max_evalue\tQuery_Start\tQuery_End\tSubject_Start\tSubject_End\tMin_Identity\tMax_Identity\tMin_BitScore\tMax_BitScore\tQuery_NonOverlapped_Hsp_Num\tSubject_NonOverlapped_Hsp_Num\tQuery_Confident_AlignLen\tSubject_Confident_AlignLen";
 
 #[derive(Debug, Clone, Default)]
 struct Node {
@@ -292,7 +299,7 @@ struct IterationXml {
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct BlastXml {
-    program: String,
+    program: Option<String>,
     version: String,
     reference: String,
     db: String,
@@ -382,7 +389,7 @@ pub(crate) fn parse(xml_bytes: &[u8]) -> Result<BlastXml, String> {
         }
     }
     Ok(BlastXml {
-        program: child_text(&root, "BlastOutput_program").unwrap_or_default(),
+        program: child_text(&root, "BlastOutput_program"),
         version: child_text(&root, "BlastOutput_version").unwrap_or_default(),
         reference: child_text(&root, "BlastOutput_reference").unwrap_or_default(),
         db: child_text(&root, "BlastOutput_db").unwrap_or_default(),
@@ -446,10 +453,303 @@ fn java_decimal_format(value: f64, max_fraction_digits: usize) -> String {
     text
 }
 
-fn required<'a>(value: &'a Option<String>, field: &str) -> Result<&'a str, String> {
+fn required<'a>(value: &'a Option<String>, field: &str, mode: &str) -> Result<&'a str, String> {
     value.as_deref().ok_or_else(|| {
-        format!("BLAST XML is missing <{field}> required by the 'blast' output mode")
+        format!("BLAST XML is missing <{field}> required by the '{mode}' output mode")
     })
+}
+
+#[derive(Clone, Copy)]
+struct Position {
+    start: i64,
+    end: i64,
+}
+
+fn overlaps(position: &Position, seen_positions: &[Position]) -> bool {
+    for seen in seen_positions {
+        let min_start = position.start.min(seen.start);
+        let max_end = position.end.max(seen.end);
+        if max_end - min_start > (position.end - position.start) + (seen.end - seen.start) {
+            continue;
+        }
+        return true;
+    }
+    false
+}
+
+struct HitStatistics {
+    confidence_query_coverage: f64,
+    confidence_subject_coverage: f64,
+    min_evalue: f64,
+    max_evalue: f64,
+    min_bit_score: f64,
+    max_bit_score: f64,
+    min_identity_percent: f64,
+    max_identity_percent: f64,
+    min_query_start: i64,
+    max_query_end: i64,
+    min_subject_start: i64,
+    max_subject_end: i64,
+    query_non_overlapped_hsp_num: usize,
+    subject_non_overlapped_hsp_num: usize,
+    cumulate_query_confidence_alignment_len: i64,
+    cumulate_subject_confidence_alignment_len: i64,
+}
+
+fn float_value(value: Option<&str>) -> Option<f64> {
+    value.and_then(|text| text.trim().parse::<f64>().ok())
+}
+
+fn integer_value(value: Option<&str>) -> Option<i64> {
+    value.and_then(|text| text.trim().parse::<i64>().ok())
+}
+
+fn hit_statistics(hit: &HitXml, query_len: Option<&str>) -> Result<HitStatistics, String> {
+    let total = hit.hsps.len();
+    if total == 0 {
+        return Err("hit has no HSPs".to_string());
+    }
+    let mut subject_positions = Vec::with_capacity(total);
+    let mut query_positions = Vec::with_capacity(total);
+    let mut min_evalue = f64::MAX;
+    let mut max_evalue = -f64::MAX;
+    let mut min_bit_score = f64::MAX;
+    let mut max_bit_score = -f64::MAX;
+    let mut min_identity = f64::MAX;
+    let mut max_identity = -f64::MAX;
+    for hsp in &hit.hsps {
+        let evalue =
+            float_value(hsp.evalue.as_deref()).ok_or_else(|| "invalid e-value".to_string())?;
+        let bit_score =
+            float_value(hsp.bit_score.as_deref()).ok_or_else(|| "invalid bit score".to_string())?;
+        let positive = float_value(hsp.positive.as_deref())
+            .ok_or_else(|| "invalid positive count".to_string())?;
+        let align_len = float_value(hsp.align_len.as_deref())
+            .ok_or_else(|| "invalid alignment length".to_string())?;
+        let identity = positive / align_len;
+        if min_identity > identity {
+            min_identity = identity;
+        }
+        if max_identity < identity {
+            max_identity = identity;
+        }
+        if min_evalue > evalue {
+            min_evalue = evalue;
+        }
+        if max_evalue < evalue {
+            max_evalue = evalue;
+        }
+        if min_bit_score > bit_score {
+            min_bit_score = bit_score;
+        }
+        if max_bit_score < bit_score {
+            max_bit_score = bit_score;
+        }
+        let mut query_start = integer_value(hsp.query_from.as_deref())
+            .ok_or_else(|| "invalid query start".to_string())?;
+        let mut query_end = integer_value(hsp.query_to.as_deref())
+            .ok_or_else(|| "invalid query end".to_string())?;
+        let mut subject_start = integer_value(hsp.hit_from.as_deref())
+            .ok_or_else(|| "invalid subject start".to_string())?;
+        let mut subject_end = integer_value(hsp.hit_to.as_deref())
+            .ok_or_else(|| "invalid subject end".to_string())?;
+        if query_start > query_end {
+            std::mem::swap(&mut query_start, &mut query_end);
+        }
+        if subject_start > subject_end {
+            std::mem::swap(&mut subject_start, &mut subject_end);
+        }
+        query_positions.push(Position {
+            start: query_start,
+            end: query_end,
+        });
+        subject_positions.push(Position {
+            start: subject_start,
+            end: subject_end,
+        });
+    }
+    subject_positions.sort_by_key(|position| (-(position.end - position.start), position.start));
+    query_positions.sort_by_key(|position| (-(position.end - position.start), position.start));
+
+    let mut min_query_start = i64::MAX;
+    let mut max_query_end = i64::MIN;
+    let mut min_subject_start = i64::MAX;
+    let mut max_subject_end = i64::MIN;
+    let mut query_non_overlap = 0usize;
+    let mut subject_non_overlap = 0usize;
+
+    let previous_subject = subject_positions[0];
+    let previous_query = query_positions[0];
+    let mut cumulate_query_len = previous_query.end - previous_query.start + 1;
+    let mut cumulate_subject_len = previous_subject.end - previous_subject.start + 1;
+    if min_subject_start > previous_subject.start {
+        min_subject_start = previous_subject.start;
+    }
+    if max_subject_end < previous_subject.end {
+        max_subject_end = previous_subject.end;
+    }
+    if min_query_start > previous_query.start {
+        min_query_start = previous_query.start;
+    }
+    if max_query_end < previous_query.end {
+        max_query_end = previous_query.end;
+    }
+    query_non_overlap += 1;
+    subject_non_overlap += 1;
+    let mut seen_subject = vec![previous_subject];
+    let mut seen_query = vec![previous_query];
+    for index in 1..total {
+        let current_subject = subject_positions[index];
+        if !overlaps(&current_subject, &seen_subject) {
+            cumulate_subject_len += current_subject.end - current_subject.start + 1;
+            seen_subject.push(current_subject);
+            if min_subject_start > current_subject.start {
+                min_subject_start = current_subject.start;
+            }
+            if max_subject_end < current_subject.end {
+                max_subject_end = current_subject.end;
+            }
+            subject_non_overlap += 1;
+        }
+        let current_query = query_positions[index];
+        if overlaps(&current_query, &seen_query) {
+            continue;
+        }
+        cumulate_query_len += current_query.end - current_query.start + 1;
+        seen_query.push(current_query);
+        if min_query_start > current_query.start {
+            min_query_start = current_query.start;
+        }
+        if max_query_end < current_query.end {
+            max_query_end = current_query.end;
+        }
+        query_non_overlap += 1;
+    }
+    let parsed_query_len =
+        float_value(query_len).ok_or_else(|| "invalid query length".to_string())?;
+    let (confidence_query_coverage, confidence_subject_coverage) = if parsed_query_len <= 0.0 {
+        (-10.0, -10.0)
+    } else {
+        let subject_len =
+            float_value(hit.len.as_deref()).ok_or_else(|| "invalid subject length".to_string())?;
+        (
+            cumulate_query_len as f64 / parsed_query_len,
+            cumulate_subject_len as f64 / subject_len,
+        )
+    };
+    Ok(HitStatistics {
+        confidence_query_coverage,
+        confidence_subject_coverage,
+        min_evalue,
+        max_evalue,
+        min_bit_score,
+        max_bit_score,
+        min_identity_percent: min_identity,
+        max_identity_percent: max_identity,
+        min_query_start,
+        max_query_end,
+        min_subject_start,
+        max_subject_end,
+        query_non_overlapped_hsp_num: query_non_overlap,
+        subject_non_overlapped_hsp_num: subject_non_overlap,
+        cumulate_query_confidence_alignment_len: cumulate_query_len,
+        cumulate_subject_confidence_alignment_len: cumulate_subject_len,
+    })
+}
+
+fn java_trim(text: &str) -> String {
+    text.trim_matches(|character: char| character <= ' ')
+        .to_string()
+}
+
+fn hit_log_value(value: Option<&str>) -> &str {
+    value.unwrap_or("None")
+}
+
+fn java_string_hash(value: &str) -> u32 {
+    let mut result = 0u32;
+    for unit in value.encode_utf16() {
+        result = result.wrapping_mul(31).wrapping_add(unit as u32);
+    }
+    result
+}
+
+fn java_spread(hash_value: u32) -> u32 {
+    hash_value ^ (hash_value >> 16)
+}
+
+struct JavaHashMapOrder {
+    capacity: usize,
+    threshold: usize,
+    buckets: Vec<Vec<String>>,
+    members: HashSet<String>,
+}
+
+impl JavaHashMapOrder {
+    fn new() -> Self {
+        Self {
+            capacity: 16,
+            threshold: 12,
+            buckets: vec![Vec::new(); 16],
+            members: HashSet::new(),
+        }
+    }
+
+    fn add(&mut self, value: String) {
+        if self.members.contains(&value) {
+            return;
+        }
+        let index = (java_spread(java_string_hash(&value)) as usize) & (self.capacity - 1);
+        self.buckets[index].push(value.clone());
+        self.members.insert(value);
+        if self.members.len() > self.threshold {
+            self.resize();
+        }
+    }
+
+    fn resize(&mut self) {
+        let old_buckets = std::mem::take(&mut self.buckets);
+        self.capacity *= 2;
+        self.threshold = self.capacity * 3 / 4;
+        self.buckets = vec![Vec::new(); self.capacity];
+        for bucket in old_buckets {
+            for value in bucket {
+                let index = (java_spread(java_string_hash(&value)) as usize) & (self.capacity - 1);
+                self.buckets[index].push(value);
+            }
+        }
+    }
+
+    fn keys(&self) -> Vec<String> {
+        self.buckets.iter().flatten().cloned().collect()
+    }
+}
+
+fn bracket_pattern() -> &'static Regex {
+    static PATTERN: OnceLock<Regex> = OnceLock::new();
+    PATTERN.get_or_init(|| Regex::new(r"\[[^ \t\n\x0B\f\r]+ [^ \t\n\x0B\f\r]+\]").unwrap())
+}
+
+fn filtered_word(word: &str) -> bool {
+    matches!(
+        word.to_lowercase().as_str(),
+        "protein"
+            | "proteins"
+            | "predicted"
+            | "putative"
+            | "like"
+            | "of"
+            | "probable"
+            | "from"
+            | "isoform"
+            | "the"
+            | "to"
+            | "member"
+            | "recname:"
+            | "altname:"
+            | "flags:"
+            | "precursor"
+    )
 }
 
 impl BlastXml {
@@ -468,14 +768,14 @@ impl BlastXml {
         output.push('\n');
         let mut rows = 0usize;
         for iteration in &self.iterations {
-            let query_def = required(&iteration.query_title, "Iteration_query-def")?;
+            let query_def = required(&iteration.query_title, "Iteration_query-def", "blast")?;
             let query_id = java_split_ws(query_def, 0)
                 .into_iter()
                 .next()
                 .unwrap_or_default();
             for hit in &iteration.hits {
                 let subject_id = hit.id.clone().unwrap_or_else(|| "null".to_string());
-                let hit_def = required(&hit.def, "Hit_def")?;
+                let hit_def = required(&hit.def, "Hit_def", "blast")?;
                 let hit_def_parts = java_split_ws(hit_def, 2);
                 let hit_def_id = hit_def_parts.first().cloned().unwrap_or_default();
                 let hit_def_text = if hit_def_parts.len() == 2 {
@@ -484,9 +784,9 @@ impl BlastXml {
                     "-".to_string()
                 };
                 for hsp in &hit.hsps {
-                    let align_len_text = required(&hsp.align_len, "Hsp_align-len")?;
-                    let identity_text = required(&hsp.identity, "Hsp_identity")?;
-                    let bit_score_text = required(&hsp.bit_score, "Hsp_bit-score")?;
+                    let align_len_text = required(&hsp.align_len, "Hsp_align-len", "blast")?;
+                    let identity_text = required(&hsp.identity, "Hsp_identity", "blast")?;
+                    let bit_score_text = required(&hsp.bit_score, "Hsp_bit-score", "blast")?;
                     let align_len = align_len_text.trim().parse::<i64>().map_err(|_| {
                         format!("invalid literal for int() with base 10: {align_len_text:?}")
                     })?;
@@ -518,6 +818,163 @@ impl BlastXml {
                     rows += 1;
                 }
             }
+        }
+        Ok((output, rows))
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn tb_table(&self, log: &mut dyn FnMut(&str)) -> Result<(String, usize), String> {
+        let program = self.program.as_deref().ok_or_else(|| {
+            "Input BLAST XML file contains no header info before <Iteration> (missing <BlastOutput_program>)".to_string()
+        })?;
+        let lowered = program.to_lowercase();
+        if !["blastn", "blastp", "blastx", "tblastn", "tblastx"].contains(&lowered.as_str()) {
+            return Err(format!(
+                "Unsupported BLAST program '{program}' in BlastOutput_program; expected one of blastn, blastp, blastx, tblastn, tblastx"
+            ));
+        }
+        let mut output = String::from(TB_HEADER);
+        output.push('\n');
+        let mut rows = 0usize;
+        for iteration in &self.iterations {
+            let prefix = format!(
+                "{}\t{}\t",
+                iteration.query_title.as_deref().unwrap_or("null"),
+                iteration.query_len.as_deref().unwrap_or("null")
+            );
+            for hit in &iteration.hits {
+                match hit_statistics(hit, iteration.query_len.as_deref()) {
+                    Ok(stats) => {
+                        let columns = [
+                            format!("{prefix}{}", hit.id.as_deref().unwrap_or("null")),
+                            hit.def.clone().unwrap_or_else(|| "null".to_string()),
+                            hit.accession.clone().unwrap_or_else(|| "null".to_string()),
+                            hit.len.clone().unwrap_or_else(|| "null".to_string()),
+                            java_double_to_string(
+                                stats
+                                    .confidence_query_coverage
+                                    .max(stats.confidence_subject_coverage),
+                            ),
+                            java_double_to_string(stats.min_evalue),
+                            java_double_to_string((stats.min_evalue + stats.max_evalue) / 2.0),
+                            java_double_to_string(stats.max_evalue),
+                            stats.min_query_start.to_string(),
+                            stats.max_query_end.to_string(),
+                            stats.min_subject_start.to_string(),
+                            stats.max_subject_end.to_string(),
+                            java_double_to_string(stats.min_identity_percent),
+                            java_double_to_string(stats.max_identity_percent),
+                            java_double_to_string(stats.min_bit_score),
+                            java_double_to_string(stats.max_bit_score),
+                            stats.query_non_overlapped_hsp_num.to_string(),
+                            stats.subject_non_overlapped_hsp_num.to_string(),
+                            stats.cumulate_query_confidence_alignment_len.to_string(),
+                            stats.cumulate_subject_confidence_alignment_len.to_string(),
+                        ];
+                        output.push_str(&java_trim(&columns.join("\t")));
+                        output.push('\n');
+                        rows += 1;
+                    }
+                    Err(_) => log(&format!(
+                        "[BlastXML] Can not process Hit:==> Hit{{hitNum={}, hitId={}, hitDef={}, hitAccession={}, hitLen={}}}",
+                        hit_log_value(hit.num.as_deref()),
+                        hit_log_value(hit.id.as_deref()),
+                        hit_log_value(hit.def.as_deref()),
+                        hit_log_value(hit.accession.as_deref()),
+                        hit_log_value(hit.len.as_deref()),
+                    )),
+                }
+            }
+        }
+        Ok((output, rows))
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn summary_table(&self, hit_num: usize) -> Result<(String, usize), String> {
+        let mut output = String::new();
+        let mut rows = 0usize;
+        for iteration in &self.iterations {
+            let query_def = required(&iteration.query_title, "Iteration_query-def", "summary")?;
+            let query_def = java_split_ws(query_def, 0)
+                .into_iter()
+                .next()
+                .unwrap_or_default();
+            let lines: Vec<Option<&str>> = iteration
+                .hits
+                .iter()
+                .take(hit_num)
+                .map(|hit| hit.def.as_deref())
+                .collect();
+            if lines.is_empty() {
+                output.push_str(&query_def);
+                output.push_str("\tNo Hit Found\tNA");
+                for _ in 0..6 {
+                    output.push_str("\tNA");
+                }
+                output.push('\n');
+                rows += 1;
+                continue;
+            }
+            let mut counts: HashMap<String, i64> = HashMap::new();
+            let mut order = JavaHashMapOrder::new();
+            for line in &lines {
+                let Some(line) = *line else {
+                    return Err(
+                        "BLAST XML is missing <Hit_def> required by the 'summary' output mode"
+                            .to_string(),
+                    );
+                };
+                let mut text = line;
+                if let Some(index) = text.find("OS=") {
+                    text = &text[..index];
+                }
+                let replaced = text.replace("Full=", "");
+                let cleaned = bracket_pattern().replace_all(&replaced, "");
+                for word in java_split_ws(&cleaned, 0) {
+                    if word.chars().count() < 2 || filtered_word(&word) {
+                        continue;
+                    }
+                    if let Some(count) = counts.get_mut(&word) {
+                        *count += 1;
+                        continue;
+                    }
+                    counts.insert(word.clone(), 1);
+                    order.add(word);
+                }
+            }
+            let mut ordered = order.keys();
+            ordered.sort_by(|left, right| counts[right].cmp(&counts[left]));
+            if ordered.is_empty() {
+                return Err(format!(
+                    "Cannot build the 'summary' table: query '{query_def}' has hit definitions without any usable word"
+                ));
+            }
+            if ordered.len() < 2 {
+                output.push_str(&format!(
+                    "{query_def}\t{}({})\t",
+                    ordered[0], counts[&ordered[0]]
+                ));
+            } else {
+                output.push_str(&format!(
+                    "{query_def}\t{}({})\t{}({})",
+                    ordered[0], counts[&ordered[0]], ordered[1], counts[&ordered[1]]
+                ));
+            }
+            let mut index = 5i32;
+            for line in &lines {
+                if index < 0 {
+                    break;
+                }
+                index -= 1;
+                output.push('\t');
+                output.push_str(line.unwrap_or("None"));
+            }
+            while index > 0 {
+                index -= 1;
+                output.push_str("\tNA");
+            }
+            output.push('\n');
+            rows += 1;
         }
         Ok((output, rows))
     }
@@ -676,7 +1133,10 @@ impl BlastXml {
             })
             .collect();
         let report = object(vec![
-            ("program", Json::String(self.program.clone())),
+            (
+                "program",
+                Json::String(self.program.clone().unwrap_or_default()),
+            ),
             ("version", Json::String(self.version.clone())),
             ("reference", Json::String(self.reference.clone())),
             (
@@ -862,6 +1322,53 @@ mod tests {
                 "json mismatch for {label}"
             );
         }
+    }
+
+    #[test]
+    fn tb_and_summary_conversions_match_python_fixtures() {
+        for label in ["dna", "prot"] {
+            let xml = std::fs::read(fixture(&format!("{label}.xml"))).unwrap();
+            let parsed = parse(&xml).unwrap();
+            let mut logs = Vec::new();
+            let (table, rows) = parsed
+                .tb_table(&mut |message| logs.push(message.to_string()))
+                .unwrap();
+            assert_eq!(
+                table,
+                std::fs::read_to_string(fixture(&format!("{label}_tb.tsv"))).unwrap(),
+                "tb mismatch for {label}"
+            );
+            assert_eq!(rows, 2);
+            assert!(logs.is_empty());
+
+            let (summary, rows) = parsed.summary_table(20).unwrap();
+            assert_eq!(
+                summary,
+                std::fs::read_to_string(fixture(&format!("{label}_summary.tsv"))).unwrap(),
+                "summary mismatch for {label}"
+            );
+            assert_eq!(rows, 2);
+        }
+    }
+
+    #[test]
+    fn tb_and_summary_edge_cases_match_python() {
+        let no_hits = b"<BlastOutput><BlastOutput_program>blastn</BlastOutput_program><BlastOutput_iterations><Iteration><Iteration_query-def>q1 query one</Iteration_query-def><Iteration_query-len>10</Iteration_query-len><Iteration_hits></Iteration_hits></Iteration></BlastOutput_iterations></BlastOutput>";
+        let parsed = parse(no_hits).unwrap();
+        let (summary, rows) = parsed.summary_table(20).unwrap();
+        assert_eq!(summary, "q1\tNo Hit Found\tNA\tNA\tNA\tNA\tNA\tNA\tNA\n");
+        assert_eq!(rows, 1);
+
+        let missing_program = b"<BlastOutput><BlastOutput_iterations><Iteration><Iteration_query-def>q1</Iteration_query-def><Iteration_query-len>10</Iteration_query-len><Iteration_hits></Iteration_hits></Iteration></BlastOutput_iterations></BlastOutput>";
+        let parsed = parse(missing_program).unwrap();
+        assert_eq!(
+            parsed.tb_table(&mut |_| {}).unwrap_err(),
+            "Input BLAST XML file contains no header info before <Iteration> (missing <BlastOutput_program>)"
+        );
+        assert_eq!(
+            parsed.summary_table(20).unwrap().0,
+            "q1\tNo Hit Found\tNA\tNA\tNA\tNA\tNA\tNA\tNA\n"
+        );
     }
 
     #[test]

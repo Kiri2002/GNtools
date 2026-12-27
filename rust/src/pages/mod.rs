@@ -11,6 +11,7 @@ pub mod batch_string_replace;
 pub mod blast_defaults;
 pub mod blast_query_vs_subject;
 pub mod blast_xml;
+pub mod blast_xml_to_table;
 pub mod expression_calculate;
 pub mod expression_correlation;
 pub mod fasta_extract_recommended;
@@ -71,6 +72,7 @@ pub fn is_implemented(title: &str) -> bool {
         title,
         "Batch String Replace"
             | "BLAST Query vs Subject"
+            | "BLASTXML to Table"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
             | "Fasta Extract (Recommended)"
@@ -131,6 +133,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
     match title {
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
+        "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
@@ -5458,6 +5461,117 @@ mod tests {
                 text.starts_with("# BLAST Query vs Subject\n\nError:\n")
             });
             assert!(result.starts_with("# BLAST Query vs Subject\n\nError:\n"));
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // BLASTXML to Table: missing input, automatic output naming,
+        // explicit and directory output handling, exact table/result output
+        // and malformed-XML worker errors.
+        {
+            let loaded = load_page_in(&["BLAST"], "BLASTXML to Table");
+            super::setup(&loaded.builder, &window, "BLASTXML to Table")
+                .expect("BLASTXML to Table setup should find all widgets");
+            let work_dir = temp_path("blast-xml-to-table-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/blast_query_vs_subject");
+            let dna_xml = work_dir.join("dna.xml");
+            let prot_xml = work_dir.join("prot.xml");
+            std::fs::copy(fixture_dir.join("dna.xml"), &dna_xml).unwrap();
+            std::fs::copy(fixture_dir.join("prot.xml"), &prot_xml).unwrap();
+            let dna_expected = std::fs::read_to_string(fixture_dir.join("dna.tsv")).unwrap();
+            let prot_expected = std::fs::read_to_string(fixture_dir.join("prot.tsv")).unwrap();
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_xml_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_table_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(log.contains("[BlastXmlTable] Error: BLAST XML file not found: (not set)"));
+
+            input_entry.set_text(&dna_xml.to_string_lossy());
+            let default_tsv = work_dir.join("dna_blast.tsv");
+            assert_eq!(
+                output_entry.text().to_string(),
+                default_tsv.to_string_lossy()
+            );
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BlastXmlTable] Output: {}",
+                    default_tsv.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[BlastXmlTable] Starting: {} (Blast+ tabular) -> {}",
+                dna_xml.display(),
+                default_tsv.display()
+            )));
+            assert!(log.contains("[BlastXmlTable] Finished: 2 row(s)."));
+            assert!(log.contains(&format!(
+                "[BlastXML] blast table written to {} (2 rows)",
+                default_tsv.display()
+            )));
+            assert_eq!(std::fs::read_to_string(&default_tsv).unwrap(), dna_expected);
+            let preview = crate::pages::blast_defaults::head_lines(&default_tsv, 500);
+            assert_eq!(
+                read_view(&result_view),
+                format!(
+                    "# BLASTXML to Table\nInput: {}\nFormat: BLAST tabular (outfmt 6)\nOutput: {}\nRows: 2\n\n{}",
+                    dna_xml.display(),
+                    default_tsv.display(),
+                    preview
+                )
+            );
+            assert!(run_button.is_sensitive());
+
+            let custom_tsv = work_dir.join("custom.tsv");
+            output_entry.set_text(&custom_tsv.to_string_lossy());
+            input_entry.set_text(&prot_xml.to_string_lossy());
+            assert_eq!(
+                output_entry.text().to_string(),
+                custom_tsv.to_string_lossy()
+            );
+            run_button.emit_clicked();
+            wait_for_result(&log_view, |text| {
+                text.contains(&format!("[BlastXmlTable] Output: {}", custom_tsv.display()))
+            });
+            assert_eq!(std::fs::read_to_string(&custom_tsv).unwrap(), prot_expected);
+
+            let out_dir = work_dir.join("outdir");
+            std::fs::create_dir_all(&out_dir).unwrap();
+            output_entry.set_text(&out_dir.to_string_lossy());
+            let fallback_tsv = work_dir.join("prot_blast.tsv");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BlastXmlTable] Output: {}",
+                    fallback_tsv.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[BlastXmlTable] Starting: {} (Blast+ tabular) -> {}",
+                prot_xml.display(),
+                fallback_tsv.display()
+            )));
+            assert_eq!(
+                std::fs::read_to_string(&fallback_tsv).unwrap(),
+                prot_expected
+            );
+
+            let broken_xml = work_dir.join("broken.xml");
+            std::fs::write(&broken_xml, "<BlastOutput><BlastOutput_iterations>").unwrap();
+            input_entry.set_text(&broken_xml.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# BLASTXML to Table\n\nError:\n")
+            });
+            assert!(result.starts_with("# BLASTXML to Table\n\nError:\n"));
+            assert!(read_view(&log_view).contains("[BlastXmlTable] Error:"));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
