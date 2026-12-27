@@ -82,13 +82,12 @@ jobs:
           msystem: UCRT64
           update: true
           install: >-
-            meson
-            ninja
             mingw-w64-ucrt-x86_64-gcc
             mingw-w64-ucrt-x86_64-gettext-tools
             mingw-w64-ucrt-x86_64-glib2
             mingw-w64-ucrt-x86_64-gtk4
             mingw-w64-ucrt-x86_64-libadwaita
+            mingw-w64-ucrt-x86_64-meson
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-rust
 
@@ -102,6 +101,7 @@ jobs:
             command -v meson || true
             meson --version || true
             command -v ninja || true
+            command -v python3 || true
             rustc --version || true
             cargo --version || true
             pkg-config --modversion gtk4 || true
@@ -132,13 +132,16 @@ jobs:
 
   macos_arm64:
     name: macOS arm64 (Apple Silicon)
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 90
     env:
       HOMEBREW_NO_AUTO_UPDATE: "1"
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Verify Apple Silicon runner
+        run: test "$(uname -m)" = "arm64"
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
