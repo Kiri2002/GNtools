@@ -1,13 +1,13 @@
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::fs::File;
-use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::io::Read;
+use std::path::Path;
 use std::rc::Rc;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use regex::{Regex, RegexBuilder};
 
 use super::RunState;
 use super::table_cast::py_splitlines;
@@ -15,8 +15,6 @@ use super::table_cast::py_splitlines;
 const DEFAULT_ID_TEXT: &str = "# One ID per line (lines starting with # are ignored), e.g.\n# Unigene_1\n# Unigene_2\n# Or a chromosomal range:  ID, start, end\n# Chr_1, 100000, 102000\n";
 const ID_FILE_LINE_LIMIT: usize = 10_000;
 const DIALOG_PREVIEW_CHARS: usize = 50_000;
-
-static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
 fn sanitize_ids(raw_text: &str) -> Vec<String> {
     let mut clean_ids = Vec::new();
@@ -47,57 +45,28 @@ fn sanitize_ids(raw_text: &str) -> Vec<String> {
     clean_ids
 }
 
-fn seqkit_args(
-    pattern_file: &str,
-    input: &str,
-    output: &str,
-    filter: bool,
-    contain: bool,
-    case_insensitive: bool,
-) -> Vec<String> {
-    let mut args = vec![
-        "grep".to_string(),
-        "-f".to_string(),
-        pattern_file.to_string(),
-        input.to_string(),
-        "-o".to_string(),
-        output.to_string(),
-    ];
-    if filter {
-        args.push("-v".to_string());
-    }
-    if contain {
-        args.push("-r".to_string());
-    }
-    if case_insensitive {
-        args.push("-i".to_string());
-    }
-    args
+enum PatternMatcher {
+    Exact(HashSet<Vec<u8>>),
+    Folded(HashSet<String>),
+    Regex(Vec<Regex>),
 }
 
-struct TempPatternFile {
-    path: PathBuf,
-}
-
-impl Drop for TempPatternFile {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.path);
+fn same_file(input: &Path, output: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if let (Ok(input_meta), Ok(output_meta)) =
+            (std::fs::metadata(input), std::fs::metadata(output))
+        {
+            if input_meta.dev() == output_meta.dev() && input_meta.ino() == output_meta.ino() {
+                return true;
+            }
+        }
     }
-}
-
-fn write_pattern_file(ids: &[String]) -> Result<TempPatternFile, String> {
-    let unique = format!(
-        "gntools-rs-ids-{}-{}.txt",
-        std::process::id(),
-        NEXT_TEMP_ID.fetch_add(1, Ordering::Relaxed)
-    );
-    let pattern_file = TempPatternFile {
-        path: std::env::temp_dir().join(unique),
-    };
-    let mut file = File::create(&pattern_file.path).map_err(|error| error.to_string())?;
-    file.write_all(ids.join("\n").as_bytes())
-        .map_err(|error| error.to_string())?;
-    Ok(pattern_file)
+    match (std::fs::canonicalize(input), std::fs::canonicalize(output)) {
+        (Ok(input_path), Ok(output_path)) => input_path == output_path,
+        _ => false,
+    }
 }
 
 fn run_extraction(
@@ -108,27 +77,59 @@ fn run_extraction(
     contain: bool,
     case_insensitive: bool,
 ) -> Result<String, String> {
-    let pattern_file = write_pattern_file(ids)?;
-    let pattern_path = pattern_file.path.to_string_lossy();
-    let args = seqkit_args(
-        &pattern_path,
-        input,
-        output,
-        filter,
-        contain,
-        case_insensitive,
-    );
-    let result = Command::new("seqkit")
-        .args(&args)
-        .output()
-        .map_err(|error| error.to_string())?;
-    let stdout = String::from_utf8_lossy(&result.stdout).into_owned();
-    let stderr = String::from_utf8_lossy(&result.stderr).into_owned();
-    if result.status.success() {
-        Ok(format!("{stdout}{stderr}"))
-    } else {
-        Err(stderr)
+    let input_path = Path::new(input);
+    let output_path = Path::new(output);
+    if same_file(input_path, output_path) {
+        return Err("input and output files cannot be the same".to_string());
     }
+    let patterns = if contain {
+        let mut regexes = Vec::with_capacity(ids.len());
+        for id in ids {
+            match RegexBuilder::new(id)
+                .case_insensitive(case_insensitive)
+                .build()
+            {
+                Ok(regex) => regexes.push(regex),
+                Err(error) => {
+                    return Err(format!("invalid regular expression '{id}': {error}"));
+                }
+            }
+        }
+        PatternMatcher::Regex(regexes)
+    } else if case_insensitive {
+        PatternMatcher::Folded(ids.iter().map(|id| id.to_lowercase()).collect())
+    } else {
+        PatternMatcher::Exact(ids.iter().map(|id| id.as_bytes().to_vec()).collect())
+    };
+    let mut reader = mmft::open(input_path).map_err(|error| error.to_string())?;
+    let mut writer = mmft::Out::open(output_path, 1).map_err(|error| error.to_string())?;
+    while let Some(record) = reader.next().map_err(|error| error.to_string())? {
+        let matched = match &patterns {
+            PatternMatcher::Exact(ids) => ids.contains(record.id()),
+            PatternMatcher::Folded(ids) => {
+                ids.contains(&String::from_utf8_lossy(record.id()).to_lowercase())
+            }
+            PatternMatcher::Regex(regexes) => {
+                let record_id = String::from_utf8_lossy(record.id());
+                regexes.iter().any(|regex| regex.is_match(&record_id))
+            }
+        };
+        if matched == filter {
+            continue;
+        }
+        let bases = record.bases();
+        if let Some(qual) = record.qual {
+            writer
+                .fastq(record.head, &bases, qual)
+                .map_err(|error| error.to_string())?;
+        } else {
+            writer
+                .fasta(record.head, &bases, 60)
+                .map_err(|error| error.to_string())?;
+        }
+    }
+    writer.finish().map_err(|error| error.to_string())?;
+    Ok(format!("[INFO] {} patterns loaded from file\n", ids.len()))
 }
 
 fn id_list_file_text(path: &Path) -> Result<String, String> {
@@ -239,7 +240,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
     mode_extract.set_active(true);
     match_mode.set_active(true);
     // The Python controller enables this checkbox but never passes a
-    // full-word option to seqkit.
+    // full-word option to the extraction matcher.
     opt_full_word.set_active(true);
 
     bind_file_chooser(
@@ -408,6 +409,7 @@ fn bind_file_chooser(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
     use std::sync::atomic::{AtomicU64, Ordering};
 
     static NEXT_ID: AtomicU64 = AtomicU64::new(0);
@@ -420,18 +422,6 @@ mod tests {
             name
         );
         std::env::temp_dir().join(unique)
-    }
-
-    fn seqkit_available() -> bool {
-        Command::new("seqkit")
-            .arg("version")
-            .output()
-            .map(|output| output.status.success())
-            .unwrap_or(false)
-    }
-
-    fn strings(values: &[&str]) -> Vec<String> {
-        values.iter().map(|value| (*value).to_string()).collect()
     }
 
     #[test]
@@ -453,79 +443,6 @@ mod tests {
             ]
         );
         assert!(sanitize_ids(DEFAULT_ID_TEXT).is_empty());
-    }
-
-    #[test]
-    fn seqkit_command_arguments_match_python() {
-        assert_eq!(
-            seqkit_args(
-                "/tmp/ids.txt",
-                "/tmp/in.fa",
-                "/tmp/out.fa",
-                false,
-                false,
-                false
-            ),
-            strings(&[
-                "grep",
-                "-f",
-                "/tmp/ids.txt",
-                "/tmp/in.fa",
-                "-o",
-                "/tmp/out.fa",
-            ])
-        );
-        assert_eq!(
-            seqkit_args(
-                "/tmp/ids.txt",
-                "/tmp/in.fa",
-                "/tmp/out.fa",
-                true,
-                false,
-                false
-            ),
-            strings(&[
-                "grep",
-                "-f",
-                "/tmp/ids.txt",
-                "/tmp/in.fa",
-                "-o",
-                "/tmp/out.fa",
-                "-v",
-            ])
-        );
-        assert_eq!(
-            seqkit_args(
-                "/tmp/ids.txt",
-                "/tmp/in.fa",
-                "/tmp/out.fa",
-                false,
-                true,
-                true
-            ),
-            strings(&[
-                "grep",
-                "-f",
-                "/tmp/ids.txt",
-                "/tmp/in.fa",
-                "-o",
-                "/tmp/out.fa",
-                "-r",
-                "-i",
-            ])
-        );
-    }
-
-    #[test]
-    fn pattern_file_content_and_cleanup_match_python() {
-        let pattern_file = write_pattern_file(&["Seq1".to_string(), "Seq3".to_string()]).unwrap();
-        assert_eq!(
-            std::fs::read_to_string(&pattern_file.path).unwrap(),
-            "Seq1\nSeq3"
-        );
-        let path = pattern_file.path.clone();
-        drop(pattern_file);
-        assert!(!path.exists());
     }
 
     #[test]
@@ -560,12 +477,8 @@ mod tests {
     }
 
     #[test]
-    fn seqkit_extraction_matches_python() {
-        if !seqkit_available() {
-            eprintln!("skipping seqkit extraction test: seqkit not available");
-            return;
-        }
-        let root = temp_path("seqkit");
+    fn mmft_extraction_matches_seqkit_exact_filter_regex_and_case_rules() {
+        let root = temp_path("mmft");
         std::fs::create_dir_all(&root).unwrap();
         let input = root.join("input.fa");
         let output = root.join("output.fa");
@@ -583,7 +496,7 @@ mod tests {
             std::fs::read_to_string(&output).unwrap(),
             ">Seq1 desc\nACGT\n>Seq3\nGGGG\n"
         );
-        assert!(info.contains("2 patterns loaded"), "{info:?}");
+        assert_eq!(info, "[INFO] 2 patterns loaded from file\n");
 
         let filtered = root.join("filtered.fa");
         run_extraction(
@@ -599,6 +512,111 @@ mod tests {
             std::fs::read_to_string(&filtered).unwrap(),
             ">Seq2\nTTTT\n>Seq3\nGGGG\n"
         );
+
+        let regex_out = root.join("regex.fa");
+        run_extraction(
+            &input.to_string_lossy(),
+            &regex_out.to_string_lossy(),
+            &["Seq".to_string()],
+            false,
+            true,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&regex_out).unwrap(),
+            ">Seq1 desc\nACGT\n>Seq2\nTTTT\n>Seq3\nGGGG\n"
+        );
+
+        let case_out = root.join("case.fa");
+        run_extraction(
+            &input.to_string_lossy(),
+            &case_out.to_string_lossy(),
+            &["seq1".to_string()],
+            false,
+            false,
+            true,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&case_out).unwrap(),
+            ">Seq1 desc\nACGT\n"
+        );
+
+        let no_case_out = root.join("no-case.fa");
+        run_extraction(
+            &input.to_string_lossy(),
+            &no_case_out.to_string_lossy(),
+            &["seq1".to_string()],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(std::fs::read_to_string(&no_case_out).unwrap(), "");
+
+        let regex_case_out = root.join("regex-case.fa");
+        run_extraction(
+            &input.to_string_lossy(),
+            &regex_case_out.to_string_lossy(),
+            &["seq".to_string()],
+            false,
+            true,
+            true,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&regex_case_out).unwrap(),
+            ">Seq1 desc\nACGT\n>Seq2\nTTTT\n>Seq3\nGGGG\n"
+        );
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn mmft_extraction_preserves_fastq_and_refuses_same_path() {
+        let root = temp_path("mmft-fastq");
+        std::fs::create_dir_all(&root).unwrap();
+        let input = root.join("input.fq");
+        let output = root.join("output.fq");
+        std::fs::write(&input, "@r1 desc\nACGT\n+\nIIII\n@r2\nTTTT\n+\nIIII\n").unwrap();
+        run_extraction(
+            &input.to_string_lossy(),
+            &output.to_string_lossy(),
+            &["r1".to_string()],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&output).unwrap(),
+            "@r1 desc\nACGT\n+\nIIII\n"
+        );
+
+        let original = ">Seq1\nACGT\n>Seq2\nTTTT\n";
+        std::fs::write(&input, original).unwrap();
+        let error = run_extraction(
+            &input.to_string_lossy(),
+            &input.to_string_lossy(),
+            &["Seq1".to_string()],
+            false,
+            false,
+            false,
+        )
+        .unwrap_err();
+        assert_eq!(error, "input and output files cannot be the same");
+        assert_eq!(std::fs::read_to_string(&input).unwrap(), original);
+
+        let invalid = run_extraction(
+            &input.to_string_lossy(),
+            &output.to_string_lossy(),
+            &["(".to_string()],
+            false,
+            true,
+            false,
+        )
+        .unwrap_err();
+        assert!(invalid.contains("invalid regular expression"), "{invalid}");
         let _ = std::fs::remove_dir_all(root);
     }
 }

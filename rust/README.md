@@ -130,15 +130,15 @@ reaches parity.
   and `.Nratio` files, optional prefix/result-only operation,
   1,000,000-character preview truncation, and Result/Log tabs. Input is read
   before outputs are opened, so a matching output suffix is safe.
-- **Fasta Extract (Recommended)** is ported end-to-end: a `seqkit grep`
-  wrapper with ID-list sanitization (header prefixes, `sp|`/`tr|` accession
+- **Fasta Extract (Recommended)** is ported end-to-end with in-process `mmft`
+  extraction: ID-list sanitization (header prefixes, `sp|`/`tr|` accession
   extraction, comma/range pass-through), loaded ID files truncated at 10,000
   lines, Extract/Filter and Match/Contain options, case-insensitive support,
-  temporary pattern files with cleanup, success/error log output, and the
-  optional 50,000-character result dialog. The Full Word Search checkbox is
-  retained and enabled but intentionally not passed to seqkit, matching the
-  Python controller; the Result tab remains unchanged for the same reason.
-  This page requires the external `seqkit` executable.
+  same-path input/output refusal, FASTA/FASTQ record preservation, success/
+  error log output, and the optional 50,000-character result dialog. The Full
+  Word Search checkbox is retained and enabled but intentionally not used,
+  matching the Python controller; the Result tab remains unchanged for the
+  same reason.
 - **GXF ID Prefix** is ported end-to-end: GFF3/GTF detection, ordered
   attribute parsing/writing, chromosome and ID/Parent (GFF3) or
   gene_id/transcript_id (GTF) prefixing, start/end coordinate normalization,

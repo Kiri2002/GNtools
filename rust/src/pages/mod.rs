@@ -2177,7 +2177,7 @@ mod tests {
         }
 
         // Fasta Extract: defaults, missing-form/ID validation, then the
-        // seqkit-backed extraction when seqkit is available.
+        // in-process mmft-backed extraction.
         {
             let loaded = load_page_in(
                 &["Sequence Toolkit", "Fasta Tools"],
@@ -2229,29 +2229,20 @@ mod tests {
                 "Error: No valid IDs found after parsing."
             );
 
-            let seqkit_available = std::process::Command::new("seqkit")
-                .arg("version")
-                .output()
-                .map(|result| result.status.success())
-                .unwrap_or(false);
             id_textview.buffer().set_text("Seq1\nSeq3\n");
             run_button.emit_clicked();
             let log = wait_for_result(&log_view, |text| {
                 text.contains("Extraction completed successfully.")
                     || text.contains("Error during extraction:")
             });
-            if seqkit_available {
-                assert!(
-                    log.contains("Extraction completed successfully."),
-                    "{log:?}"
-                );
-                assert_eq!(
-                    std::fs::read_to_string(&output).unwrap(),
-                    ">Seq1 desc\nACGT\n>Seq3\nGGGG\n"
-                );
-            } else {
-                assert!(log.contains("Error during extraction:"), "{log:?}");
-            }
+            assert!(
+                log.contains("Extraction completed successfully."),
+                "{log:?}"
+            );
+            assert_eq!(
+                std::fs::read_to_string(&output).unwrap(),
+                ">Seq1 desc\nACGT\n>Seq3\nGGGG\n"
+            );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

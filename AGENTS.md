@@ -810,10 +810,11 @@ on the tree button appears only in that mixed case.
   `rust/src/pages/ssrminer.rs`. Fasta Window Stat is ported end-to-end
   (incremental sliding windows, GC/GC-skew/N ratios, prefix directory output
   with three files, 1M preview) in `rust/src/pages/fasta_window_stat.rs`.
-  Fasta Extract (Recommended) is ported end-to-end (seqkit grep wrapper, ID
-  sanitization, 10k-line ID-file truncation, filter/contain/case flags,
-  temporary pattern files, optional 50k result dialog; requires external
-  `seqkit`; the Full Word checkbox is intentionally unused like Python) in
+  Fasta Extract (Recommended) is ported end-to-end (in-process mmft
+  extraction with exact/regex matching, ID sanitization, 10k-line ID-file
+  truncation, filter/contain/case flags, FASTA/FASTQ record preservation,
+  same-path protection, optional 50k result dialog; the Full Word checkbox is
+  intentionally unused like Python) in
   `rust/src/pages/fasta_extract_recommended.rs`. GXF ID Prefix is ported
   end-to-end (GFF3/GTF detection, shared ordered parser/writer, chromosome and
   ID/Parent or gene_id/transcript_id prefixing, coordinate normalization,
