@@ -172,7 +172,7 @@ fn colormap_color(stops: &[(f64, f64, f64)], t: f64) -> (f64, f64, f64) {
     )
 }
 
-fn scale_rows(values: &[Vec<f64>]) -> Vec<Vec<f64>> {
+pub(crate) fn scale_rows(values: &[Vec<f64>]) -> Vec<Vec<f64>> {
     values
         .iter()
         .map(|row| {

@@ -70,6 +70,7 @@ pub mod regions_between_two_genomes;
 pub mod remote_blast;
 pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
+pub mod simple_pca;
 pub mod ssrminer;
 pub mod table_append;
 pub mod table_cast;
@@ -89,6 +90,7 @@ pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
         "Batch String Replace"
+            | "Basic PCA Analysis"
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
             | "Blast Zone"
@@ -223,6 +225,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Pretty Table" => pretty_table::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
+        "Basic PCA Analysis" => simple_pca::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "SSRminer" => ssrminer::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
@@ -7847,6 +7850,104 @@ mod tests {
             assert!(
                 log.contains("[ExpressionPlot] Gene not in matrix: NOPE"),
                 "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Basic PCA Analysis: default active checkboxes and PCAplot.png
+        // output, then an unscaled run with labels off and suffix completion,
+        // then missing-input and malformed-matrix errors.
+        {
+            let loaded = load_page_in(&["Graphics"], "Basic PCA Analysis");
+            super::setup(&loaded.builder, &window, "Basic PCA Analysis")
+                .expect("Basic PCA Analysis setup should find all widgets");
+            let work_dir = temp_path("pca-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let matrix = work_dir.join("pca.tsv");
+            std::fs::write(
+                &matrix,
+                "feature\tS1\tS2\tS3\tS4\nG1\t1\t2\t3\t4\nG2\t4\t3\t2\t1\nG3\t2\t2\t2\t2\nG4\t5\t1\t4\t2\nG5\t3\t5\t2\t4\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let row_names_check: gtk::CheckButton =
+                loaded.builder.object("row_names_check").unwrap();
+            let col_names_check: gtk::CheckButton =
+                loaded.builder.object("col_names_check").unwrap();
+            let scale_check: gtk::CheckButton = loaded.builder.object("scale_check").unwrap();
+            let labels_check: gtk::CheckButton = loaded.builder.object("labels_check").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(row_names_check.is_active());
+            assert!(col_names_check.is_active());
+            assert!(scale_check.is_active());
+            assert!(labels_check.is_active());
+            input_entry.set_text(&matrix.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("PC1: 60.10%"));
+            let output_png = work_dir.join("PCAplot.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# Basic PCA Analysis\nSamples: 4\nFeatures: 5\nPC1: 60.10%\nPC2: 38.55%\nOutput: {}\n",
+                    output_png.display()
+                )
+            );
+            assert!(output_png.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[PCA] Done."));
+            assert!(
+                log.contains(&format!("[PCA] Analysing {} ...", matrix.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[PCA] 4 sample(s), 5 feature(s)"), "{log:?}");
+            assert!(
+                log.contains(&format!("[PCA] Wrote {}", output_png.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            scale_check.set_active(false);
+            labels_check.set_active(false);
+            let custom_output = work_dir.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("PC1: 64.61%"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Basic PCA Analysis\nSamples: 4\nFeatures: 5\nPC1: 64.61%\nPC2: 33.93%\nOutput: {}\n",
+                    custom_output.with_extension("png").display()
+                )
+            );
+            assert!(custom_output.with_extension("png").is_file());
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[PCA] Error: select a numeric matrix.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            let invalid = work_dir.join("invalid.tsv");
+            std::fs::write(&invalid, "feature\tS1\tS2\nG1\t1\n").unwrap();
+            input_entry.set_text(&invalid.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error"));
+            assert_eq!(
+                result,
+                "# Basic PCA Analysis\n\nError:\nRow 2 has 1 value(s), expected 2.\n"
+            );
+            assert!(
+                read_view(&log_view).contains("[PCA] Error: Row 2 has 1 value(s), expected 2.")
             );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);

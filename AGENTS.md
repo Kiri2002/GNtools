@@ -783,7 +783,15 @@ on the tree button appears only in that mixed case.
   Coolwarm/YlGnBu/Magma colormaps, clipped Cairo cells with nearest-neighbour
   edges, row/column labels, colorbar with Matplotlib-style expansion and
   labels, variable figure sizing, default `HeatMap.png` output, Result/Log
-  summaries) in `rust/src/pages/heatmap.rs`. Simple q-PCR Summary is ported
+  summaries) in `rust/src/pages/heatmap.rs`. Basic PCA Analysis is ported
+  end-to-end (row/column-name options, population-std scaling, shared row
+  scaling, centered sample Gram matrix + Jacobi eigendecomposition, PC1/PC2
+  scores and explained-variance percentages matching NumPy, 150-dpi Cairo
+  scatter with labels/zero lines, default `PCAplot.png` output, Result/Log
+  text) in `rust/src/pages/simple_pca.rs`. PCA component signs are arbitrary;
+  the Rust port deterministically makes each component's largest-magnitude
+  sample score positive, so a component may be mirrored relative to NumPy's
+  LAPACK SVD. Simple q-PCR Summary is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
   preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported
