@@ -544,13 +544,14 @@ reaches parity.
 - **One Step Build a ML Tree** is ported end-to-end against TBtools'
   MUSCLE → trimAL → IQ-TREE pipeline: input FASTA, output prefix resolution,
   Auto model → MFP with optional `+R` and `+ASC`, UltraFast/Standard bootstrap,
-  AUTO or numeric threads, version-detected MUSCLE (v3 `-in/-out/-maxiters` or
-  v5 `-align/-output`), trimAL `-automated1 -fasta -keepheader` and IQ-TREE
-  with `-redo`. Tool output is streamed into the Log, the final Newick is shown
-  in Result, and the default prefix is `<input_stem>.MLTree` next to the input.
-  `GNTOOLS_ML_TREE_TOOL_DIR` overrides the executable directory for tests or
-  non-standard installations. The unused Python `tree_builder.py`
-  modeltest-ng/raxml-ng helper was not followed.
+  AUTO or numeric threads, in-process `muscle` 5.3.0 crate alignment, trimAL
+  `-automated1 -fasta -keepheader` and IQ-TREE with `-redo`. Tool output is
+  streamed into the Log, the final Newick is shown in Result, and the default
+  prefix is `<input_stem>.MLTree` next to the input. `GNTOOLS_ML_TREE_TOOL_DIR`
+  overrides the trimAL/IQ-TREE executable directory for tests or non-standard
+  installations. The `muscle` 5.3.0 crates.io release is yanked, so it is
+  pinned through the committed `Cargo.lock`. The unused Python
+  `tree_builder.py` modeltest-ng/raxml-ng helper was not followed.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default

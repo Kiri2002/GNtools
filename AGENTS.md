@@ -856,10 +856,10 @@ on the tree button appears only in that mixed case.
   One Step Build a ML Tree is ported end-to-end against TBtools' MUSCLE ->
   trimAL -> IQ-TREE pipeline (FASTA input; output prefix resolution; Auto
   model -> MFP plus +R/+ASC; UltraFast/Standard bootstrap; AUTO or numeric
-  threads; MUSCLE v3 `-in/-out/-maxiters` or auto-detected v5 `-align/-output`;
-  trimAL `-automated1 -fasta -keepheader`; IQ-TREE `-redo`; streaming tool
-  logs; final Newick preview; default `<input_stem>.MLTree` prefix; Result/Log
-  text) in `rust/src/pages/one_step_ml_tree.rs`. The unused Python
+  threads; in-process `muscle` 5.3.0 crate alignment; trimAL `-automated1
+  -fasta -keepheader`; IQ-TREE `-redo`; streaming tool logs; final Newick
+  preview; default `<input_stem>.MLTree` prefix; Result/Log text) in
+  `rust/src/pages/one_step_ml_tree.rs`. The unused Python
   `tree_builder.py` modeltest-ng/raxml-ng helper was not followed.
   Simple
   q-PCR Summary
@@ -1103,8 +1103,9 @@ on the tree button appears only in that mixed case.
   `hmmer-pure-rs` 0.8.1 (in-process HMMER 3.4 port), `cairo-rs` 0.22 (png, pdf
   and svg), `losat` 0.2 (in-process BLAST+ reimplementation), `mafft-rs` 0.3
   (in-process MAFFT alignment), `mmft` 0.9 with default features disabled
-  (in-process FASTA/FASTQ reading/writing), `md-5` 0.10, `regex` 1 and `zip` 9
-  (deflate, bzip2 and lzma features).
+  (in-process FASTA/FASTQ reading/writing), `md-5` 0.10, `muscle` 5.3.0
+  (in-process MUSCLE 5.3; crates.io release yanked and pinned in `Cargo.lock`),
+  `regex` 1 and `zip` 9 (deflate, bzip2 and lzma features).
   Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests
   (`GNTOOLS_REMOTE_BLAST_CURL` overrides the executable path).
   Blast Zone uses LOSAT in-process for database creation/search and
@@ -1112,9 +1113,10 @@ on the tree button appears only in that mixed case.
   remaining external tree tools are `modeltest-ng` and `raxml-ng`, and
   `GNTOOLS_ZONE_TREE_TOOL_DIR` selects their executable directory for testing
   or non-standard installations.
-  One Step Build a ML Tree runs external `muscle` (v3 or v5 auto-detected),
-  `trimal` and `iqtree` from PATH; `GNTOOLS_ML_TREE_TOOL_DIR` selects their
-  executable directory for testing or non-standard installations.
+  One Step Build a ML Tree aligns in-process with the `muscle` 5.3.0 crate and
+  runs external `trimal` and `iqtree` from PATH; `GNTOOLS_ML_TREE_TOOL_DIR`
+  selects their executable directory for testing or non-standard
+  installations.
   For HMMER-based workflows, use the `hmmer-pure-rs` crate in-process instead of
   invoking external `hmmer` executables.
   Build with `cargo run --manifest-path rust/Cargo.toml` (see

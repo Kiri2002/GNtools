@@ -9,6 +9,7 @@ use std::thread;
 
 use gtk::prelude::*;
 use gtk::{gio, glib};
+use muscle::{AlignConfig, PairHmm, read_fasta_file, run_align, write_fasta_file};
 
 use super::RunState;
 
@@ -80,30 +81,6 @@ fn tool_program(tool_dir: Option<&Path>, name: &str) -> PathBuf {
         Some(directory) => directory.join(name),
         None => PathBuf::from(name),
     }
-}
-
-fn muscle_major_version(program: &Path) -> u32 {
-    let Ok(output) = Command::new(program)
-        .arg("-version")
-        .stdin(Stdio::null())
-        .output()
-    else {
-        return 3;
-    };
-    let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-    text.push_str(&String::from_utf8_lossy(&output.stderr));
-    let lower = text.to_ascii_lowercase();
-    if let Some(position) = lower.find("muscle ") {
-        let rest = &lower[position + 7..];
-        let digits: String = rest
-            .chars()
-            .take_while(|character| character.is_ascii_digit())
-            .collect();
-        if let Ok(major) = digits.parse::<u32>() {
-            return major;
-        }
-    }
-    3
 }
 
 fn final_model(options: &MlTreeOptions) -> String {
@@ -243,6 +220,43 @@ fn read_tree_text(path: &Path) -> Result<String, String> {
     ))
 }
 
+fn run_muscle_in_process(
+    input: &Path,
+    alignment: &Path,
+    threads: usize,
+    log: &mut dyn FnMut(&str),
+) -> Result<(), String> {
+    let sequences = read_fasta_file(input, true)
+        .map_err(|error| format!("MUSCLE could not read {}: {error}", input.display()))?;
+    if sequences.seq_count() == 0 {
+        return Err(format!("MUSCLE found no sequences in {}.", input.display()));
+    }
+    let pair_hmm = if sequences.guess_is_nucleo() {
+        PairHmm::default_nucleo()
+    } else {
+        PairHmm::default_amino()
+    };
+    let muscle_threads = if threads == 0 {
+        std::thread::available_parallelism()
+            .map(|value| value.get())
+            .unwrap_or(1)
+    } else {
+        threads
+    };
+    log(&format!(
+        "[MUSCLE] In-process muscle 5.3.0: {} sequence(s), {} thread(s)",
+        sequences.seq_count(),
+        muscle_threads
+    ));
+    let config = AlignConfig {
+        threads: muscle_threads,
+        ..AlignConfig::default()
+    };
+    let aligned = run_align(&sequences, &pair_hmm, &config);
+    write_fasta_file(alignment, &aligned)
+        .map_err(|error| format!("MUSCLE could not write {}: {error}", alignment.display()))
+}
+
 pub(crate) fn build_ml_tree(
     input: &Path,
     output_prefix: &Path,
@@ -273,30 +287,8 @@ pub(crate) fn build_ml_tree(
     ));
     log(&format!("{PREFIX} Threads: {threads}"));
 
-    let muscle = tool_program(tool_dir, "muscle");
-    let muscle_major = muscle_major_version(&muscle);
-    let muscle_args = if muscle_major >= 5 {
-        log(&format!(
-            "{PREFIX} Detected MUSCLE {muscle_major}; using the v5 -align command."
-        ));
-        vec![
-            OsString::from("-align"),
-            input.as_os_str().to_os_string(),
-            OsString::from("-output"),
-            alignment.as_os_str().to_os_string(),
-        ]
-    } else {
-        vec![
-            OsString::from("-in"),
-            input.as_os_str().to_os_string(),
-            OsString::from("-out"),
-            alignment.as_os_str().to_os_string(),
-            OsString::from("-maxiters"),
-            OsString::from("100"),
-        ]
-    };
     log(&format!("{PREFIX} Running MUSCLE alignment ..."));
-    run_tool(&muscle, &muscle_args, "MUSCLE", log)?;
+    run_muscle_in_process(input, &alignment, options.threads, log)?;
     check_output(&alignment, "MUSCLE")?;
     log(&format!("{PREFIX} Wrote {}", alignment.display()));
 
@@ -563,7 +555,7 @@ pub(crate) fn install_test_tools(work: &Path) -> Result<PathBuf, String> {
         .join("stubs");
     let destination = work.join("stub-tools");
     fs::create_dir_all(&destination).map_err(|error| error.to_string())?;
-    for name in ["muscle", "trimal", "iqtree"] {
+    for name in ["trimal", "iqtree"] {
         let target = destination.join(name);
         fs::copy(source.join(name), &target).map_err(|error| error.to_string())?;
         let mut permissions = fs::metadata(&target)
@@ -645,14 +637,12 @@ mod tests {
         assert!(alignment.is_file());
         assert!(trimmed.is_file());
         assert!(tree.is_file());
+        let alignment_text = fs::read_to_string(&alignment).unwrap();
+        assert!(alignment_text.contains(">A"));
+        assert!(alignment_text.contains(">D"));
         assert_eq!(
             calls(&tool_dir),
             vec![
-                format!(
-                    "muscle -in {} -out {} -maxiters 100",
-                    input.display(),
-                    alignment.display()
-                ),
                 format!(
                     "trimal -in {} -out {} -fasta -automated1 -keepheader",
                     alignment.display(),
@@ -665,7 +655,10 @@ mod tests {
                 ),
             ]
         );
-        assert!(logs.iter().any(|line| line == "[MUSCLE] MUSCLE stub ok"));
+        assert!(
+            logs.iter()
+                .any(|line| line.starts_with("[MUSCLE] In-process muscle 5.3.0:"))
+        );
         assert!(
             logs.iter()
                 .any(|line| line == "[IQ-TREE] IQ-TREE stub model GTR+G+R+ASC")
@@ -691,7 +684,7 @@ mod tests {
         let trimmed = append_suffix(&prefix, ".trimAl.fa");
         let lines = calls(&tool_dir);
         assert_eq!(
-            lines[2],
+            lines[1],
             format!(
                 "iqtree -s {} -pre {} -b 1500 -m MFP -redo -nt AUTO",
                 trimmed.display(),
@@ -719,61 +712,12 @@ mod tests {
         let trimmed = append_suffix(&prefix, ".trimAl.fa");
         let lines = calls(&tool_dir);
         assert_eq!(
-            lines[2],
+            lines[1],
             format!(
                 "iqtree -s {} -pre {} -m JC -redo -nt 1",
                 trimmed.display(),
                 append_suffix(&prefix, ".IQtree").display()
             )
-        );
-        let _ = fs::remove_dir_all(work);
-    }
-
-    #[test]
-    fn muscle_v5_uses_the_align_command() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let work = temp_dir("v5");
-        let tool_dir = install_test_tools(&work).unwrap();
-        let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("tests")
-            .join("fixtures")
-            .join("one_step_ml_tree")
-            .join("stubs")
-            .join("muscle-v5");
-        let target = tool_dir.join("muscle");
-        fs::copy(source, &target).unwrap();
-        let mut permissions = fs::metadata(&target).unwrap().permissions();
-        permissions.set_mode(0o755);
-        fs::set_permissions(&target, permissions).unwrap();
-        let input = write_input(&work);
-        let prefix = work.join("v5-tree");
-        let options = MlTreeOptions {
-            model: "Auto".to_string(),
-            bootstrap: 1000,
-            ultrafast: true,
-            threads: 0,
-            free_rate: false,
-            asc: false,
-        };
-        let mut logs = Vec::new();
-        build_ml_tree(&input, &prefix, &options, Some(&tool_dir), &mut |message| {
-            logs.push(message.to_string())
-        })
-        .unwrap();
-        let alignment = append_suffix(&prefix, ".aln");
-        let lines = calls(&tool_dir);
-        assert_eq!(
-            lines[0],
-            format!(
-                "muscle -align {} -output {}",
-                input.display(),
-                alignment.display()
-            )
-        );
-        assert!(
-            logs.iter()
-                .any(|line| line == "[MLTree] Detected MUSCLE 5; using the v5 -align command.")
         );
         let _ = fs::remove_dir_all(work);
     }
@@ -807,7 +751,7 @@ mod tests {
         fs::create_dir_all(&empty_tools).unwrap();
         let error =
             build_ml_tree(&input, &prefix, &options, Some(&empty_tools), &mut |_| {}).unwrap_err();
-        assert!(error.starts_with("Could not start MUSCLE ("), "{error}");
+        assert!(error.starts_with("Could not start trimAL ("), "{error}");
 
         assert_eq!(resolve_output_prefix(&input, ""), work.join("input.MLTree"));
         let directory = work.join("results");
@@ -824,7 +768,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "requires muscle, trimal and iqtree on PATH"]
+    #[ignore = "requires trimal and iqtree on PATH"]
     fn real_tools_build_a_tree() {
         let work = temp_dir("real");
         let input = write_input(&work);

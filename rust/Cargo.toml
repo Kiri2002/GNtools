@@ -16,6 +16,8 @@ losat = "0.2"
 mafft-rs = "0.3"
 md-5 = "0.10"
 mmft = { version = "0.9", default-features = false }
+# crates.io 5.3.0 is yanked; Cargo.lock pins the exact release.
+muscle = "=5.3.0"
 regex = "1"
 zip = { version = "9", default-features = false, features = ["deflate", "bzip2", "lzma"] }
 

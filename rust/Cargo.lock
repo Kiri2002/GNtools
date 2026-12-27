@@ -651,6 +651,7 @@ dependencies = [
  "mafft-rs",
  "md-5",
  "mmft",
+ "muscle",
  "regex",
  "zip",
 ]
@@ -1153,6 +1154,15 @@ dependencies = [
  "memchr",
  "memmap2",
  "mm-io",
+]
+
+[[package]]
+name = "muscle"
+version = "5.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c0cf0bf627465ecc7f273db56097ad9712e533a5f704db9d8dadcf250530c28"
+dependencies = [
+ "rayon",
 ]
 
 [[package]]

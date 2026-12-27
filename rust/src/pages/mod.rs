@@ -8734,7 +8734,7 @@ mod tests {
             let tree = work_dir.join("input.MLTree.IQtree.treefile");
             assert!(tree.is_file());
             let log = wait_for_result(&log_view, |text| text.contains("[MLTree] Done."));
-            assert!(log.contains("[MUSCLE] MUSCLE stub ok"), "{log:?}");
+            assert!(log.contains("[MUSCLE] In-process muscle 5.3.0:"), "{log:?}");
             assert!(log.contains("[trimAL] trimAL stub ok"), "{log:?}");
             assert!(
                 log.contains("[IQ-TREE] IQ-TREE stub model GTR+G+R+ASC"),

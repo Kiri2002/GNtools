@@ -42,7 +42,7 @@
         </child>
         <child>
           <object class="GtkLabel" id="page_description">
-            <property name="label">Aligns sequences with MUSCLE, trims with trimAL and builds a maximum-likelihood tree with IQ-TREE.</property>
+            <property name="label">Aligns sequences with the in-process muscle Rust crate, trims with trimAL and builds a maximum-likelihood tree with IQ-TREE.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <style><class name="dim-label"/></style>
@@ -220,7 +220,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Runs MUSCLE (v3 -in/-out or v5 -align/-output, auto-detected), trimAL (-automated1 -fasta -keepheader) and IQ-TREE. Model Auto becomes MFP; bootstrap 0 skips bootstrap flags. Requires muscle, trimal and iqtree on PATH; IQ-TREE runs with -redo.</property>
+                <property name="label">Runs the in-process muscle 5.3.0 crate, trimAL (-automated1 -fasta -keepheader) and IQ-TREE. Model Auto becomes MFP; bootstrap 0 skips bootstrap flags. Requires trimal and iqtree on PATH; IQ-TREE runs with -redo.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <style><class name="dim-label"/></style>
