@@ -791,7 +791,11 @@ on the tree button appears only in that mixed case.
   text) in `rust/src/pages/simple_pca.rs`. PCA component signs are arbitrary;
   the Rust port deterministically makes each component's largest-magnitude
   sample score positive, so a component may be mirrored relative to NumPy's
-  LAPACK SVD. Simple q-PCR Summary is ported
+  LAPACK SVD. Cubic HeatMap is ported end-to-end (row/column arrangement
+  files with Python duplicate/order semantics, missing-name logs, the shared
+  Viridis heatmap renderer with a #333333/1.2 border and 26-inch height cap,
+  default `CubicHeatMap.png` output, Result/Log text) in
+  `rust/src/pages/cubic_heatmap.rs`. Simple q-PCR Summary is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK
   double formatting, default `qPCR_Summary.tab` output, 100k-character result
   preview) in `rust/src/pages/qpcr_summary.rs`. Table Merge is ported

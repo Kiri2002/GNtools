@@ -431,6 +431,9 @@ fn render_heatmap_png(
     colormap: &str,
     title: &str,
     scaled: bool,
+    border_color: (f64, f64, f64),
+    border_width: f64,
+    max_height: f64,
 ) -> Result<(), String> {
     let stops = colormap_stops(colormap).ok_or_else(|| format!("Unknown colormap: {colormap}"))?;
     let (vmin, vmax) = color_limits(values);
@@ -442,7 +445,7 @@ fn render_heatmap_png(
     let rows = row_names.len();
     let columns = column_names.len();
     let width_in = 4.0_f64.max((columns as f64 * 0.6 + 2.4).min(18.0));
-    let height_in = 3.0_f64.max((rows as f64 * 0.24 + 1.6).min(24.0));
+    let height_in = 3.0_f64.max((rows as f64 * 0.24 + 1.6).min(max_height));
     let width = (width_in * DPI).round() as i32;
     let height = (height_in * DPI).round() as i32;
 
@@ -555,8 +558,8 @@ fn render_heatmap_png(
     }
     let _ = context.restore();
 
-    context.set_source_rgb(0.0, 0.0, 0.0);
-    context.set_line_width(0.8 * PT_TO_PX);
+    context.set_source_rgb(border_color.0, border_color.1, border_color.2);
+    context.set_line_width(border_width * PT_TO_PX);
     context.rectangle(plot_left, plot_top, main_width, plot_height);
     let _ = context.stroke();
 
@@ -673,6 +676,27 @@ fn render_heatmap_png(
         .map_err(|error| error.to_string())
 }
 
+pub(crate) fn render_cubic_heatmap_png(
+    column_names: &[String],
+    row_names: &[String],
+    values: &[Vec<f64>],
+    out_png: &Path,
+    title: &str,
+) -> Result<(), String> {
+    render_heatmap_png(
+        column_names,
+        row_names,
+        values,
+        out_png,
+        "Viridis",
+        title,
+        false,
+        rgb(0x333333),
+        1.2,
+        26.0,
+    )
+}
+
 pub(crate) fn heatmap(
     matrix_path: &Path,
     out_png: &Path,
@@ -692,7 +716,7 @@ pub(crate) fn heatmap(
         values = scale_rows(&values);
     }
     render_heatmap_png(
-        &columns, &row_names, &values, out_png, colormap, title, scale,
+        &columns, &row_names, &values, out_png, colormap, title, scale, BLACK, 0.8, 24.0,
     )?;
     let stats = HeatMapStats {
         out_path: out_png.to_string_lossy().into_owned(),

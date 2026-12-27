@@ -18,6 +18,7 @@ pub mod blast_xml_plots;
 pub mod blast_xml_to_table;
 pub mod blast_zone;
 pub mod blast_zone_core;
+pub mod cubic_heatmap;
 pub mod degs_dist_plot;
 pub mod e_genome_walking;
 pub mod expression_calculate;
@@ -91,6 +92,7 @@ pub fn is_implemented(title: &str) -> bool {
         title,
         "Batch String Replace"
             | "Basic PCA Analysis"
+            | "Cubic HeatMap"
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
             | "Blast Zone"
@@ -169,6 +171,7 @@ pub fn is_implemented(title: &str) -> bool {
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Result<(), String> {
     match title {
         "Batch String Replace" => batch_string_replace::setup(builder, window),
+        "Cubic HeatMap" => cubic_heatmap::setup(builder, window),
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
         "Blast Zone" => blast_zone::setup(builder, window),
@@ -7851,6 +7854,133 @@ mod tests {
                 log.contains("[ExpressionPlot] Gene not in matrix: NOPE"),
                 "{log:?}"
             );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Cubic HeatMap: default CubicHeatMap.png output, arrangement files
+        // with missing-name logs, suffix completion, and missing arrangement
+        // validation.
+        {
+            let loaded = load_page_in(&["Graphics", "HeatMap Illustrator"], "Cubic HeatMap");
+            super::setup(&loaded.builder, &window, "Cubic HeatMap")
+                .expect("Cubic HeatMap setup should find all widgets");
+            let work_dir = temp_path("cubic-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let matrix = work_dir.join("cubic.tsv");
+            std::fs::write(
+                &matrix,
+                "gene\tS1\tS2\tS3\tS4\nG1\t1\t2\t3\t4\nG2\t4\t3\t2\t1\nG3\t2\t2\t2\t2\nG4\t5\t1\t4\t2\nG5\t3\t5\t2\t4\n",
+            )
+            .unwrap();
+            let row_order = work_dir.join("rows.txt");
+            let column_order = work_dir.join("columns.txt");
+            std::fs::write(&row_order, "G4\nMISSING\nG1\n").unwrap();
+            std::fs::write(&column_order, "S3\nUNKNOWN\nS1\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let row_order_entry: gtk::Entry = loaded.builder.object("row_order_entry").unwrap();
+            let column_order_entry: gtk::Entry =
+                loaded.builder.object("column_order_entry").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(title_entry.text(), "Cubic HeatMap");
+            input_entry.set_text(&matrix.to_string_lossy());
+            title_entry.set_text("Cubic GTK");
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Rows: 5"));
+            let default_output = work_dir.join("CubicHeatMap.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# Cubic HeatMap\nRows: 5\nColumns: 4\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[CubicHeatMap] Done."));
+            assert!(
+                log.contains(&format!("[CubicHeatMap] Drawing {} ...", matrix.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[CubicHeatMap] 5 row(s) x 4 column(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[CubicHeatMap] Wrote {}",
+                    default_output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            row_order_entry.set_text(&row_order.to_string_lossy());
+            column_order_entry.set_text(&column_order.to_string_lossy());
+            let custom_output = work_dir.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(
+                    &custom_output
+                        .with_extension("png")
+                        .to_string_lossy()
+                        .to_string(),
+                )
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Cubic HeatMap\nRows: 5\nColumns: 4\nOutput: {}\n",
+                    custom_output.with_extension("png").display()
+                )
+            );
+            assert!(custom_output.with_extension("png").is_file());
+            let log = wait_for_result(&log_view, |text| {
+                text.matches("[CubicHeatMap] Done.").count() >= 2
+            });
+            assert!(
+                log.contains("[CubicHeatMap] 1 arranged row(s) absent"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[CubicHeatMap] 1 arranged column(s) absent"),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[CubicHeatMap] Error: select a matrix.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            input_entry.set_text(&matrix.to_string_lossy());
+            row_order_entry.set_text(&work_dir.join("missing-row.txt").to_string_lossy());
+            column_order_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[CubicHeatMap] Error: row arrangement not found.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            row_order_entry.set_text("");
+            column_order_entry.set_text(&work_dir.join("missing-col.txt").to_string_lossy());
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[CubicHeatMap] Error: column arrangement not found.")
+            });
+            assert_eq!(read_view(&result_view), "");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }
