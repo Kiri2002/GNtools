@@ -90,6 +90,7 @@ pub mod text_block_extract;
 pub mod unrooted_tree_view;
 pub mod upset_plot;
 pub mod upset_plot_batch;
+pub mod venn_diagram;
 pub mod volcano_plot;
 pub mod zip_utils;
 
@@ -163,6 +164,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "SSRminer"
             | "UpSet Plot (Up to Any Sets)"
             | "UpSet Plot (Batch)"
+            | "Venn (Up to Six Sets)"
             | "Unrooted Tree Viz"
             | "Table Append"
             | "Table Cast"
@@ -248,6 +250,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "SSRminer" => ssrminer::setup(builder, window),
         "UpSet Plot (Up to Any Sets)" => upset_plot::setup(builder, window),
         "UpSet Plot (Batch)" => upset_plot_batch::setup(builder, window),
+        "Venn (Up to Six Sets)" => venn_diagram::setup(builder, window),
         "Unrooted Tree Viz" => unrooted_tree_view::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
@@ -8482,6 +8485,91 @@ mod tests {
                 text.contains("[UpSetBatch] Error: provide at least two ID list files.")
             });
             assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Venn: default VennDiagram.png with the default title, then a custom
+        // title and suffix completion, then missing-input and five-set errors.
+        {
+            let loaded = load_page_in(
+                &["Graphics", "Venn and Upset Plot"],
+                "Venn (Up to Six Sets)",
+            );
+            super::setup(&loaded.builder, &window, "Venn (Up to Six Sets)")
+                .expect("Venn setup should find all widgets");
+            let work_dir = temp_path("venn-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("sets.txt");
+            std::fs::write(&input, "#A\na\nb\nc\n#B\nb\nc\nd\n").unwrap();
+            let five = work_dir.join("five.txt");
+            std::fs::write(&five, "#A\na\n#B\nb\n#C\nc\n#D\nd\n#E\ne\n").unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(title_entry.text(), "Venn Diagram");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[Venn] Error: select a set file.")
+            });
+            assert_eq!(read_view(&result_view), "");
+            assert!(run_button.is_sensitive());
+
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let default_output = work_dir.join("VennDiagram.png");
+            let result =
+                wait_for_result(&result_view, |text| text.contains("Venn Diagram\nSets: 2"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Venn Diagram\nSets: 2\nIDs: 4\nRegions: 3\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[Venn] Done."));
+            assert!(
+                log.contains("[Venn] 2 sets, 4 unique IDs, 3 region(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[Venn] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            title_entry.set_text("Custom Venn");
+            let custom_output = work_dir.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Sets: 2"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Venn Diagram\nSets: 2\nIDs: 4\nRegions: 3\nOutput: {}\n",
+                    custom_output.with_extension("png").display()
+                )
+            );
+            assert!(custom_output.with_extension("png").is_file());
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text(&five.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Error"));
+            assert_eq!(
+                result,
+                "# Venn Diagram\n\nError:\nVenn diagrams are drawn for two to four sets; for five or more sets use UpSet Plot (Up to Any Sets).\n"
+            );
+            let log = wait_for_result(&log_view, |text| text.contains("five or more"));
+            assert!(log.contains("[Venn] Error:"), "{log:?}");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

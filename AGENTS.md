@@ -837,7 +837,15 @@ on the tree button appears only in that mixed case.
   file named by basename, duplicate-name last-file-wins logs, per-file ID
   counts, sorted IDs written to a temporary `#Set` file and cleaned up after
   rendering, reuse of the regular UpSet renderer, default `UpSetBatch.png`
-  output and Result/Log text) in `rust/src/pages/upset_plot_batch.rs`. Simple
+  output and Result/Log text) in `rust/src/pages/upset_plot_batch.rs`. Venn
+  (Up to Six Sets) is ported end-to-end (shared `#`/`>` set parser, circle
+  geometry for two/three sets and the tuned four-ellipse layout, 320×320
+  raster region centroids, 80-pass label repulsion, palette colours with
+  matching alpha fills and outlines, centered title, default
+  `VennDiagram.png` output, suffix completion and Result/Log text) in
+  `rust/src/pages/venn_diagram.rs`. Like Python, four or more sets beyond four
+  produce an error that points to UpSet, despite the menu title; the Rust port
+  matches that behavior. Simple
   q-PCR Summary
   is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK

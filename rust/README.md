@@ -525,6 +525,13 @@ reaches parity.
   `#Set` file that is cleaned up after the regular UpSet renderer runs. It
   defaults to `UpSetBatch.png`, supports drag-and-drop list/output entries,
   and reproduces the Result/Log text.
+- **Venn (Up to Six Sets)** is ported end-to-end: shared `#`/`>` set parsing,
+  circles for two and three sets, the tuned four-ellipse layout for four sets,
+  320×320 raster region centroids, 80-pass label repulsion, matching palette
+  fills/outlines, centered region counts on rounded white boxes, a centered
+  title, default `VennDiagram.png` output, suffix completion, drag-and-drop
+  entries and Result/Log text. Like the Python source, five or more sets are
+  rejected with an error pointing to UpSet Plot despite the menu title.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -559,8 +566,9 @@ Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
-UpSet Plot (Batch), Expression Calculate (RPKM/FPKM/TPM), Expression
-Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
+UpSet Plot (Batch), Venn (Up to Six Sets), Expression Calculate
+(RPKM/FPKM/TPM), Expression Correlation Calc, Simple q-PCR Summary, TAU Calc
+and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:

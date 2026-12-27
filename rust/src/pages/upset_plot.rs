@@ -221,7 +221,7 @@ fn format_tick(value: f64, step: f64) -> String {
     format!("{value:.decimals$}")
 }
 
-fn read_sets(
+pub(crate) fn read_sets(
     path: &Path,
     log: &mut dyn FnMut(&str),
 ) -> Result<Vec<(String, BTreeSet<String>)>, String> {
