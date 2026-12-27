@@ -236,6 +236,14 @@ reaches parity.
   optional output files, directory-derived names, overwrite/same-path
   validation, default target output, and warnings/notes. Target Feature uses
   the Rust `regex` crate, so Python-only regex constructs are unsupported.
+- **GXF Sequences Extract** is ported end-to-end: the native GFF3/GTF reader
+  and feature/attribute discovery, the Initialize step with dynamic Feature
+  Tag/Feature ID dropdowns and annotation-change invalidation, feature grouping
+  by ID, max/min feature-count filters, upstream/downstream flanks with
+  lowercase and N padding, reverse-strand ordering and reverse complementation,
+  TBtools headers with interval/attribute/Location fields, optional output
+  files, directory-derived names, overwrite protection, and the 1,000,000
+  character Result-preview truncation warning.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -310,15 +318,16 @@ The suite covers File Line Count, File MD5Sum, Invalid Char Clean, Table Cast,
 Table Append, Table Merge, Zip Utils, Fasta Extract (Recommended), GXF ID
 Prefix, GXF Rename, GXF Select, GXF Region Overlap, GXF Quick Diagnosis, GXF
 mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, GXF Split,
-GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, Sequence
-Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer, Fasta Get
+GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
+Sequences Extract, Sequence Manipulate (Rev&Comp), Sequence Pattern Locate,
+SSRminer, Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
 Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all forty-eight embedded
+Extract behaviour, plus menu-path mapping. It also loads all forty-nine embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
 

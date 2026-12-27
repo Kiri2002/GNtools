@@ -32,6 +32,7 @@ pub mod gxf_quick_diagnosis;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
 pub mod gxf_select;
+pub mod gxf_sequences_extract;
 pub mod gxf_split;
 pub mod gxf_stat;
 pub mod id_prefix;
@@ -86,6 +87,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Rename"
             | "GXF Region Overlap"
             | "GXF Select"
+            | "GXF Sequences Extract"
             | "ID Prefix"
             | "ID Rename"
             | "ID Simplify"
@@ -139,6 +141,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Rename" => gxf_rename::setup(builder, window),
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
         "GXF Select" => gxf_select::setup(builder, window),
+        "GXF Sequences Extract" => gxf_sequences_extract::setup(builder, window),
         "ID Prefix" => id_prefix::setup(builder, window),
         "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
@@ -3711,6 +3714,236 @@ mod tests {
             );
             assert_eq!(read_view(&result_view), "");
             assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // GXF Sequences Extract: Initialize populates the feature dropdowns,
+        // output-directory derivation, count filters, retain-only and numeric
+        // validation, missing-genome/output errors and annotation invalidation.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "GXF Sequences Extract",
+            );
+            super::setup(&loaded.builder, &window, "GXF Sequences Extract")
+                .expect("GXF Sequences Extract setup should find all widgets");
+            let work_dir = temp_path("gxf-sequences-extract-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("input.gff3");
+            let genome = work_dir.join("genome.fa");
+            std::fs::write(
+                &input,
+                include_str!("../../tests/fixtures/gxf_sequences_extract/input.gff3"),
+            )
+            .unwrap();
+            std::fs::write(
+                &genome,
+                include_str!("../../tests/fixtures/gxf_sequences_extract/genome.fa"),
+            )
+            .unwrap();
+            let basic_result =
+                include_str!("../../tests/fixtures/gxf_sequences_extract/basic.result.txt");
+            let basic_fasta =
+                include_str!("../../tests/fixtures/gxf_sequences_extract/basic.fasta");
+            let filters_result =
+                include_str!("../../tests/fixtures/gxf_sequences_extract/filters.result.txt");
+            let filters_fasta =
+                include_str!("../../tests/fixtures/gxf_sequences_extract/filters.fasta");
+
+            let gff_entry: gtk::Entry = loaded.builder.object("input_gff_entry").unwrap();
+            let genome_entry: gtk::Entry = loaded.builder.object("input_genome_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let initialize_button: gtk::Button =
+                loaded.builder.object("initialize_button").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let tag_dropdown: gtk::DropDown =
+                loaded.builder.object("feature_tag_dropdown").unwrap();
+            let id_dropdown: gtk::DropDown = loaded.builder.object("feature_id_dropdown").unwrap();
+            let max_entry: gtk::Entry = loaded.builder.object("max_counts_entry").unwrap();
+            let min_entry: gtk::Entry = loaded.builder.object("min_counts_entry").unwrap();
+            let upstream_entry: gtk::Entry = loaded.builder.object("upstream_entry").unwrap();
+            let downstream_entry: gtk::Entry = loaded.builder.object("downstream_entry").unwrap();
+            let retain_attrs: gtk::CheckButton =
+                loaded.builder.object("retain_attrs_check").unwrap();
+            let retain_only: gtk::CheckButton = loaded.builder.object("retain_only_check").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            gff_entry.set_text(&input.to_string_lossy());
+            genome_entry.set_text(&genome.to_string_lossy());
+            output_entry.set_text(&work_dir.to_string_lossy());
+            initialize_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFExtract] Initialization finished (GFF3, 10 record(s)). Feature tags: CDS",
+                )
+            });
+            assert!(
+                log.contains("[GXFExtract] Initializing annotation: "),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(
+                    "[GXFExtract] Initialization finished (GFF3, 10 record(s)). Feature tags: CDS"
+                ),
+                "{log:?}"
+            );
+            let tag_model = tag_dropdown.model().unwrap();
+            let tag_list = tag_model.downcast::<gtk::StringList>().unwrap();
+            assert_eq!(
+                tag_list.string(tag_dropdown.selected()).unwrap().as_str(),
+                "CDS"
+            );
+            let id_model = id_dropdown.model().unwrap();
+            let id_list = id_model.downcast::<gtk::StringList>().unwrap();
+            assert_eq!(
+                id_list.string(id_dropdown.selected()).unwrap().as_str(),
+                "ID"
+            );
+            id_dropdown.set_selected(1);
+            assert_eq!(
+                id_list.string(id_dropdown.selected()).unwrap().as_str(),
+                "Parent"
+            );
+            assert!(tag_dropdown.is_sensitive());
+            assert!(id_dropdown.is_sensitive());
+            assert!(run_button.is_sensitive());
+
+            upstream_entry.set_text("3");
+            downstream_entry.set_text("4");
+            retain_attrs.set_active(true);
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GXFExtract] Finished: 3 sequence(s) extracted from 5 group(s)")
+            });
+            assert!(
+                log.contains("[GXFExtract] Starting: feature=CDS, id=Parent, genome="),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("retain_attrs=True, retain_only=False"),
+                "{log:?}"
+            );
+            let derived = work_dir.join("input_CDS.fasta");
+            assert_eq!(output_entry.text().as_str(), derived.to_string_lossy());
+            assert_eq!(std::fs::read_to_string(&derived).unwrap(), basic_fasta);
+            assert_eq!(read_view(&result_view), basic_result);
+            assert!(run_button.is_sensitive());
+
+            max_entry.set_text("2");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFExtract] Finished: 2 sequence(s) extracted from 5 group(s); 1 group(s) filtered",
+                )
+            });
+            assert!(
+                log.contains("1 group(s) filtered by feature counts"),
+                "{log:?}"
+            );
+            assert_eq!(std::fs::read_to_string(&derived).unwrap(), filters_fasta);
+            assert_eq!(read_view(&result_view), filters_result);
+
+            max_entry.set_text("-1");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFExtract] Error: Max Feature Counts must be a non-negative integer, got '-1'."
+                ),
+                "{log:?}"
+            );
+            max_entry.set_text("");
+            min_entry.set_text("abc");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFExtract] Error: Min Feature Counts must be a non-negative integer, got 'abc'."
+                ),
+                "{log:?}"
+            );
+            min_entry.set_text("");
+            upstream_entry.set_text("x");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFExtract] Error: Up Stream Bases must be a non-negative integer, got 'x'."
+                ),
+                "{log:?}"
+            );
+            upstream_entry.set_text("0");
+            downstream_entry.set_text("-2");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFExtract] Error: Down Stream Bases must be a non-negative integer, got '-2'."
+                ),
+                "{log:?}"
+            );
+            downstream_entry.set_text("0");
+            retain_only.set_active(true);
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[GXFExtract] Error: Retain Only requires Up Stream Bases or Down Stream Bases to be greater than 0."
+                ),
+                "{log:?}"
+            );
+            retain_only.set_active(false);
+            upstream_entry.set_text("3");
+            downstream_entry.set_text("4");
+
+            genome_entry.set_text(&work_dir.join("missing.fa").to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFExtract] Error: Genome FASTA file not found: {}",
+                    work_dir.join("missing.fa").display()
+                )),
+                "{log:?}"
+            );
+            genome_entry.set_text(&genome.to_string_lossy());
+
+            output_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFExtract] Error: Output file must not overwrite an input file."),
+                "{log:?}"
+            );
+            let missing_output = work_dir.join("missing").join("out.fasta");
+            output_entry.set_text(&missing_output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFExtract] Error: Output directory does not exist: {}",
+                    work_dir.join("missing").display()
+                )),
+                "{log:?}"
+            );
+            output_entry.set_text(&work_dir.to_string_lossy());
+
+            gff_entry.set_text("");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFExtract] Input annotation changed; click Initialize again."),
+                "{log:?}"
+            );
+            assert!(!run_button.is_sensitive());
+            assert_eq!(read_view(&result_view), filters_result);
+            gff_entry.set_text(&input.to_string_lossy());
+            assert!(!run_button.is_sensitive());
+            initialize_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.matches("[GXFExtract] Initialization finished").count() >= 2
+            });
+            assert!(run_button.is_sensitive(), "{log:?}");
             let _ = std::fs::remove_dir_all(work_dir);
         }
 

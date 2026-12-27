@@ -1,0 +1,4 @@
+>t2	-		Down_Stream_Len 4	Up_Stream_Len 3	Len=19	Feature_Counts=2	Feature_InteveralLen_Arr	[5]	Parent=t2	ID=c4,c5	Name=D,E	Location=chr1:20 35
+gtaCGTACGTACGTAcgta
+>t3	+		Up_Stream_Len 0 Force_Up_Stream_to_Chr_Start	Down_Stream_Len 1 Force_Down_Stream_to_ChrLen	Len=24	Feature_Counts=2	Feature_InteveralLen_Arr	[13]	Parent=t3	ID=c6,c7	Name=F,G	Location=chr2:1 29
+NNNTGCATTTGCATGCATTGcNNN

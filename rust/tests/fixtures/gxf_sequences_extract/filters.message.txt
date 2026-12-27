@@ -1,0 +1,1 @@
+[GXFExtract] Finished: 2 sequence(s) extracted from 5 group(s); 1 group(s) filtered by feature counts; 1 feature record(s) lacked the selected ID; 1 group(s) were on sequences absent from the genome; 1 group(s) had invalid coordinates.

@@ -1,0 +1,7 @@
+extracted=3
+filtered=0
+missing_attribute=1
+missing_chrom_groups=1
+invalid=1
+truncated=False
+total_groups=5

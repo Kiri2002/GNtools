@@ -1,0 +1,4 @@
+format=GTF
+records=4
+tags=CDS
+CDS:gene_id,transcript_id

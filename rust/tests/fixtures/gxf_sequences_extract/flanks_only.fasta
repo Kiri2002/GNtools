@@ -1,0 +1,6 @@
+>t1	+		Up_Stream_Len 3 Force_Up_Stream_to_Chr_Start	Down_Stream_Len 2
+NNNacac
+>t2	-		Down_Stream_Len 2	Up_Stream_Len 5
+acgtacg
+>t3	+		Up_Stream_Len 0 Force_Up_Stream_to_Chr_Start	Down_Stream_Len 1 Force_Down_Stream_to_ChrLen
+NNNNNcN

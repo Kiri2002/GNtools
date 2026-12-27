@@ -1,0 +1,4 @@
+chr1	src	CDS	3	7	.	+	0	gene_id "g1"; transcript_id "t1";
+chr1	src	CDS	12	15	.	+	0	gene_id "g1"; transcript_id "t1";
+chr1	src	CDS	20	25	.	-	0	gene_id "g2"; transcript_id "t2";
+chr2	src	CDS	1	5	.	+	0	gene_id "g3"; transcript_id "t3";

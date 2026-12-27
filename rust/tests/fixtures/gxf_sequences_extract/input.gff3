@@ -1,0 +1,11 @@
+##gff-version 3
+chr1	src	CDS	3	7	.	+	0	ID=c1;Parent=t1;Name=A
+chr1	src	CDS	12	15	.	+	0	ID=c2;Parent=t1;Name=B
+chr1	src	CDS	22	24	.	+	0	ID=c3;Parent=t1;Name=C
+chr1	src	CDS	20	25	.	-	0	ID=c4;Parent=t2;Name=D
+chr1	src	CDS	30	35	.	-	0	ID=c5;Parent=t2;Name=E
+chr2	src	CDS	1	5	.	+	0	ID=c6;Parent=t3;Name=F
+chr2	src	CDS	18	29	.	+	0	ID=c7;Parent=t3;Name=G
+chrMissing	src	CDS	1	3	.	+	0	ID=c8;Parent=t4;Name=H
+chr1	src	CDS	100	110	.	+	0	ID=c9;Parent=t5;Name=I
+chr1	src	CDS	40	42	.	+	0	ID=c10;Name=NoParent

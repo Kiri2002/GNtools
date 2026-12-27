@@ -1,0 +1,4 @@
+>t1	+		Up_Stream_Len 3	Down_Stream_Len 4	Len=19	Feature_Counts=3	Feature_InteveralLen_Arr	[5, 7]	Parent=t1	ID=c1,c2,c3	Name=A,B,C	Location=chr1:3 24
+NacGTACGTACGCGTacgt
+>t2	-		Down_Stream_Len 4	Up_Str
+# ... Result truncated at 1,000,000 characters. Set an Output File to save the complete result. ...

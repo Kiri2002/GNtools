@@ -866,7 +866,12 @@ on the tree button appears only in that mixed case.
   Gene Position & Info. Extract is ported end-to-end (local reader and GTF
   conversion, target feature matching, mRNA attribute joins/fallback rows,
   chromosome lengths, preview truncation, output-path protections and
-  warnings) in `rust/src/pages/gxf_gene_pos.rs`; all other tools still open a
+  warnings) in `rust/src/pages/gxf_gene_pos.rs`. GXF Sequences Extract is
+  ported end-to-end (feature/attribute discovery with an Initialize step,
+  feature grouping and count filters, flank extraction with lowercase/N
+  padding and reverse-strand handling, TBtools headers, optional output files,
+  overwrite checks and Result truncation warnings) in
+  `rust/src/pages/gxf_sequences_extract.rs`; all other tools still open a
   placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).

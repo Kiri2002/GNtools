@@ -1,0 +1,6 @@
+>t1	+		Up_Stream_Len 3	Down_Stream_Len 4	Len=16	Feature_Counts=2	Feature_InteveralLen_Arr	[5]	transcript_id=t1	gene_id=g1	Location=chr1:3 15
+NacGTACGTACGtacg
+>t2	-		Down_Stream_Len 4	Up_Stream_Len 3	Len=13	Feature_Counts=1	Feature_InteveralLen_Arr	[]	transcript_id=t2	gene_id=g2	Location=chr1:20 25
+acgTACGTAcgta
+>t3	+		Up_Stream_Len 0 Force_Up_Stream_to_Chr_Start	Down_Stream_Len 4	Len=12	Feature_Counts=1	Feature_InteveralLen_Arr	[]	transcript_id=t3	gene_id=g3	Location=chr2:1 5
+NNNTGCATgcat

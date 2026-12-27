@@ -1,0 +1,4 @@
+format=GFF3
+records=10
+tags=CDS
+CDS:ID,Parent,Name
