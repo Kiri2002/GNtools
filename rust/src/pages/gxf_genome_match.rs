@@ -158,17 +158,8 @@ fn detect_source_kind(source: &InputSource) -> Result<ContentKind, String> {
 fn normalize_id(value: &str) -> String {
     let lowered = value.trim().to_lowercase();
     let mut normalized = NORMALIZE_PREFIX_RE.replace(&lowered, "").into_owned();
-    if !normalized.is_empty()
-        && normalized
-            .chars()
-            .all(|character| character.is_ascii_digit())
-    {
-        let trimmed = normalized.trim_start_matches('0');
-        normalized = if trimmed.is_empty() {
-            "0".to_string()
-        } else {
-            trimmed.to_string()
-        };
+    if let Some(value) = super::python_numeric::parse_python_digits(&normalized) {
+        normalized = value.to_string();
     }
     normalized
 }
@@ -912,6 +903,7 @@ mod tests {
             ("chr", ""),
             ("", ""),
             ("  chr_00012  ", "12"),
+            ("chr１２", "12"),
         ];
         for (input, expected) in cases {
             assert_eq!(normalize_id(input), expected);

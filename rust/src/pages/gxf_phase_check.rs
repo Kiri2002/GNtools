@@ -298,9 +298,10 @@ fn write_report(
     path: &Path,
     results: &HashMap<String, PhaseResult>,
     order: &[String],
-    stamp: &str,
+    stamp: Option<&str>,
 ) -> Result<(), String> {
     let (total, valid, problematic, corrected, invalid, uncorrectable) = result_counts(results);
+    let stamp = stamp.map(str::to_string).unwrap_or_else(local_timestamp);
     let mut content = String::new();
     content.push_str("# GFF3/GTF CDS Phase Correction Report\n");
     content.push_str(&format!("# Generated on: {stamp}\n"));
@@ -408,10 +409,10 @@ fn local_timestamp() -> String {
     }
 }
 
-fn phase_check_with_stamp(
+fn phase_check_inner(
     input_path: &Path,
     out_dir: &str,
-    stamp: &str,
+    stamp: Option<&str>,
 ) -> Result<PhaseStats, String> {
     let text = read_gxf_text(input_path)?;
     let Some(gxf_type) = detect_gxf_type(&text) else {
@@ -528,8 +529,16 @@ fn phase_check_with_stamp(
 }
 
 fn phase_check(input_path: &Path, out_dir: &str) -> Result<PhaseStats, String> {
-    let stamp = local_timestamp();
-    phase_check_with_stamp(input_path, out_dir, &stamp)
+    phase_check_inner(input_path, out_dir, None)
+}
+
+#[cfg(test)]
+fn phase_check_with_stamp(
+    input_path: &Path,
+    out_dir: &str,
+    stamp: &str,
+) -> Result<PhaseStats, String> {
+    phase_check_inner(input_path, out_dir, Some(stamp))
 }
 
 fn input_stem(input: &Path) -> String {

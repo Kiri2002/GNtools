@@ -328,8 +328,7 @@ fn directory_output_path(input_path: Option<&str>, directory: &str) -> String {
 }
 
 fn parse_positive_width(raw: &str) -> Result<usize, String> {
-    let cleaned: String = raw.chars().filter(|character| *character != '_').collect();
-    let value = cleaned.parse::<i128>().map_err(|_| {
+    let value = super::python_numeric::parse_python_int(raw).ok_or_else(|| {
         format!(
             "Error: Bases per Line must be a positive integer, got {}.",
             python_repr(raw)

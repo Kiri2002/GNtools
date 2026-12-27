@@ -460,11 +460,7 @@ fn read_lossy(path: &Path) -> Result<String, String> {
 }
 
 fn nonnegative_integer(value: &str) -> Option<usize> {
-    let cleaned: String = value
-        .chars()
-        .filter(|character| *character != '_')
-        .collect();
-    let value = cleaned.parse::<i128>().ok()?;
+    let value = super::python_numeric::parse_python_int(value)?;
     if value < 0 {
         return None;
     }

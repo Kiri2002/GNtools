@@ -13,7 +13,7 @@ use super::RunState;
 use super::gxf_io::{GxfType, detect_gxf_type, parse_gxf_records, parse_python_int, read_gxf_text};
 use super::gxf_representative_gxf::representative_gxf;
 use super::sequence_pattern_locate::python_float_str;
-use super::table_cast::python_repr;
+use super::table_cast::{py_splitlines, python_repr};
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
@@ -130,7 +130,7 @@ fn gene_density_profile(
     let mut chr2max = OrderedMax::default();
     if let Some(path) = chr_length_path {
         let text = read_gxf_text(path)?;
-        for line in text.lines() {
+        for line in py_splitlines(&text) {
             let columns: Vec<&str> = line.split('\t').collect();
             if columns.len() < 2 {
                 continue;
@@ -605,6 +605,24 @@ mod tests {
             "dir/input.geneDensity.tab.xls"
         );
         assert_eq!(file_stem("dir/foo.bar.gff3"), "foo.bar");
+        let _ = std::fs::remove_dir_all(work_dir);
+    }
+
+    #[test]
+    fn cr_only_line_endings_match_python() {
+        let work_dir = temp_path("cr-only");
+        std::fs::create_dir_all(&work_dir).unwrap();
+        let cr_gff = work_dir.join("input.gff3");
+        let cr_chr = work_dir.join("chr_lengths.txt");
+        std::fs::write(&cr_gff, read_fixture("gff3.input.gff3").replace('\n', "\r")).unwrap();
+        std::fs::write(&cr_chr, read_fixture("chr_lengths.txt").replace('\n', "\r")).unwrap();
+        let output = work_dir.join("out.tab");
+        let stats = gene_density_profile(&cr_gff, &output, "CDS", 100, Some(&cr_chr)).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&output).unwrap(),
+            read_fixture("gff3.chrlen.tab")
+        );
+        assert_eq!(stats_text(&stats), read_fixture("gff3.chrlen.stats.txt"));
         let _ = std::fs::remove_dir_all(work_dir);
     }
 }

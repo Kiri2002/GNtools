@@ -66,17 +66,16 @@ fn records_from_path(path: &Path) -> Result<Vec<(String, String)>, String> {
 }
 
 fn parse_python_positive_usize(text: &str) -> Option<usize> {
-    let cleaned: String = text.chars().filter(|character| *character != '_').collect();
-    cleaned
-        .parse::<i128>()
-        .ok()
-        .filter(|value| *value > 0)
-        .and_then(|value| usize::try_from(value).ok())
+    let value = super::python_numeric::parse_python_int(text)?;
+    if value > 0 {
+        usize::try_from(value).ok()
+    } else {
+        None
+    }
 }
 
 fn parse_python_float(text: &str) -> Option<f64> {
-    let cleaned: String = text.chars().filter(|character| *character != '_').collect();
-    cleaned.parse::<f64>().ok()
+    super::python_numeric::parse_python_float(text)
 }
 
 pub fn parse_split_value(mode: SplitMode, raw: &str) -> Result<SplitValue, String> {

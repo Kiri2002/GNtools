@@ -12,7 +12,7 @@ use regex::Regex;
 
 use super::RunState;
 use super::gxf_io::{GxfType, detect_gxf_type, parse_python_int, read_gxf_text};
-use super::sequence_manipulate::python_abspath;
+use super::sequence_manipulate::{decode_utf8_ignore, python_abspath};
 use super::table_cast::{py_splitlines, python_repr};
 
 static SANITIZE_TAG_RE: LazyLock<Regex> =
@@ -315,7 +315,8 @@ struct FastaRecord {
 }
 
 fn parse_fasta(path: &Path) -> Result<Vec<FastaRecord>, String> {
-    let text = read_gxf_text(path)?;
+    let bytes = std::fs::read(path).map_err(|error| error.to_string())?;
+    let text = decode_utf8_ignore(&bytes);
     let mut records = Vec::new();
     let mut header: Option<String> = None;
     let mut sequence = String::new();
@@ -966,7 +967,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         &output_entry,
         window,
         true,
-        "Save Extracted Sequences",
+        "Save Extracted FASTA File",
     );
     attach_input_drop(&input_gff_entry);
     attach_input_drop(&input_genome_entry);
@@ -1656,5 +1657,18 @@ mod tests {
         );
         assert_eq!(sanitize_tag("___"), "sequences");
         assert_eq!(sanitize_tag("a b/c"), "a_b_c");
+    }
+
+    #[test]
+    fn genome_fasta_drops_invalid_utf8_like_python() {
+        let root = temp_path("invalid-utf8");
+        std::fs::create_dir_all(&root).unwrap();
+        let genome = root.join("genome.fa");
+        std::fs::write(&genome, b">chr1\nAC\xffGT\n").unwrap();
+        let records = parse_fasta(&genome).unwrap();
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].header, "chr1");
+        assert_eq!(records[0].sequence.iter().collect::<String>(), "ACGT");
+        let _ = std::fs::remove_dir_all(root);
     }
 }

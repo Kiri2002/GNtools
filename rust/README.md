@@ -134,11 +134,12 @@ reaches parity.
   extraction: ID-list sanitization (header prefixes, `sp|`/`tr|` accession
   extraction, comma/range pass-through), loaded ID files truncated at 10,000
   lines, Extract/Filter and Match/Contain options, case-insensitive support,
-  same-path input/output refusal, FASTA/FASTQ record preservation, success/
-  error log output, and the optional 50,000-character result dialog. The Full
-  Word Search checkbox is retained and enabled but intentionally not used,
-  matching the Python controller; the Result tab remains unchanged for the
-  same reason.
+  same-path input/output refusal, seqkit-style FASTA output (spaces/tabs kept,
+  empty records keep a blank sequence line, 60-column wrapping), FASTQ record
+  normalization, blank pattern IDs ignored, success/error log output, and the
+  optional 50,000-character result dialog. The Full Word Search checkbox is
+  retained and enabled but intentionally not used, matching the Python
+  controller; the Result tab remains unchanged for the same reason.
 - **GXF ID Prefix** is ported end-to-end: GFF3/GTF detection, ordered
   attribute parsing/writing, chromosome and ID/Parent (GFF3) or
   gene_id/transcript_id (GTF) prefixing, start/end coordinate normalization,
@@ -158,7 +159,8 @@ reaches parity.
   input), matching of `ID`/`Parent` or `transcript_id`/`gene_id`, GFF3 output
   with a `##gff-version 3` header, unquoted GTF output without a header,
   default `<stem>.selected.gxf` and directory-derived outputs, Result/Log
-  reporting, file choosers, drop targets and Result/Log tabs.
+  reporting, file choosers, drop targets and Result/Log tabs. Repeated Run
+  clicks while a job is running are ignored like Python's `_busy` guard.
 - **GXF Region Overlap** is ported end-to-end: tab-separated region parsing
   with coordinate extension and optional strand ignoring, original-line output
   in TBtools hierarchy order, GTF grouping conversion, duplicate-ID suffixes,
@@ -187,7 +189,8 @@ reaches parity.
   generated reports with summary statistics and details, problematic-ID
   summary files, output-directory selection/defaulting, Result/Log reporting,
   file choosers, drop targets and Result/Log tabs. It also reproduces the
-  Python no-CDS `division by zero` behavior.
+  Python no-CDS `division by zero` behavior. The report timestamp is captured
+  when the report is written, like Python.
 - **GXF Fix** is ported end-to-end: the full staged TBtools GXF Fix pipeline
   (position sorting, circular/duplicate ID checks, repeated-prefix removal,
   gene-feature cleanup, mRNA recall, UTR/exon/gene completion, duplicate-ID
@@ -214,7 +217,8 @@ reaches parity.
   groups into `<prefix>.split.N.gxf` files. It reproduces the Python
   original-order reader, the dropped final record, the empty trailing
   file/rollover behavior, GTF conversion, and the UI default `<stem>.split`
-  prefix (so default files are `<stem>.split.split.N.gxf`).
+  prefix (so default files are `<stem>.split.split.N.gxf`), and normalizes
+  coordinate integers with Python `int()` semantics.
 - **GXF Patch** is ported end-to-end: Fix both inputs, merge their overlap
   groups, emit novel/delete/patch markers with local timestamps, write
   conflict-patch blocks with the TBtools glued-marker quirk, and run the
@@ -222,12 +226,14 @@ reaches parity.
   headerless output plus `.region.deleted.gff3`,
   `.region.conflict.patch.gff3` and `.region.conflict.ID.gff3`, plus the
   dropped-final-record quirks, GTF support, default output paths, live logs,
-  Result/Log tabs, choosers, and drop targets.
+  Result/Log tabs, choosers, and drop targets. Coordinates are normalized with
+  Python `int()` semantics before output.
 - **GXF Genome Match Test** is ported end-to-end: file/paste inputs for both
   GXF and genome FASTA, automatic field-order detection/swapping, exact match
   verdicts, normalized-ID examples, genome-only/GXF-only differences,
   coordinate overrun and malformed/invalid line diagnostics, duplicate genome
-  IDs, and the exact Python report text.
+  IDs, and the exact Python report text. Unicode decimal digit IDs are
+  normalized through their integer value.
 - **GXF Gene Position & Info. Extract** is ported end-to-end: the
   `gxf_sequences_extract`-style local GFF3/GTF reader and GTF conversion,
   case-insensitive full-feature target matching, mRNA/transcript rows with
@@ -243,14 +249,17 @@ reaches parity.
   lowercase and N padding, reverse-strand ordering and reverse complementation,
   TBtools headers with interval/attribute/Location fields, optional output
   files, directory-derived names, overwrite protection, and the 1,000,000
-  character Result-preview truncation warning.
+  character Result-preview truncation warning. Invalid UTF-8 bytes in the
+  genome FASTA are ignored like Python's `errors="ignore"`, and the save
+  dialog title matches Python.
 - **GXF Re-build from Sequences** is ported end-to-end: the TBtools
   `BatchGffReconstructor` chaining/extension algorithm over LOSAT's in-process
   `blastn` API and typed HSPs (no BLAST+ executables or `makeblastdb`),
   including first-hit strand voting, search-range grouping, internal-gap
   search, 5'/3' extension behavior and its quirks, TBtools-format exon records,
   no-good ID reporting, inline or file outputs, directory-derived names,
-  validation and live worker logs.
+  validation and live worker logs. Startup log lines mirror Python's wording
+  even though the search runs in-process.
 - **GXF Representative mRNA ID Select** is ported end-to-end: GFF3/GTF
   detection and GTF-to-GFF attribute conversion, case-insensitive full-feature
   target patterns, per-gene summed target-length comparison with stable
@@ -271,14 +280,14 @@ reaches parity.
   chromosome-length files with per-chromosome maximum lengths and ascending
   bins (including the extra end bin), zero-valued bins, Python float count
   formatting, default/directory/explicit outputs, and exact result/log
-  summaries.
+  summaries. CR-only and mixed line endings are accepted.
 - **GXF Struct. Anno. Compare** is ported end-to-end: GFF3/gzip inputs,
   gene-scope and overlap-mode filtering, interval overlap metrics, gene
   pairing with bridge pruning and locus resolution, split/merge/complex/novel/
   deleted events, structural-change classification, change-log/summary/BED/
   curation CSV outputs, default/directory output paths, run-name inference,
   numeric validation and exact result/log summaries. Visualization figures
-  are intentionally omitted.
+  are intentionally omitted. CR-only and mixed line endings are accepted.
 - **BLAST Query vs Subject** is ported end-to-end through LOSAT's in-process
   database and search API (no BLAST+ command execution): FASTA/FastQ files or
   pasted sequences, record-wise type detection and `blastn`/`blastp`/`blastx`/
@@ -561,7 +570,9 @@ reaches parity.
   messages and Result/Log tabs. It uses runtime `curl`
   (`GNTOOLS_NCBI_CURL` overrides the executable); `ncbi_email`/
   `ncbi_api_key` are read from `~/.config/tbtools/config.json` or
-  `GNTOOLS_NCBI_EMAIL`/`GNTOOLS_NCBI_API_KEY`.
+  `GNTOOLS_NCBI_EMAIL`/`GNTOOLS_NCBI_API_KEY`. GenBank/GenPept record IDs
+  follow Biopython's VERSION → ACCESSION → LOCUS precedence; the same helper
+  is used by Bulk, Smart Mixed-ID and GenBank to Fasta.
 - **Bulk NCBI Sequence Download (Advanced)** is ported end-to-end: no 100-ID
   cap, `nuccore`/`protein` sequence types, Fasta/GenBank output, greedy
   free-text retry, per-ID failure logs and the
@@ -572,10 +583,11 @@ reaches parity.
   `smart_fetch_report.tsv` and `smart_fetch_audit.txt`, and an Options dialog
   for NCBI email/API key and `smart_max_records` saved in
   `~/.config/tbtools/config.json`. `GNTOOLS_SMART_MAX_RECORDS` overrides the
-  per-ID record limit.
+  per-ID record limit. Audit timestamps use local time.
 - **GenBank to Fasta** is ported end-to-end: file or pasted input,
-  Biopython-compatible GenBank/GenPept parsing (ID + DEFINITION without the
-  final period, upper-cased ORIGIN sequence), FASTA pass-through, and
+  Biopython-compatible GenBank/GenPept parsing (record ID from
+  VERSION/ACCESSION/LOCUS precedence, DEFINITION without the final period,
+  upper-cased ORIGIN sequence), FASTA pass-through, and
   `<input_stem>_from_genbank.fasta`/`genbank.fasta` output fallbacks.
 - **Primer Check (Simple e-PCR)** is ported end-to-end: two-line or FASTA
   primer pairs, Hamming-mismatch scanning, the TBtools `>>>>>>>`/`<<<<<<<`
@@ -603,6 +615,10 @@ reaches parity.
   overwrite protection and 1,000,000-character Result preview.
 - Shared Python-compatible FASTA and ORF logic is in
   `rust/src/pages/fasta_id_utils.rs` and `rust/src/pages/orf_utils.rs`.
+- Shared Python-compatible numeric literal parsing (underscores only between
+  digits, Unicode decimal digits) is in `rust/src/pages/python_numeric.rs`;
+  Biopython-compatible GenBank record-ID precedence is in
+  `rust/src/pages/genbank_utils.rs`.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -610,6 +626,28 @@ reaches parity.
   preview, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
+
+## Known differences from the Python app
+
+- Regex inputs use the Rust `regex` crate. Python-only constructs
+  (look-around, backreferences, `\Z`, `\Q...\E`) and Go/seqkit ASCII Perl
+  classes are not fully supported; individual page bullets note constrained
+  fields.
+- File choosers do not restore or persist Python's `last_dir` setting.
+- Fasta Extract reads plain/gzip/BGZF inputs through `mmft`; inputs in bzip2,
+  xz or zstd that Python's external `seqkit` accepts are unsupported.
+- Default filenames for unusual names made only of leading dots can differ
+  because Rust uses `Path::file_stem` while Python uses `os.path.splitext`.
+- Python `repr()` escaping of non-printable Unicode and a few Unicode
+  case/alphabetic edge cases are not fully replicated in diagnostics.
+- Python integer fields accept arbitrary-precision integers; Rust accepts the
+  same underscore and Unicode-decimal syntax within `i128`/`usize` range.
+- Pages that read their input before opening outputs (for example the ORF
+  batch pages and several FASTA table pages) keep existing outputs when the
+  input cannot be read, where Python truncates them first. Same-path
+  input/output is safe on those pages.
+- NCBI HTTP failures use `curl --fail`, so the response body is not included
+  in error text; JSON parser error wording also differs from Python.
 
 ## Tests
 

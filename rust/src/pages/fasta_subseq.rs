@@ -31,8 +31,7 @@ pub struct SubseqOutcome {
 }
 
 fn parse_python_int(text: &str) -> Option<i128> {
-    let cleaned: String = text.chars().filter(|character| *character != '_').collect();
-    cleaned.parse::<i128>().ok()
+    super::python_numeric::parse_python_int(text)
 }
 
 pub fn parse_region_lines(text: &str) -> (Vec<Region>, Vec<String>) {

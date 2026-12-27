@@ -206,8 +206,9 @@ fn reconstruct_gxf(
     let subject_records = read_fasta(Program::Blastn, Role::Subject, &genome_bytes)
         .map_err(|error| error.to_string())?;
 
+    log("[GXFReBuild] Building BLAST database for the genome FASTA...");
     log(&format!(
-        "[GXFReBuild] Running LOSAT blastn (max pre-hits {max_pre_hits}, {threads} thread(s))..."
+        "[GXFReBuild] Running blastn (max pre-hits {max_pre_hits}, {threads} thread(s))..."
     ));
     let max_pre_hits_text = max_pre_hits.to_string();
     let threads_text = threads.to_string();
@@ -1074,9 +1075,11 @@ mod tests {
         );
         assert_eq!(result.gff3_text, read_fixture("result.gff3"));
         assert_eq!(result.nogood_text, read_fixture("result.noGoodIDs.txt"));
-        assert!(events.iter().any(|event| {
-            event.contains("Running LOSAT blastn (max pre-hits 500, 2 thread(s))...")
-        }));
+        assert!(
+            events.iter().any(|event| {
+                event.contains("Running blastn (max pre-hits 500, 2 thread(s))...")
+            })
+        );
         for event in read_fixture("expected_events.txt").lines() {
             assert!(
                 events.iter().any(|line| line == event),

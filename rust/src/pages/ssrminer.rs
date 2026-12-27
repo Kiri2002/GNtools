@@ -32,10 +32,7 @@ struct SsrHit {
 }
 
 fn parse_digits(text: &str) -> Option<i128> {
-    if text.is_empty() || !text.chars().all(|character| character.is_ascii_digit()) {
-        return None;
-    }
-    text.parse::<i128>().ok()
+    super::python_numeric::parse_python_digits(text)
 }
 
 fn parse_ssr_pattern(text: &str) -> (BTreeMap<usize, usize>, Vec<String>) {
@@ -277,9 +274,8 @@ pub fn mine_ssr(
 
 fn parse_max_ssr_kb(raw: &str) -> Result<f64, String> {
     let raw = raw.trim();
-    let cleaned: String = raw.chars().filter(|character| *character != '_').collect();
-    match cleaned.parse::<f64>() {
-        Ok(value) if value.is_finite() && value > 0.0 => Ok(value),
+    match super::python_numeric::parse_python_float(raw) {
+        Some(value) if value.is_finite() && value > 0.0 => Ok(value),
         _ => Err(format!(
             "Max SSR Length(kb) must be a positive number, got {}.",
             python_repr(raw)

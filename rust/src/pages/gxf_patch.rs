@@ -10,7 +10,8 @@ use regex::Regex;
 use super::RunState;
 use super::gxf_fix::fix_gxf;
 use super::gxf_io::{
-    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, read_gxf_text,
+    GxfRecord, GxfType, detect_gxf_type, gtf_to_gff, parse_gxf_records, parse_python_int,
+    read_gxf_text,
 };
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
@@ -152,15 +153,15 @@ fn make_entry(
     record: &GxfRecord,
     attributes: &[(String, Vec<String>)],
     attr_order: &[String],
-) -> PatchEntry {
+) -> Result<PatchEntry, String> {
     let line = line_for(record, attributes, attr_order);
-    PatchEntry {
+    Ok(PatchEntry {
         chr: record.chr.clone(),
-        start: record.start.parse().unwrap(),
-        end: record.end.parse().unwrap(),
+        start: parse_python_int(&record.start)?,
+        end: parse_python_int(&record.end)?,
         feature: record.feature.clone(),
         line,
-    }
+    })
 }
 
 fn prepare(
@@ -174,7 +175,9 @@ fn prepare(
     let text = read_gxf_text(&fixed_path)?;
     let records = parse_gxf_records(&text, GxfType::Gff3)?;
     let mut entries = Vec::new();
-    for record in records {
+    for mut record in records {
+        record.start = parse_python_int(&record.start)?.to_string();
+        record.end = parse_python_int(&record.end)?.to_string();
         if !keep_feature(&record.feature) || record.source.contains("TBtools") {
             continue;
         }
@@ -190,10 +193,10 @@ fn prepare(
                 if let Some((_, values)) = attributes.iter_mut().find(|(key, _)| key == "Parent") {
                     *values = vec![parent];
                 }
-                entries.push(make_entry(&record, &attributes, attr_order));
+                entries.push(make_entry(&record, &attributes, attr_order)?);
             }
         } else {
-            entries.push(make_entry(&record, &record.attributes, attr_order));
+            entries.push(make_entry(&record, &record.attributes, attr_order)?);
         }
     }
     Ok(entries)

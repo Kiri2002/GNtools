@@ -156,23 +156,12 @@ fn parse_gtf_attributes(attribute: &str) -> Vec<(String, Vec<String>)> {
 }
 
 fn parse_python_float(value: &str) -> Result<f64, String> {
-    let cleaned: String = value
-        .trim()
-        .chars()
-        .filter(|character| *character != '_')
-        .collect();
-    cleaned
-        .parse::<f64>()
-        .map_err(|_| format!("could not convert string to float: {}", python_repr(value)))
+    super::python_numeric::parse_python_float(value)
+        .ok_or_else(|| format!("could not convert string to float: {}", python_repr(value)))
 }
 
 pub fn parse_python_int(value: &str) -> Result<i64, String> {
-    let cleaned: String = value
-        .trim()
-        .chars()
-        .filter(|character| *character != '_')
-        .collect();
-    cleaned.parse::<i64>().map_err(|_| {
+    super::python_numeric::parse_python_int_i64(value).ok_or_else(|| {
         format!(
             "invalid literal for int() with base 10: {}",
             python_repr(value)

@@ -7,6 +7,7 @@ use gtk::{gio, glib};
 
 use super::RunState;
 use super::fasta_id_utils::{format_fasta_record, parse_fasta_text};
+use super::genbank_utils::GenBankIdTracker;
 use super::table_cast::py_splitlines;
 
 const PREFIX: &str = "[GenBankToFasta]";
@@ -27,7 +28,7 @@ struct GenBankRecord {
 }
 
 struct GenBankBuilder {
-    id: String,
+    id_tracker: GenBankIdTracker,
     definition_parts: Vec<String>,
     sequence: String,
 }
@@ -39,7 +40,7 @@ impl GenBankBuilder {
             description.pop();
         }
         GenBankRecord {
-            id: self.id,
+            id: self.id_tracker.finish(),
             description: description.trim().to_string(),
             sequence: self.sequence,
         }
@@ -86,15 +87,15 @@ fn parse_genbank_records(text: &str) -> Vec<GenBankRecord> {
             if let Some(builder) = current.take() {
                 records.push(builder.finish());
             }
-            let id = line
+            let locus = line
                 .strip_prefix("LOCUS")
                 .unwrap_or("")
                 .split_whitespace()
-                .next()
-                .unwrap_or("Unnamed")
-                .to_string();
+                .next();
+            let mut id_tracker = GenBankIdTracker::default();
+            id_tracker.set_locus(locus);
             current = Some(GenBankBuilder {
-                id,
+                id_tracker,
                 definition_parts: Vec::new(),
                 sequence: String::new(),
             });
@@ -138,6 +139,7 @@ fn parse_genbank_records(text: &str) -> Vec<GenBankRecord> {
             builder.sequence.push_str(&sequence_part.to_uppercase());
             continue;
         }
+        builder.id_tracker.feed_line(&line);
         if line.trim() == "//" {
             if let Some(builder) = current.take() {
                 records.push(builder.finish());
@@ -597,7 +599,7 @@ mod tests {
         let text = "LOCUS       NM_000240.4              1234 bp    mRNA    linear   PRI 01-JAN-2020\nDEFINITION  Homo sapiens monoamine oxidase A (MAOA), transcript variant 1,\n            mRNA.\nACCESSION   NM_000240\nORIGIN      \n        1 atggccaccg gttaaatttt ccc\n//\nLOCUS       NP_001.1                   2 aa            linear   PRI 01-JAN-2020\nDEFINITION  Test protein.\nORIGIN\n        1 ma\n//\n";
         let records = parse_genbank_records(text);
         assert_eq!(records.len(), 2);
-        assert_eq!(records[0].id, "NM_000240.4");
+        assert_eq!(records[0].id, "NM_000240");
         assert_eq!(
             records[0].description,
             "Homo sapiens monoamine oxidase A (MAOA), transcript variant 1, mRNA"
@@ -606,6 +608,15 @@ mod tests {
         assert_eq!(records[1].id, "NP_001.1");
         assert_eq!(records[1].description, "Test protein");
         assert_eq!(records[1].sequence, "MA");
+    }
+
+    #[test]
+    fn uses_versioned_accession_like_biopython() {
+        let text = "LOCUS       NP_000240               2 aa            linear   PRI 01-JAN-2020\nDEFINITION  Versioned protein.\nACCESSION   NP_000240\nVERSION     NP_000240.1\nORIGIN\n        1 ma\n//\nLOCUS       LOCUSONLY               2 aa            linear   PRI 01-JAN-2020\nDEFINITION  Locus fallback.\nORIGIN\n        1 ma\n//\n";
+        let records = parse_genbank_records(text);
+        assert_eq!(records.len(), 2);
+        assert_eq!(records[0].id, "NP_000240.1");
+        assert_eq!(records[1].id, "LOCUSONLY");
     }
 
     #[test]

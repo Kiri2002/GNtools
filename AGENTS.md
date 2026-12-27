@@ -883,10 +883,11 @@ on the tree button appears only in that mixed case.
   `smart_fetch_report.tsv` and `smart_fetch_audit.txt`; its Options dialog
   saves the NCBI email/API key and `smart_max_records` to
   `~/.config/tbtools/config.json` while preserving other keys
-  (`GNTOOLS_SMART_MAX_RECORDS` overrides the per-ID limit). GenBank to Fasta
-  supports file and pasted input, a Biopython-compatible GenBank/GenPept
-  parser (record ID plus DEFINITION with its final period removed, and
-  upper-cased ORIGIN sequence), FASTA pass-through, and
+  (`GNTOOLS_SMART_MAX_RECORDS` overrides the per-ID limit); audit timestamps
+  use local time. GenBank to Fasta supports file and pasted input, a
+  Biopython-compatible GenBank/GenPept parser (record ID from
+  VERSION/ACCESSION/LOCUS precedence, DEFINITION with its final period
+  removed, and upper-cased ORIGIN sequence), FASTA pass-through, and
   `<input_stem>_from_genbank.fasta`/`genbank.fasta` fallbacks. Primer Check
   (Simple e-PCR) parses two-line or FASTA primer pairs, scans with Hamming
   mismatches, and writes TBtools-style `>>>>>>>`/`<<<<<<<` product rows. Gene
@@ -972,9 +973,10 @@ on the tree button appears only in that mixed case.
   with three files, 1M preview) in `rust/src/pages/fasta_window_stat.rs`.
   Fasta Extract (Recommended) is ported end-to-end (in-process mmft
   extraction with exact/regex matching, ID sanitization, 10k-line ID-file
-  truncation, filter/contain/case flags, FASTA/FASTQ record preservation,
-  same-path protection, optional 50k result dialog; the Full Word checkbox is
-  intentionally unused like Python) in
+  truncation, filter/contain/case flags, seqkit-style FASTA output with
+  spaces/tabs and empty records preserved, FASTQ normalization, blank pattern
+  IDs ignored, same-path protection, optional 50k result dialog; the Full
+  Word checkbox is intentionally unused like Python) in
   `rust/src/pages/fasta_extract_recommended.rs`. GXF ID Prefix is ported
   end-to-end (GFF3/GTF detection, shared ordered parser/writer, chromosome and
   ID/Parent or gene_id/transcript_id prefixing, coordinate normalization,
@@ -1148,10 +1150,22 @@ on the tree button appears only in that mixed case.
   fill/colour/ID/title options, default `MSAView.png` output selection,
   drag-and-drop input/output entries, background logs and result/error text.
   Its backend tests cover parsing, output paths and PNG figure sizing.
-  All other tools still open a placeholder.
+  Pages not listed above still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.
+  A Sequence Toolkit parity audit covered all 42 menu titles. Fixes from that
+  audit include Biopython VERSION/ACCESSION/LOCUS GenBank IDs shared by the
+  NCBI and GenBank pages, seqkit-style Fasta Extract FASTA formatting
+  (spaces/tabs and empty records preserved, blank pattern IDs ignored), shared
+  Python-compatible integer/float literal parsing (underscores between digits
+  and Unicode decimal digits), GXF Re-build startup logs, genome invalid-UTF-8
+  ignoring, Unicode-digit ID normalization, coordinate normalization in
+  Split/Patch, CR-only line-ending handling, GXF Select early busy guard, and
+  Phase Check report-time timestamps plus local Smart Mixed-ID timestamps.
+  Shared literal parsing is in `rust/src/pages/python_numeric.rs` and shared
+  GenBank ID precedence in `rust/src/pages/genbank_utils.rs`. Remaining known
+  differences are listed in `rust/README.md`.
 - Rust regex-separator pages use the `regex` crate; Python regex features such
   as look-around and backreferences are not supported there.
 - Dependencies: Rust 1.92+, GTK4/libadwaita development files,
@@ -1240,6 +1254,15 @@ on the tree button appears only in that mixed case.
   the last digits; KEGG Enrichment is REST-based; KEGG maps are new drawings;
   eggNOG-mapper is an external v3 dependency (eggNOG 7 database managed by GO Annotation); a few TBtools crashers (e.g. GO Level Count level 1, short emapper rows) now produce
   empty tables or log-and-skip.
+- Rust port parity notes: Python-only regex constructs and Go/seqkit ASCII
+  Perl classes are not fully supported in Rust regex fields; file choosers do
+  not restore/persist `last_dir`; Fasta Extract does not read seqkit-only
+  bzip2/xz/zstd inputs; default filenames for exotic dot-only names differ via
+  `Path::file_stem`; Python `repr()` of non-printable Unicode, a few Unicode
+  case/alphabetic edges and arbitrary-precision integers are not fully
+  replicated; NCBI HTTP error text omits response bodies; read-first pages
+  keep existing outputs where Python truncates them. See the "Known
+  differences from the Python app" section in `rust/README.md`.
 
 ## Local TBtools reference (v2.570)
 

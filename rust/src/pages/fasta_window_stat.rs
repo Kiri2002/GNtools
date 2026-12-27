@@ -289,8 +289,7 @@ pub fn window_stat_records(
 }
 
 fn parse_python_int(text: &str) -> Option<i128> {
-    let cleaned: String = text.chars().filter(|character| *character != '_').collect();
-    cleaned.parse::<i128>().ok()
+    super::python_numeric::parse_python_int(text)
 }
 
 fn directory_prefix(input_path: Option<&str>, directory: &str) -> String {

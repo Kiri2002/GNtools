@@ -85,8 +85,7 @@ pub(crate) fn build_single_outcome(
 }
 
 fn plan_positive_min_pep(text: &str) -> Option<usize> {
-    let cleaned: String = text.chars().filter(|character| *character != '_').collect();
-    let value = cleaned.parse::<i128>().ok()?;
+    let value = super::python_numeric::parse_python_int(text)?;
     if value <= 0 {
         return None;
     }

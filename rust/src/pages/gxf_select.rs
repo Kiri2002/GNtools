@@ -145,6 +145,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
     let log_for_run = log_textview.clone();
     let result_for_run = result_textview.clone();
     run_button.connect_clicked(move |_| {
+        if state.is_busy() {
+            return;
+        }
         let in_path = input_entry_for_run.text().trim().to_string();
         let out_entry = output_entry_for_run.text().trim().to_string();
         if in_path.is_empty() || !Path::new(&in_path).is_file() {

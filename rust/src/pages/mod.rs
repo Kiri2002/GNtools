@@ -40,6 +40,7 @@ pub mod file_line_count;
 pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod genbank_to_fasta;
+pub mod genbank_utils;
 pub mod gene_family_structure;
 pub mod gxf_cat;
 pub mod gxf_fix;
@@ -80,6 +81,7 @@ pub mod orf_utils;
 pub mod pretty_table;
 pub mod primer_check;
 pub mod protein_align;
+pub mod python_numeric;
 pub mod qpcr_summary;
 pub mod quick_gene_family;
 pub mod quick_protein_anno;
@@ -336,6 +338,10 @@ impl RunState {
             progress_bar,
             pulse: Rc::new(RefCell::new(None)),
         }
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.busy.get()
     }
 
     pub fn run<T, F, G>(&self, work: F, done: G)
@@ -4218,13 +4224,14 @@ mod tests {
                 )
             });
             assert!(
-                log.contains(
-                    "[GXFReBuild] Running LOSAT blastn (max pre-hits 500, 2 thread(s))..."
-                ),
+                log.contains("[GXFReBuild] Building BLAST database for the genome FASTA..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GXFReBuild] Running blastn (max pre-hits 500, 2 thread(s))..."),
                 "{log:?}"
             );
             assert!(log.contains("[GXFReBuild] Reconstructing gene structures..."));
-            assert!(!log.contains("Building BLAST database"));
             for event in
                 include_str!("../../tests/fixtures/gxf_rebuild/expected_events.txt").lines()
             {

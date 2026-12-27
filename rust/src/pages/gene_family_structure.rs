@@ -126,12 +126,12 @@ fn split_file_lines(path: &Path) -> Result<Vec<String>, String> {
 }
 
 fn parse_python_float(value: &str) -> Result<f64, String> {
-    let cleaned: String = value
-        .trim()
-        .chars()
-        .filter(|character| *character != '_')
-        .collect();
-    cleaned.parse::<f64>().map_err(|error| error.to_string())
+    super::python_numeric::parse_python_float(value).ok_or_else(|| {
+        format!(
+            "could not convert string to float: {}",
+            super::table_cast::python_repr(value)
+        )
+    })
 }
 
 fn set_attribute(attributes: &mut Attributes, key: String, values: Vec<String>) {

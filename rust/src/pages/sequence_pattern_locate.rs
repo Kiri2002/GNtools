@@ -35,9 +35,8 @@ fn compile_pattern(pattern: &str, ignore_case: bool) -> Result<Regex, String> {
 
 fn parse_max_pattern_kb(raw: &str) -> Result<f64, String> {
     let raw = raw.trim();
-    let cleaned: String = raw.chars().filter(|character| *character != '_').collect();
-    match cleaned.parse::<f64>() {
-        Ok(value) if value.is_finite() && value > 0.0 => Ok(value),
+    match super::python_numeric::parse_python_float(raw) {
+        Some(value) if value.is_finite() && value > 0.0 => Ok(value),
         _ => Err(format!(
             "Max Sequence Pattern(kb) must be a positive number, got {}.",
             python_repr(raw)

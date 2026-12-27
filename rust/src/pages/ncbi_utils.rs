@@ -371,7 +371,7 @@ pub(crate) fn config_value(key: &str, env_name: &str) -> String {
 }
 
 pub(crate) fn positive_integer(value: &str) -> Option<usize> {
-    let value = value.trim().parse::<i128>().ok()?;
+    let value = super::python_numeric::parse_python_int(value)?;
     if value <= 0 {
         return None;
     }
@@ -620,15 +620,7 @@ pub(crate) fn extract_record_ids(text: &str, seq_format: &str) -> Vec<String> {
             }
         }
     } else {
-        for line in text.lines() {
-            if let Some(rest) = line.strip_prefix("LOCUS") {
-                if rest.chars().next().is_some_and(char::is_whitespace) {
-                    if let Some(id) = rest.split_whitespace().next() {
-                        ids.push(id.to_string());
-                    }
-                }
-            }
-        }
+        ids.extend(super::genbank_utils::record_ids_from_genbank(text));
     }
     ids
 }
@@ -1035,6 +1027,13 @@ mod tests {
                 "GenBank"
             ),
             vec!["NC_000001", "NC_000002"]
+        );
+        assert_eq!(
+            extract_record_ids(
+                "LOCUS       NM_000240               100 bp    DNA\nACCESSION   NM_000240\nVERSION     NM_000240.4\nORIGIN\n//\n",
+                "GenBank"
+            ),
+            vec!["NM_000240.4"]
         );
     }
 

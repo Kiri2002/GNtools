@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::collections::HashSet;
 use std::fs::File;
-use std::io::Read;
+use std::io::{BufWriter, Read, Write};
 use std::path::Path;
 use std::rc::Rc;
 
@@ -82,9 +82,10 @@ fn run_extraction(
     if same_file(input_path, output_path) {
         return Err("input and output files cannot be the same".to_string());
     }
+    let pattern_ids: Vec<String> = ids.iter().filter(|id| !id.is_empty()).cloned().collect();
     let patterns = if contain {
-        let mut regexes = Vec::with_capacity(ids.len());
-        for id in ids {
+        let mut regexes = Vec::with_capacity(pattern_ids.len());
+        for id in &pattern_ids {
             match RegexBuilder::new(id)
                 .case_insensitive(case_insensitive)
                 .build()
@@ -97,12 +98,18 @@ fn run_extraction(
         }
         PatternMatcher::Regex(regexes)
     } else if case_insensitive {
-        PatternMatcher::Folded(ids.iter().map(|id| id.to_lowercase()).collect())
+        PatternMatcher::Folded(pattern_ids.iter().map(|id| id.to_lowercase()).collect())
     } else {
-        PatternMatcher::Exact(ids.iter().map(|id| id.as_bytes().to_vec()).collect())
+        PatternMatcher::Exact(
+            pattern_ids
+                .iter()
+                .map(|id| id.as_bytes().to_vec())
+                .collect(),
+        )
     };
     let mut reader = mmft::open(input_path).map_err(|error| error.to_string())?;
-    let mut writer = mmft::Out::open(output_path, 1).map_err(|error| error.to_string())?;
+    let output_file = File::create(output_path).map_err(|error| error.to_string())?;
+    let mut writer = BufWriter::new(output_file);
     while let Some(record) = reader.next().map_err(|error| error.to_string())? {
         let matched = match &patterns {
             PatternMatcher::Exact(ids) => ids.contains(record.id()),
@@ -117,19 +124,58 @@ fn run_extraction(
         if matched == filter {
             continue;
         }
-        let bases = record.bases();
         if let Some(qual) = record.qual {
+            writer.write_all(b"@").map_err(|error| error.to_string())?;
             writer
-                .fastq(record.head, &bases, qual)
+                .write_all(record.head)
                 .map_err(|error| error.to_string())?;
-        } else {
+            writer.write_all(b"\n").map_err(|error| error.to_string())?;
             writer
-                .fasta(record.head, &bases, 60)
+                .write_all(record.raw)
+                .map_err(|error| error.to_string())?;
+            writer
+                .write_all(b"\n+\n")
+                .map_err(|error| error.to_string())?;
+            writer.write_all(qual).map_err(|error| error.to_string())?;
+            writer.write_all(b"\n").map_err(|error| error.to_string())?;
+        } else {
+            write_seqkit_fasta(&mut writer, record.head, record.raw)
                 .map_err(|error| error.to_string())?;
         }
     }
-    writer.finish().map_err(|error| error.to_string())?;
-    Ok(format!("[INFO] {} patterns loaded from file\n", ids.len()))
+    writer.flush().map_err(|error| error.to_string())?;
+    if pattern_ids.is_empty() {
+        Ok("[WARN] 0 patterns loaded from file\n".to_string())
+    } else {
+        Ok(format!(
+            "[INFO] {} patterns loaded from file\n",
+            pattern_ids.len()
+        ))
+    }
+}
+
+fn write_seqkit_fasta(
+    writer: &mut impl Write,
+    head: &[u8],
+    raw_sequence: &[u8],
+) -> std::io::Result<()> {
+    writer.write_all(b">")?;
+    writer.write_all(head)?;
+    writer.write_all(b"\n")?;
+    let sequence: Vec<u8> = raw_sequence
+        .iter()
+        .copied()
+        .filter(|byte| *byte != b'\n' && *byte != b'\r')
+        .collect();
+    if sequence.is_empty() {
+        writer.write_all(b"\n")?;
+        return Ok(());
+    }
+    for chunk in sequence.chunks(60) {
+        writer.write_all(chunk)?;
+        writer.write_all(b"\n")?;
+    }
+    Ok(())
 }
 
 fn id_list_file_text(path: &Path) -> Result<String, String> {
@@ -617,6 +663,56 @@ mod tests {
         )
         .unwrap_err();
         assert!(invalid.contains("invalid regular expression"), "{invalid}");
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn fasta_output_preserves_spaces_empty_records_and_seqkit_wrapping() {
+        let root = temp_path("seqkit-fasta-format");
+        std::fs::create_dir_all(&root).unwrap();
+        let input = root.join("input.fa");
+        let output = root.join("output.fa");
+        let long = "A".repeat(70);
+        std::fs::write(
+            &input,
+            format!(">Space\nAC GT\tTT\n>Empty\n\n>Long\n{long}\n>Multi\nACGT\nTTAA\n"),
+        )
+        .unwrap();
+        run_extraction(
+            &input.to_string_lossy(),
+            &output.to_string_lossy(),
+            &[
+                "Space".to_string(),
+                "Empty".to_string(),
+                "Long".to_string(),
+                "Multi".to_string(),
+            ],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&output).unwrap(),
+            format!(
+                ">Space\nAC GT\tTT\n>Empty\n\n>Long\n{}\n{}\n>Multi\nACGTTTAA\n",
+                "A".repeat(60),
+                "A".repeat(10)
+            )
+        );
+
+        let empty_patterns = root.join("empty-patterns.fa");
+        let info = run_extraction(
+            &input.to_string_lossy(),
+            &empty_patterns.to_string_lossy(),
+            &[String::new()],
+            false,
+            false,
+            false,
+        )
+        .unwrap();
+        assert_eq!(info, "[WARN] 0 patterns loaded from file\n");
+        assert_eq!(std::fs::read_to_string(&empty_patterns).unwrap(), "");
         let _ = std::fs::remove_dir_all(root);
     }
 }

@@ -12,6 +12,7 @@ use gtk::prelude::*;
 use super::RunState;
 use super::gxf_io::parse_python_int;
 use super::sequence_pattern_locate::python_float_str;
+use super::table_cast::py_splitlines;
 use super::tau_calc::java_double_to_string;
 
 const SYNTENIC_ATTRIBUTE_KEYS: [&str; 13] = [
@@ -487,8 +488,7 @@ fn normalize_attribute_id(values: &[String], prefixes: &[&str]) -> String {
 fn parse_gff3(path: &Path) -> Result<Vec<RawFeature>, String> {
     let text = read_gff3_text(path)?;
     let mut features = Vec::new();
-    for line in text.split('\n') {
-        let line = line.trim_end_matches(|character| character == '\r' || character == '\n');
+    for line in py_splitlines(&text) {
         if line.is_empty() || line.starts_with('#') {
             continue;
         }
@@ -3072,10 +3072,8 @@ fn parse_number_float(entry: &gtk::Entry, label: &str, default: f64) -> Result<f
     if text.is_empty() {
         return Ok(default);
     }
-    let cleaned = text.replace('_', "");
-    cleaned
-        .parse::<f64>()
-        .map_err(|_| format!("{label} is not a valid number: {text}"))
+    super::python_numeric::parse_python_float(&text)
+        .ok_or_else(|| format!("{label} is not a valid number: {text}"))
 }
 
 fn parse_number_int(entry: &gtk::Entry, label: &str, default: i64) -> Result<i64, String> {
@@ -3761,6 +3759,24 @@ mod tests {
                 work_dir.join("missing.gff3").display()
             )
         );
+        let _ = std::fs::remove_dir_all(work_dir);
+    }
+
+    #[test]
+    fn cr_only_line_endings_match_python() {
+        let work_dir = temp_path("cr-only");
+        std::fs::create_dir_all(&work_dir).unwrap();
+        let input = work_dir.join("input.gff3");
+        std::fs::write(
+            &input,
+            "chr1\tsrc\tgene\t1\t10\t.\t+\t.\tID=g1\rchr1\tsrc\tmRNA\t1\t10\t.\t+\t.\tID=t1;Parent=g1\r",
+        )
+        .unwrap();
+        let features = parse_gff3(&input).unwrap();
+        assert_eq!(features.len(), 2);
+        assert_eq!(features[0].seqid, "chr1");
+        assert_eq!(features[0].start, 1);
+        assert_eq!(features[1].feature_type, "mRNA");
         let _ = std::fs::remove_dir_all(work_dir);
     }
 }
