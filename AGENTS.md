@@ -822,7 +822,17 @@ on the tree button appears only in that mixed case.
   collapse with branch-length summing and name/confidence transfer; Python
   `:g` branch-length formatting with root lengths omitted; default
   `SubTree.nwk` output and suffix rules; Result/Log text including the emitted
-  Newick) in `rust/src/pages/newick_subtree.rs`. Simple
+  Newick) in `rust/src/pages/newick_subtree.rs`. UpSet Plot (Up to Any Sets)
+  is ported end-to-end (`#`/`>` section parsing with duplicate-set merging,
+  empty section headings ignored without changing the current set, exact
+  membership and intersection counting, minimum-set filtering, count/key
+  sorting, maximum-intersection limiting, full-figure Cairo bar chart and dot
+  matrix with title/axis labels/count labels and the original colors, default
+  `UpSetPlot.png` output, Result/Log text) in `rust/src/pages/upset_plot.rs`; the
+  complete shared UI was moved from the stale
+  `graphics/upset_plot_up_to_any_sets.ui` path to the active
+  `graphics/venn_and_upset_plot/upset_plot_up_to_any_sets.ui` path, replacing
+  the stub so both apps can load it. Simple
   q-PCR Summary
   is ported
   end-to-end (first-seen sample grouping, skip logs, 2^-ddCt mean/Stdev, JDK

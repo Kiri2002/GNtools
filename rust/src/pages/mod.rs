@@ -88,6 +88,7 @@ pub mod table_transposition;
 pub mod tau_calc;
 pub mod text_block_extract;
 pub mod unrooted_tree_view;
+pub mod upset_plot;
 pub mod volcano_plot;
 pub mod zip_utils;
 
@@ -159,6 +160,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Simple q-PCR Summary"
             | "Simple Tree View"
             | "SSRminer"
+            | "UpSet Plot (Up to Any Sets)"
             | "Unrooted Tree Viz"
             | "Table Append"
             | "Table Cast"
@@ -242,6 +244,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "Simple Tree View" => simple_tree_view::setup(builder, window),
         "SSRminer" => ssrminer::setup(builder, window),
+        "UpSet Plot (Up to Any Sets)" => upset_plot::setup(builder, window),
         "Unrooted Tree Viz" => unrooted_tree_view::setup(builder, window),
         "Table Append" => table_append::setup(builder, window),
         "Table Cast" => table_cast::setup(builder, window),
@@ -8291,6 +8294,89 @@ mod tests {
                     "[SubTree] Error: None of the requested taxa occur in the input tree."
                 )
             );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // UpSet Plot: default UpSetPlot.png output, then min-set/max-count
+        // limits with custom suffix completion, then missing-input validation.
+        {
+            let loaded = load_page_in(
+                &["Graphics", "Venn and Upset Plot"],
+                "UpSet Plot (Up to Any Sets)",
+            );
+            super::setup(&loaded.builder, &window, "UpSet Plot (Up to Any Sets)")
+                .expect("UpSet Plot setup should find all widgets");
+            let work_dir = temp_path("upset-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let input = work_dir.join("sets.txt");
+            std::fs::write(
+                &input,
+                "#SetA\na\nb\nc\nx\n#SetB\nb\nc\nd\nx\n#SetC\nc\ne\nx\n#SetD\nc\na\nx\n",
+            )
+            .unwrap();
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let min_spin: gtk::SpinButton = loaded.builder.object("min_spin").unwrap();
+            let max_spin: gtk::SpinButton = loaded.builder.object("max_spin").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(min_spin.value(), 1.0);
+            assert_eq!(max_spin.value(), 20.0);
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Shown: 5"));
+            let default_output = work_dir.join("UpSetPlot.png");
+            assert_eq!(
+                result,
+                format!(
+                    "# UpSet Plot\nSets: 4\nIDs: 6\nCombinations: 5\nShown: 5\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = wait_for_result(&log_view, |text| text.contains("[UpSet] Done."));
+            assert!(
+                log.contains(&format!("[UpSet] Plotting {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[UpSet] 4 sets, 5 combinations, 5 shown"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[UpSet] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            min_spin.set_value(2.0);
+            max_spin.set_value(2.0);
+            let custom_output = work_dir.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Shown: 2"));
+            assert_eq!(
+                result,
+                format!(
+                    "# UpSet Plot\nSets: 4\nIDs: 6\nCombinations: 5\nShown: 2\nOutput: {}\n",
+                    custom_output.with_extension("png").display()
+                )
+            );
+            assert!(custom_output.with_extension("png").is_file());
+            assert!(run_button.is_sensitive());
+
+            result_view.buffer().set_text("");
+            input_entry.set_text("");
+            run_button.emit_clicked();
+            let _ = wait_for_result(&log_view, |text| {
+                text.contains("[UpSet] Error: select a set file.")
+            });
+            assert_eq!(read_view(&result_view), "");
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

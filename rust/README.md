@@ -507,6 +507,17 @@ reaches parity.
   `SubTree.nwk`, preserves `.newick`/`.tree`/`.txt` suffixes, supports
   drag-and-drop inputs, and reproduces the Result/Log text including the
   emitted Newick.
+- **UpSet Plot (Up to Any Sets)** is ported end-to-end: `#`/`>` set sections
+  are parsed with duplicate-set merging and empty headings ignored without
+  changing the current set; IDs are counted by exact membership, filtered by
+  minimum set size, sorted by count then intersection key, and limited by the
+  maximum-intersection setting. The Cairo renderer draws the bar chart, count
+  labels, axes and dot matrix with the original colors in a full-size figure,
+  defaults to `UpSetPlot.png`, supports drag-and-drop inputs, and reproduces
+  Result/Log text. The shared UI was moved from the stale
+  `graphics/upset_plot_up_to_any_sets.ui` path to the active
+  `graphics/venn_and_upset_plot/upset_plot_up_to_any_sets.ui` path, replacing
+  the stub so both apps can load the page.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -540,9 +551,9 @@ Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
-Tree View, Unrooted Tree Viz, Newick SubTree, Expression Calculate
-(RPKM/FPKM/TPM), Expression Correlation Calc, Simple q-PCR Summary, TAU Calc
-and Genbank Info.
+Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
+Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc, Simple
+q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
