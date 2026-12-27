@@ -53,6 +53,7 @@ pub mod invalid_char_clean;
 pub mod merge_and_split;
 pub mod pretty_table;
 pub mod qpcr_summary;
+pub mod quick_protein_anno;
 pub mod regions_between_two_genomes;
 pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
@@ -79,6 +80,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Reciprocal BLAST"
             | "The Best ID Converter"
             | "Regions Between Two Genomes"
+            | "Quick Protein Anno"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
             | "Fasta Extract (Recommended)"
@@ -143,6 +145,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Reciprocal BLAST" => blast_reciprocal::setup(builder, window),
         "The Best ID Converter" => best_id_converter::setup(builder, window),
         "Regions Between Two Genomes" => regions_between_two_genomes::setup(builder, window),
+        "Quick Protein Anno" => quick_protein_anno::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
@@ -5970,6 +5973,96 @@ mod tests {
             assert!(read_view(&log_view).contains(
                 "[GenomeRegions] Error: Region sequence not found in genome A: chrX 0 10"
             ));
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Quick Protein Anno: validation, default output, summary table,
+        // intermediate XML and invalid-hit errors.
+        {
+            let loaded = load_page_in(&["BLAST", "BLAST GUI Wrapper"], "Quick Protein Anno");
+            super::setup(&loaded.builder, &window, "Quick Protein Anno")
+                .expect("Quick Protein Anno setup should find all widgets");
+            let work_dir = temp_path("quick-protein-anno-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/quick_protein_anno");
+            let query = work_dir.join("prot_query.fa");
+            let subject = work_dir.join("prot_subject.fa");
+            std::fs::copy(fixture_dir.join("prot_query.fa"), &query).unwrap();
+            std::fs::copy(fixture_dir.join("prot_subject.fa"), &subject).unwrap();
+            let expected = std::fs::read_to_string(fixture_dir.join("quick_protein.tsv")).unwrap();
+            let query_text = query.to_string_lossy().into_owned();
+            let subject_text = subject.to_string_lossy().into_owned();
+            let out = work_dir.join("prot_query.proteinAnno.xls");
+
+            let db_entry: gtk::Entry = loaded.builder.object("db_entry").unwrap();
+            let protein_entry: gtk::Entry = loaded.builder.object("protein_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_table_entry").unwrap();
+            let hits_spin: gtk::SpinButton = loaded.builder.object("hits_spin").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(hits_spin.value(), 20.0);
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[QuickProteinAnno] Error: database file not found: (not set)")
+            );
+            db_entry.set_text(&subject_text);
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[QuickProteinAnno] Error: protein file not found: (not set)")
+            );
+            protein_entry.set_text(&query_text);
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Rows: 2\nHits: 20"));
+            assert_eq!(std::fs::read_to_string(&out).unwrap(), expected);
+            let xml = work_dir.join("prot_query.proteinAnno.xls.xml");
+            assert!(xml.is_file());
+            assert!(
+                std::fs::read_to_string(&xml)
+                    .unwrap()
+                    .contains("<BlastOutput_program>blastp</BlastOutput_program>")
+            );
+            let log = read_view(&log_view);
+            assert!(log.contains(&format!(
+                "[QuickProteinAnno] Starting: {query_text} vs {subject_text} -> {}",
+                out.display()
+            )));
+            assert!(log.contains("[QuickProteinAnno] Aligning "));
+            assert!(log.contains("[QuickProteinAnno] Building the summary table"));
+            assert!(log.contains("[QuickProteinAnno] Finished: 2 row(s)."));
+            assert!(log.contains(&format!(
+                "[BlastXML] summary table written to {} (2 rows)",
+                out.display()
+            )));
+            let preview = crate::pages::blast_defaults::head_lines(&out, 500);
+            assert_eq!(
+                result,
+                format!(
+                    "# Quick Protein Anno\nDatabase: {subject_text}\nProtein FASTA: {query_text}\nOutput table: {}\nRows: 2\nHits: 20\n\nResult preview (first 500 lines):\n{preview}",
+                    out.display()
+                )
+            );
+            assert!(run_button.is_sensitive());
+
+            hits_spin.set_value(0.0);
+            run_button.emit_clicked();
+            let error = wait_for_result(&result_view, |text| {
+                text.starts_with("# Quick Protein Anno\n\nError:\n")
+            });
+            assert_eq!(
+                error,
+                "# Quick Protein Anno\n\nError:\nhits must be greater than 0\n"
+            );
+            assert!(
+                read_view(&log_view)
+                    .contains("[QuickProteinAnno] Error: hits must be greater than 0")
+            );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

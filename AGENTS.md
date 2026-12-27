@@ -917,7 +917,10 @@ on the tree button appears only in that mixed case.
   LOSAT's in-process per-region searches, TBtools-compatible `.TBtools.fa`/
   `.fai` genome indexes, indexed region extraction, blastn/tblastx tab6
   output with offset adjustment, default output naming and exact result/log
-  text in `rust/src/pages/regions_between_two_genomes.rs`. All other tools
+  text in `rust/src/pages/regions_between_two_genomes.rs`. Quick Protein Anno
+  is ported end-to-end with LOSAT in-process blastp, retained intermediate
+  XML, DIAMOND-compatible summary definitions and the e-value 0.001 hit-limited
+  summary table in `rust/src/pages/quick_protein_anno.rs`. All other tools
   still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).

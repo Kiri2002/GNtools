@@ -313,6 +313,12 @@ reaches parity.
   end), `blastn`/`tblastx` selection, tab6 rows with region offsets added to
   columns 7-10, short-region warnings, default `<genome_a_stem>.regions.blast.txt`
   output, exact result/log text and the 500-line preview.
+- **Quick Protein Anno** is ported end-to-end with LOSAT's in-process `blastp`
+  instead of the Python page's DIAMOND call: the intermediate
+  `<output>.xml` is retained, the summary table uses DIAMOND-compatible hit
+  definitions (the record ID is removed from each definition), and the
+  e-value 0.001, user hit limit, default `.proteinAnno.xls` output,
+  result/log text and 500-line preview are preserved.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -391,8 +397,8 @@ GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
 Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
 Select, Representative GXF Obtain, Gene Density Profile, GXF Struct. Anno.
 Compare, BLAST Query vs Subject, BLASTXML to Table, Reciprocal BLAST, The Best
-ID Converter, Regions Between Two Genomes, Sequence Manipulate (Rev&Comp),
-Sequence Pattern Locate, SSRminer,
+ID Converter, Regions Between Two Genomes, Quick Protein Anno, Sequence
+Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer,
 Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID

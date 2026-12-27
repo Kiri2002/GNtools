@@ -752,6 +752,24 @@ fn filtered_word(word: &str) -> bool {
     )
 }
 
+fn diamond_hit_definition(hit: &HitXml, definition: &str) -> String {
+    if let Some(id) = hit.id.as_deref() {
+        if let Some(rest) = definition.strip_prefix(id) {
+            if rest.is_empty() {
+                return String::new();
+            }
+            let mut characters = rest.chars();
+            if characters
+                .next()
+                .is_some_and(|character| character.is_whitespace())
+            {
+                return characters.as_str().to_string();
+            }
+        }
+    }
+    definition.to_string()
+}
+
 impl BlastXml {
     pub(crate) fn counts(&self) -> (usize, usize) {
         (
@@ -891,6 +909,18 @@ impl BlastXml {
 
     #[allow(dead_code)]
     pub(crate) fn summary_table(&self, hit_num: usize) -> Result<(String, usize), String> {
+        self.summary_table_impl(hit_num, false)
+    }
+
+    pub(crate) fn diamond_summary_table(&self, hit_num: usize) -> Result<(String, usize), String> {
+        self.summary_table_impl(hit_num, true)
+    }
+
+    fn summary_table_impl(
+        &self,
+        hit_num: usize,
+        diamond_definitions: bool,
+    ) -> Result<(String, usize), String> {
         let mut output = String::new();
         let mut rows = 0usize;
         for iteration in &self.iterations {
@@ -899,11 +929,19 @@ impl BlastXml {
                 .into_iter()
                 .next()
                 .unwrap_or_default();
-            let lines: Vec<Option<&str>> = iteration
+            let lines: Vec<Option<String>> = iteration
                 .hits
                 .iter()
                 .take(hit_num)
-                .map(|hit| hit.def.as_deref())
+                .map(|hit| {
+                    hit.def.as_deref().map(|def| {
+                        if diamond_definitions {
+                            diamond_hit_definition(hit, def)
+                        } else {
+                            def.to_string()
+                        }
+                    })
+                })
                 .collect();
             if lines.is_empty() {
                 output.push_str(&query_def);
@@ -918,7 +956,7 @@ impl BlastXml {
             let mut counts: HashMap<String, i64> = HashMap::new();
             let mut order = JavaHashMapOrder::new();
             for line in &lines {
-                let Some(line) = *line else {
+                let Some(line) = line.as_deref() else {
                     return Err(
                         "BLAST XML is missing <Hit_def> required by the 'summary' output mode"
                             .to_string(),
@@ -967,7 +1005,7 @@ impl BlastXml {
                 }
                 index -= 1;
                 output.push('\t');
-                output.push_str(line.unwrap_or("None"));
+                output.push_str(line.as_deref().unwrap_or("None"));
             }
             while index > 0 {
                 index -= 1;
@@ -1368,6 +1406,20 @@ mod tests {
         assert_eq!(
             parsed.summary_table(20).unwrap().0,
             "q1\tNo Hit Found\tNA\tNA\tNA\tNA\tNA\tNA\tNA\n"
+        );
+    }
+
+    #[test]
+    fn diamond_summary_definitions_match_python() {
+        let xml = b"<BlastOutput><BlastOutput_program>blastp</BlastOutput_program><BlastOutput_iterations><Iteration><Iteration_query-def>qonly</Iteration_query-def><Iteration_query-len>10</Iteration_query-len><Iteration_hits><Hit><Hit_num>1</Hit_num><Hit_id>dbonly</Hit_id><Hit_def>dbonly</Hit_def><Hit_accession>dbonly</Hit_accession><Hit_len>10</Hit_len></Hit><Hit><Hit_num>2</Hit_num><Hit_id>dbwith</Hit_id><Hit_def>dbwith description here</Hit_def><Hit_accession>dbwith</Hit_accession><Hit_len>10</Hit_len></Hit><Hit><Hit_num>3</Hit_num><Hit_id>dbmulti</Hit_id><Hit_def>dbmulti   description\tafter</Hit_def><Hit_accession>dbmulti</Hit_accession><Hit_len>10</Hit_len></Hit></Iteration_hits></Iteration></BlastOutput_iterations></BlastOutput>";
+        let parsed = parse(xml).unwrap();
+        assert_eq!(
+            parsed.summary_table(20).unwrap().0,
+            "qonly\tdescription(2)\there(1)\tdbonly\tdbwith description here\tdbmulti   description\tafter\tNA\tNA\n"
+        );
+        assert_eq!(
+            parsed.diamond_summary_table(20).unwrap().0,
+            "qonly\tdescription(2)\there(1)\t\tdescription here\t  description\tafter\tNA\tNA\n"
         );
     }
 
