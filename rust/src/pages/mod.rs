@@ -32,6 +32,7 @@ pub mod gxf_quick_diagnosis;
 pub mod gxf_rebuild;
 pub mod gxf_region_overlap;
 pub mod gxf_rename;
+pub mod gxf_representative_gxf;
 pub mod gxf_representative_id;
 pub mod gxf_select;
 pub mod gxf_sequences_extract;
@@ -89,6 +90,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Split"
             | "GXF Rename"
             | "GXF Representative mRNA ID Select"
+            | "Representative GXF Obtain"
             | "GXF Region Overlap"
             | "GXF Select"
             | "GXF Sequences Extract"
@@ -145,6 +147,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Split" => gxf_split::setup(builder, window),
         "GXF Rename" => gxf_rename::setup(builder, window),
         "GXF Representative mRNA ID Select" => gxf_representative_id::setup(builder, window),
+        "Representative GXF Obtain" => gxf_representative_gxf::setup(builder, window),
         "GXF Region Overlap" => gxf_region_overlap::setup(builder, window),
         "GXF Select" => gxf_select::setup(builder, window),
         "GXF Sequences Extract" => gxf_sequences_extract::setup(builder, window),
@@ -4329,6 +4332,237 @@ mod tests {
             });
             assert!(log.contains(
                 "[GXFRepID] Error: Cannot decide whether the input file is GFF3 or GTF format."
+            ));
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Representative GXF Obtain: default, directory and explicit outputs,
+        // attach-pattern disabling, and target/attach/type validation errors.
+        {
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "GFF3/GTF Manipulate"],
+                "Representative GXF Obtain",
+            );
+            super::setup(&loaded.builder, &window, "Representative GXF Obtain")
+                .expect("Representative GXF Obtain setup should find all widgets");
+            let work_dir = temp_path("gxf-representative-gxf-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let gff3 = work_dir.join("gff3.input.gff3");
+            let gtf = work_dir.join("gtf.input.gtf");
+            std::fs::write(
+                &gff3,
+                include_str!("../../tests/fixtures/gxf_representative_gxf/gff3.input.gff3"),
+            )
+            .unwrap();
+            std::fs::write(
+                &gtf,
+                include_str!("../../tests/fixtures/gxf_representative_gxf/gtf.input.gtf"),
+            )
+            .unwrap();
+            let gff3_fixture =
+                include_str!("../../tests/fixtures/gxf_representative_gxf/gff3.representative.gxf");
+            let gtf_fixture =
+                include_str!("../../tests/fixtures/gxf_representative_gxf/gtf.representative.gxf");
+            let gff3_result =
+                include_str!("../../tests/fixtures/gxf_representative_gxf/gff3.result.txt");
+            let gtf_result =
+                include_str!("../../tests/fixtures/gxf_representative_gxf/gtf.result.txt");
+            let blank_attach_result = include_str!(
+                "../../tests/fixtures/gxf_representative_gxf/gff3.blankattach.result.txt"
+            );
+            let blank_attach_output =
+                include_str!("../../tests/fixtures/gxf_representative_gxf/gff3.blankattach.gxf");
+            let no_attach_output =
+                include_str!("../../tests/fixtures/gxf_representative_gxf/gff3.noattach.gxf");
+            const DEFAULT_ATTACH: &str = "(.*exon.*)|(.*UTR.*)";
+
+            let input_entry: gtk::Entry = loaded.builder.object("input_gxf_entry").unwrap();
+            let feature_entry: gtk::Entry = loaded.builder.object("feature_entry").unwrap();
+            let attach_entry: gtk::Entry = loaded.builder.object("attach_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_gxf_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text("");
+            feature_entry.set_text("CDS");
+            attach_entry.set_text(DEFAULT_ATTACH);
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GXFRepGXF] Error: input GXF file not found: (not set)"),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            let missing = work_dir.join("missing.gff3");
+            input_entry.set_text(&missing.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!(
+                    "[GXFRepGXF] Error: input GXF file not found: {}",
+                    missing.display()
+                )),
+                "{log:?}"
+            );
+
+            input_entry.set_text(&gff3.to_string_lossy());
+            attach_entry.set_text(DEFAULT_ATTACH);
+            output_entry.set_text("");
+            run_button.emit_clicked();
+            let derived_gff3 = work_dir.join("gff3.input.representative.gxf");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFRepGXF] Finished: 22 of 37 record(s) kept for 7 representative transcript(s) in 7 gene(s).",
+                )
+            });
+            assert!(log.contains(&format!(
+                "[GXFRepGXF] Starting: {} -> {}",
+                gff3.display(),
+                derived_gff3.display()
+            )));
+            assert!(log.contains(&format!(
+                "[GXFRepGXF] Target feature: 'CDS', attaching feature: '{DEFAULT_ATTACH}'"
+            )));
+            assert!(log.contains(&format!("[GXFRepGXF] Output: {}", derived_gff3.display())));
+            assert_eq!(output_entry.text().as_str(), "");
+            assert_eq!(
+                std::fs::read_to_string(&derived_gff3).unwrap(),
+                gff3_fixture
+            );
+            let expected_gff3_result = gff3_result
+                .replace(
+                    "Input: gff3.input.gff3",
+                    &format!("Input: {}", gff3.display()),
+                )
+                .replace(
+                    "Output: out.gxf",
+                    &format!("Output: {}", derived_gff3.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_gff3_result);
+            assert!(run_button.is_sensitive());
+
+            input_entry.set_text(&gtf.to_string_lossy());
+            feature_entry.set_text("");
+            attach_entry.set_text(DEFAULT_ATTACH);
+            output_entry.set_text(&work_dir.to_string_lossy());
+            run_button.emit_clicked();
+            let derived_gtf = work_dir.join("gtf.input.representative.gxf");
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFRepGXF] Finished: 15 of 21 record(s) kept for 4 representative transcript(s) in 4 gene(s).",
+                )
+            });
+            assert!(log.contains(&format!(
+                "[GXFRepGXF] Starting: {} -> {}",
+                gtf.display(),
+                derived_gtf.display()
+            )));
+            assert!(log.contains("[GXFRepGXF] Target feature: 'CDS'"));
+            assert_eq!(output_entry.text().as_str(), work_dir.to_string_lossy());
+            assert_eq!(std::fs::read_to_string(&derived_gtf).unwrap(), gtf_fixture);
+            let expected_gtf_result = gtf_result
+                .replace("Input: gtf.input.gtf", &format!("Input: {}", gtf.display()))
+                .replace(
+                    "Output: out.gxf",
+                    &format!("Output: {}", derived_gtf.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_gtf_result);
+            assert!(run_button.is_sensitive());
+
+            let blank_output = work_dir.join("blank.gxf");
+            input_entry.set_text(&gff3.to_string_lossy());
+            feature_entry.set_text("CDS");
+            attach_entry.set_text("");
+            output_entry.set_text(&blank_output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!("[GXFRepGXF] Output: {}", blank_output.display()))
+            });
+            assert!(log.contains("[GXFRepGXF] Target feature: 'CDS', attaching feature: ''"));
+            assert!(log.contains(
+                "[GXFRepGXF] Finished: 18 of 37 record(s) kept for 7 representative transcript(s) in 7 gene(s)."
+            ));
+            assert_eq!(
+                std::fs::read_to_string(&blank_output).unwrap(),
+                blank_attach_output
+            );
+            let expected_blank_result = blank_attach_result
+                .replace(
+                    "Input: gff3.input.gff3",
+                    &format!("Input: {}", gff3.display()),
+                )
+                .replace(
+                    "Output: out.gxf",
+                    &format!("Output: {}", blank_output.display()),
+                );
+            assert_eq!(read_view(&result_view), expected_blank_result);
+            assert!(run_button.is_sensitive());
+
+            let equal_output = work_dir.join("equal.gxf");
+            attach_entry.set_text("CDS");
+            output_entry.set_text(&equal_output.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!("[GXFRepGXF] Output: {}", equal_output.display()))
+            });
+            assert!(log.contains("[GXFRepGXF] Target feature: 'CDS', attaching feature: 'CDS'"));
+            assert_eq!(
+                std::fs::read_to_string(&equal_output).unwrap(),
+                no_attach_output
+            );
+            let expected_equal_result = blank_attach_result
+                .replace(
+                    "Input: gff3.input.gff3",
+                    &format!("Input: {}", gff3.display()),
+                )
+                .replace(
+                    "Output: out.gxf",
+                    &format!("Output: {}", equal_output.display()),
+                )
+                .replace("Attaching feature: (disabled)", "Attaching feature: CDS");
+            assert_eq!(read_view(&result_view), expected_equal_result);
+            assert!(run_button.is_sensitive());
+
+            attach_entry.set_text(DEFAULT_ATTACH);
+            feature_entry.set_text("(");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GXFRepGXF] Error: Invalid target feature pattern:")
+            });
+            assert!(log.contains("[GXFRepGXF] Error: Invalid target feature pattern:"));
+            let result = read_view(&result_view);
+            assert!(
+                result.starts_with(
+                    "# Representative GXF Obtain\n\nError:\nInvalid target feature pattern:"
+                ),
+                "{result:?}"
+            );
+            assert!(run_button.is_sensitive());
+
+            feature_entry.set_text("CDS");
+            attach_entry.set_text("(");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[GXFRepGXF] Error: Invalid attaching feature pattern:")
+            });
+            assert!(log.contains("[GXFRepGXF] Error: Invalid attaching feature pattern:"));
+            assert!(run_button.is_sensitive());
+
+            let comments = work_dir.join("comments.gff3");
+            std::fs::write(&comments, "##gff-version 3\n# no records\n").unwrap();
+            attach_entry.set_text(DEFAULT_ATTACH);
+            input_entry.set_text(&comments.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(
+                    "[GXFRepGXF] Error: Cannot decide whether the input file is GFF3 or GTF format.",
+                )
+            });
+            assert!(log.contains(
+                "[GXFRepGXF] Error: Cannot decide whether the input file is GFF3 or GTF format."
             ));
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);

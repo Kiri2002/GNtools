@@ -880,8 +880,13 @@ on the tree button appears only in that mixed case.
   is ported end-to-end (GFF3/GTF conversion, full-feature target patterns,
   per-gene longest-transcript selection with stable ties, `#TBtools#` ID
   stripping, parent fallback/warnings, no-parent rows and default/directory/
-  explicit outputs) in `rust/src/pages/gxf_representative_id.rs`; all other
-  tools still open a placeholder.
+  explicit outputs) in `rust/src/pages/gxf_representative_id.rs`. Representative
+  GXF Obtain is ported end-to-end (in-process representative-ID selection,
+  original-line filtering for representative mRNAs, target/attaching features
+  and gene records, attach-pattern disabling, GFF3/GTF support and
+  default/directory/explicit outputs) in
+  `rust/src/pages/gxf_representative_gxf.rs`; all other tools still open a
+  placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

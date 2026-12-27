@@ -258,6 +258,13 @@ reaches parity.
   first-warning reporting, no-valid-parent rows, default/directory/explicit
   output paths, and the exact result/log summaries. Target patterns use the
   Rust `regex` crate, so Python-only regex constructs are unsupported.
+- **Representative GXF Obtain** is ported end-to-end: it reuses the
+  representative-ID selection, keeps original GFF3/GTF lines for representative
+  mRNAs, target-feature records, attaching-feature records (disabled when the
+  pattern is blank or equals the target pattern), and representative gene
+  records, with default/directory/explicit output paths, exact result/log
+  summaries, and target/attach pattern validation. Patterns use the Rust
+  `regex` crate.
 - **Table Column Unique** is ported end-to-end: file/paste input, configurable
   regex separator, header/comment handling, stable frequency sorting, optional
   frequency counts, short-line logs, optional output file, and Result/Log tabs.
@@ -334,14 +341,15 @@ Prefix, GXF Rename, GXF Select, GXF Region Overlap, GXF Quick Diagnosis, GXF
 mRNA Feature Re-calc, GXF Phase Check, GXF Fix, GXF Stat, GXF Cat, GXF Split,
 GXF Patch, GXF Genome Match Test, GXF Gene Position & Info. Extract, GXF
 Sequences Extract, GXF Re-build from Sequences, GXF Representative mRNA ID
-Select, Sequence Manipulate (Rev&Comp), Sequence Pattern Locate, SSRminer, Fasta Get
+Select, Representative GXF Obtain, Sequence Manipulate (Rev&Comp), Sequence
+Pattern Locate, SSRminer, Fasta Get
 Representative, Fasta Stats, Fasta
 Subseq (Basic), Fasta to Table Convert, Fasta Window Stat, ID Simplify, ID
 Prefix, ID Rename, Merge and Split, Table Column Unique, Table Collapse, Table
 Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Calculate (RPKM/FPKM/TPM),
 Expression Correlation Calc, Simple q-PCR Summary, TAU Calc and Genbank Info.
-Extract behaviour, plus menu-path mapping. It also loads all fifty-one embedded
+Extract behaviour, plus menu-path mapping. It also loads all fifty-two embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. For a session bus, use:
 

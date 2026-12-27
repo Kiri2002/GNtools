@@ -1,0 +1,9 @@
+# Representative GXF Obtain
+Input: gff3.input.gff3
+Output: out.gxf
+Input format: GFF3
+Target feature: CDS
+Attaching feature: (.*exon.*)|(.*UTR.*)
+Genes: 7
+Representative transcripts: 7
+Records kept: 22 / 37

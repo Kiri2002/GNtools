@@ -1,0 +1,5 @@
+type=GTF
+kept=15
+total=21
+transcripts=4
+genes=4

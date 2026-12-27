@@ -18,7 +18,7 @@ const GENE_KEYS: &[&str] = &[
 ];
 
 #[derive(Debug)]
-struct RepStats {
+pub(crate) struct RepStats {
     file_type: GxfType,
     rows: usize,
     genes: usize,
@@ -71,7 +71,7 @@ fn ensure_transcript(
     }
 }
 
-fn representative_ids(
+pub(crate) fn representative_ids(
     in_path: &Path,
     out_path: &Path,
     feature_pattern: &str,

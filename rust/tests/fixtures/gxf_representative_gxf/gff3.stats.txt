@@ -1,0 +1,5 @@
+type=GFF3
+kept=22
+total=37
+transcripts=7
+genes=7
