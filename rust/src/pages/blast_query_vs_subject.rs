@@ -3,7 +3,6 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use gtk::gio;
@@ -13,9 +12,10 @@ use losat::api::{Inputs, Program, Role, read_fasta, run_collect, run_makeblastdb
 
 use super::RunState;
 use super::blast_defaults::{
-    RESULT_PREVIEW_LINES, apply_blast_defaults, blast_program_for_types, detect_fasta_type_default,
-    detect_sequence_file_type_default, detect_sequence_text_type_default, evalue_text,
-    fasta_from_text, fastq_to_fasta, head_lines, max_threads, sequence_file_format,
+    BLASTDB_LOCK, RESULT_PREVIEW_LINES, apply_blast_defaults, blast_program_for_types,
+    detect_fasta_type_default, detect_sequence_file_type_default,
+    detect_sequence_text_type_default, evalue_text, fasta_from_text, fastq_to_fasta, head_lines,
+    max_threads, sequence_file_format,
 };
 use super::blast_xml;
 
@@ -23,7 +23,6 @@ const TOOL_LABEL: &str = "BlastQueryVsSubject";
 const BLAST_FASTA_SUFFIXES: [&str; 6] = [".fasta", ".fa", ".faa", ".fna", ".ffn", ".frn"];
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
-static BLASTDB_LOCK: Mutex<()> = Mutex::new(());
 
 struct TempWorkspace {
     path: PathBuf,

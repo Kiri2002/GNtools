@@ -1,0 +1,3 @@
+Query_ID	Subject_Rank	Subject_ID	Backward_Rank	Backward_Query_ID	Status	Subject_Evalue	Subject_IdentityPercent	Subject_BitScore	Subject_WeightedCov	Backward_Query_Evalue	Backward_Query_IdentityPercent	Query_BitScore	Backward_Query_WeightedCov
+q1	1	s1	1	q1	Hit	6.53568E-44	1.0	158.086	0.9444444444444444	6.38865E-44	1.0	158.086	0.9444444444444444
+q2	1	s2	1	q2	Hit	2.34842E-27	1.0	102.686	0.7857142857142857	2.4183E-27	1.0	102.686	0.7857142857142857

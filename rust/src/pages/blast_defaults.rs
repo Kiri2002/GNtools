@@ -3,6 +3,7 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::Path;
 use std::rc::Rc;
+use std::sync::Mutex;
 
 use gtk::prelude::*;
 use regex::Regex;
@@ -16,6 +17,8 @@ pub const DEFAULT_MAX_ALIGNMENTS: &str = "250";
 pub const RESULT_PREVIEW_LINES: usize = 500;
 
 const SAMPLE_LIMIT: usize = 200_000;
+
+pub(crate) static BLASTDB_LOCK: Mutex<()> = Mutex::new(());
 
 pub fn max_threads() -> usize {
     std::thread::available_parallelism()

@@ -8,8 +8,10 @@ use gtk::glib;
 use gtk::prelude::*;
 
 pub mod batch_string_replace;
+pub mod best_id_converter;
 pub mod blast_defaults;
 pub mod blast_query_vs_subject;
+pub mod blast_reciprocal;
 pub mod blast_xml;
 pub mod blast_xml_to_table;
 pub mod expression_calculate;
@@ -73,6 +75,8 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
+            | "Reciprocal BLAST"
+            | "The Best ID Converter"
             | "Expression Calculate (RPKM/FPKM/TPM)"
             | "Expression Correlation Calc"
             | "Fasta Extract (Recommended)"
@@ -134,6 +138,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
+        "Reciprocal BLAST" => blast_reciprocal::setup(builder, window),
+        "The Best ID Converter" => best_id_converter::setup(builder, window),
         "Expression Calculate (RPKM/FPKM/TPM)" => expression_calculate::setup(builder, window),
         "Expression Correlation Calc" => expression_correlation::setup(builder, window),
         "Fasta Extract (Recommended)" => fasta_extract_recommended::setup(builder, window),
@@ -5572,6 +5578,263 @@ mod tests {
             });
             assert!(result.starts_with("# BLASTXML to Table\n\nError:\n"));
             assert!(read_view(&log_view).contains("[BlastXmlTable] Error:"));
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // Reciprocal BLAST: validation, explicit and default prefixes, exact
+        // forward/reverse tables and mapping, and the no-hit failure path.
+        {
+            let loaded = load_page_in(&["BLAST", "BLAST GUI Wrapper"], "Reciprocal BLAST");
+            super::setup(&loaded.builder, &window, "Reciprocal BLAST")
+                .expect("Reciprocal BLAST setup should find all widgets");
+            let work_dir = temp_path("reciprocal-blast-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/reciprocal_blast");
+            let dna_query = work_dir.join("dna_query.fa");
+            let dna_subject = work_dir.join("dna_subject.fa");
+            let prot_query = work_dir.join("prot_query.fa");
+            let prot_subject = work_dir.join("prot_subject.fa");
+            std::fs::copy(fixture_dir.join("dna_query.fa"), &dna_query).unwrap();
+            std::fs::copy(fixture_dir.join("dna_subject.fa"), &dna_subject).unwrap();
+            std::fs::copy(fixture_dir.join("prot_query.fa"), &prot_query).unwrap();
+            std::fs::copy(fixture_dir.join("prot_subject.fa"), &prot_subject).unwrap();
+
+            let query_entry: gtk::Entry = loaded.builder.object("query_fasta_entry").unwrap();
+            let subject_entry: gtk::Entry = loaded.builder.object("subject_fasta_entry").unwrap();
+            let prefix_entry: gtk::Entry = loaded.builder.object("output_prefix_entry").unwrap();
+            let evalue_entry: gtk::Entry = loaded.builder.object("evalue_entry").unwrap();
+            let identity_entry: gtk::Entry = loaded.builder.object("min_identity_entry").unwrap();
+            let coverage_entry: gtk::Entry = loaded.builder.object("min_coverage_entry").unwrap();
+            let retain_entry: gtk::Entry = loaded.builder.object("retain_hits_entry").unwrap();
+            let diamond_check: gtk::CheckButton =
+                loaded.builder.object("use_diamond_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert_eq!(evalue_entry.text().to_string(), "1 × 10⁻⁵");
+            assert_eq!(identity_entry.text().to_string(), "0");
+            assert_eq!(coverage_entry.text().to_string(), "0.33");
+            assert_eq!(retain_entry.text().to_string(), "1");
+            assert!(!diamond_check.is_sensitive());
+            assert!(!diamond_check.is_active());
+
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(log.contains("[ReciprocalBlast] Error: query FASTA not found: (not set)"));
+
+            query_entry.set_text(&prot_query.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(log.contains("[ReciprocalBlast] Error: subject FASTA not found: (not set)"));
+
+            subject_entry.set_text(&prot_subject.to_string_lossy());
+            let prefix = work_dir.join("case");
+            let prefix_text = prefix.to_string_lossy().into_owned();
+            prefix_entry.set_text(&prefix_text);
+            run_button.emit_clicked();
+            let forward_xml = PathBuf::from(format!(
+                "{prefix_text}_prot_query.fa_vs_prot_subject.fa.xml"
+            ));
+            let forward_table = PathBuf::from(format!(
+                "{prefix_text}_prot_query.fa_vs_prot_subject.fa.TBtools.table.xls"
+            ));
+            let reverse_xml = PathBuf::from(format!(
+                "{prefix_text}_prot_subject.fa_vs_prot_query.fa.xml"
+            ));
+            let reverse_table = PathBuf::from(format!(
+                "{prefix_text}_prot_subject.fa_vs_prot_query.fa.TBtools.table.xls"
+            ));
+            let mapping = PathBuf::from(format!(
+                "{prefix_text}_prot_query.fa_and_prot_subject.fa.ID.Mapping.Result.xls"
+            ));
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!("[ReciprocalBlast] Output: {}", mapping.display()))
+            });
+            assert!(log.contains(&format!(
+                "[ReciprocalBlast] Starting: {} vs {} -> {} (BLAST)",
+                prot_query.display(),
+                prot_subject.display(),
+                prefix_text
+            )));
+            assert!(
+                log.contains("[ReciprocalBlast] SUCCESS: 2 query(s), 2 hit(s), 2 mapping row(s).")
+            );
+            assert_eq!(
+                std::fs::read_to_string(&forward_table).unwrap(),
+                std::fs::read_to_string(
+                    fixture_dir.join("case_prot_query.fa_vs_prot_subject.fa.TBtools.table.xls")
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                std::fs::read_to_string(&reverse_table).unwrap(),
+                std::fs::read_to_string(
+                    fixture_dir.join("case_prot_subject.fa_vs_prot_query.fa.TBtools.table.xls")
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                std::fs::read_to_string(&mapping).unwrap(),
+                std::fs::read_to_string(
+                    fixture_dir
+                        .join("case_prot_query.fa_and_prot_subject.fa.ID.Mapping.Result.xls")
+                )
+                .unwrap()
+            );
+            assert!(forward_xml.is_file());
+            assert!(reverse_xml.is_file());
+            let preview = crate::pages::blast_defaults::head_lines(&mapping, 500);
+            let expected_result = format!(
+                "# Reciprocal BLAST\nStatus: SUCCESS\nMode: BLAST\nQuery: {}\nSubject: {}\nOutput prefix: {prefix_text}\nQuery sequences: 2\nReciprocal hits: 2\nMapping rows: 2\n\nOutput files:\n  {}\n  {}\n  {}\n  {}\n  {}\n\nResult preview (first 500 lines of the mapping table):\n{preview}\n",
+                prot_query.display(),
+                prot_subject.display(),
+                forward_xml.display(),
+                forward_table.display(),
+                reverse_xml.display(),
+                reverse_table.display(),
+                mapping.display()
+            );
+            assert_eq!(read_view(&result_view), expected_result);
+            assert!(run_button.is_sensitive());
+
+            prefix_entry.set_text("");
+            query_entry.set_text(&dna_query.to_string_lossy());
+            subject_entry.set_text(&dna_subject.to_string_lossy());
+            run_button.emit_clicked();
+            let default_prefix = work_dir.join("dna_query.reciprocal");
+            let default_prefix_text = default_prefix.to_string_lossy().into_owned();
+            let default_mapping = PathBuf::from(format!(
+                "{default_prefix_text}_dna_query.fa_and_dna_subject.fa.ID.Mapping.Result.xls"
+            ));
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[ReciprocalBlast] Output: {}",
+                    default_mapping.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[ReciprocalBlast] Starting: {} vs {} -> {} (BLAST)",
+                dna_query.display(),
+                dna_subject.display(),
+                default_prefix_text
+            )));
+            assert_eq!(
+                std::fs::read_to_string(&default_mapping).unwrap(),
+                std::fs::read_to_string(
+                    fixture_dir.join("case_dna_query.fa_and_dna_subject.fa.ID.Mapping.Result.xls")
+                )
+                .unwrap()
+            );
+
+            query_entry.set_text(&prot_query.to_string_lossy());
+            subject_entry.set_text(&prot_subject.to_string_lossy());
+            prefix_entry.set_text(&work_dir.join("fail").to_string_lossy());
+            identity_entry.set_text("1.1");
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[ReciprocalBlast] FAILED: 2 query(s), 0 hit(s), 0 mapping row(s).")
+            });
+            assert!(
+                log.contains("[ReciprocalBlast] FAILED: 2 query(s), 0 hit(s), 0 mapping row(s).")
+            );
+            let result = read_view(&result_view);
+            assert!(result.starts_with("# Reciprocal BLAST\nStatus: FAILED\n"));
+            assert!(
+                result
+                    .contains("No hits with high quality with minIdentity>=1.1 weightedCov>=0.33")
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // The Best ID Converter: validation, disabled DIAMOND mode, exact
+        // mapping/ID-converted outputs and result text.
+        {
+            let loaded = load_page_in(&["BLAST", "BLAST GUI Wrapper"], "The Best ID Converter");
+            super::setup(&loaded.builder, &window, "The Best ID Converter")
+                .expect("The Best ID Converter setup should find all widgets");
+            let work_dir = temp_path("best-id-converter-work");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let fixture_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("tests/fixtures/reciprocal_blast");
+            let query = work_dir.join("prot_query.fa");
+            let subject = work_dir.join("prot_subject.fa");
+            std::fs::copy(fixture_dir.join("prot_query.fa"), &query).unwrap();
+            std::fs::copy(fixture_dir.join("prot_subject.fa"), &subject).unwrap();
+
+            let query_entry: gtk::Entry = loaded.builder.object("query_fasta_entry").unwrap();
+            let subject_entry: gtk::Entry = loaded.builder.object("subject_fasta_entry").unwrap();
+            let prefix_entry: gtk::Entry = loaded.builder.object("output_prefix_entry").unwrap();
+            let diamond_check: gtk::CheckButton =
+                loaded.builder.object("use_diamond_check").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            assert!(!diamond_check.is_sensitive());
+            assert!(!diamond_check.is_active());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[BestIDConverter] Error: query protein FASTA not found: (not set)")
+            );
+
+            query_entry.set_text(&query.to_string_lossy());
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[BestIDConverter] Error: subject protein FASTA not found: (not set)")
+            );
+
+            subject_entry.set_text(&subject.to_string_lossy());
+            let prefix = work_dir.join("bestid_prot");
+            let prefix_text = prefix.to_string_lossy().into_owned();
+            prefix_entry.set_text(&prefix_text);
+            run_button.emit_clicked();
+            let id_converted = PathBuf::from(format!("{prefix_text}.IDconverted.Result.xls"));
+            let mapping = PathBuf::from(format!(
+                "{prefix_text}_prot_query.fa_and_prot_subject.fa.ID.Mapping.Result.xls"
+            ));
+            let log = wait_for_result(&log_view, |text| {
+                text.contains(&format!(
+                    "[BestIDConverter] Output: {}",
+                    id_converted.display()
+                ))
+            });
+            assert!(log.contains(&format!(
+                "[BestIDConverter] Starting: {} vs {} -> {prefix_text}",
+                query.display(),
+                subject.display()
+            )));
+            assert!(log.contains("[BestIDConverter] Finished: 2 row(s)."));
+            assert_eq!(
+                std::fs::read_to_string(&id_converted).unwrap(),
+                std::fs::read_to_string(fixture_dir.join("bestid_prot.IDconverted.Result.xls"))
+                    .unwrap()
+            );
+            assert_eq!(
+                std::fs::read_to_string(&mapping).unwrap(),
+                std::fs::read_to_string(
+                    fixture_dir.join(
+                        "bestid_prot_prot_query.fa_and_prot_subject.fa.ID.Mapping.Result.xls"
+                    )
+                )
+                .unwrap()
+            );
+            let preview = crate::pages::blast_defaults::head_lines(&id_converted, 500);
+            assert_eq!(
+                read_view(&result_view),
+                format!(
+                    "# The Best ID Converter\nQuery: {}\nSubject: {}\nMode: BLAST\nOutput prefix: {prefix_text}\nReciprocal hits: 2\n\nOutput files:\n  {}\n\nResult preview (first 500 lines):\n{preview}\n  {}\n",
+                    query.display(),
+                    subject.display(),
+                    id_converted.display(),
+                    mapping.display()
+                )
+            );
             assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(work_dir);
         }

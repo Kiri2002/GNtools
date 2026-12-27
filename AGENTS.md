@@ -905,8 +905,15 @@ on the tree button appears only in that mixed case.
   `<input_stem>_blast.tsv` naming, directory fallback, exact 14-column table
   and result text, worker errors) in `rust/src/pages/blast_xml_to_table.rs`;
   the shared converter also implements the backend TBtools `tb` and summary
-  modes with Java double and HashMap-order parity. All other tools still open
-  a placeholder.
+  modes with Java double and HashMap-order parity. Reciprocal BLAST and The
+  Best ID Converter are ported end-to-end (LOSAT in-process forward/reverse
+  searches with parsed database IDs, self-defined tables, reciprocal
+  filtering, mapping and quality-tier outputs, default prefixes and exact
+  result/log text) in `rust/src/pages/blast_reciprocal.rs` and
+  `rust/src/pages/best_id_converter.rs`; their Stop buttons and DIAMOND
+  checkboxes are disabled. The current Python `best_id_converter` helper is
+  missing from `blast_wrappers.py`; the Rust page follows the last working
+  implementation. All other tools still open a placeholder.
   `rust/src/pages/mod.rs` provides the page dispatch and the shared `RunState`
   background runner (including main-thread delivery of worker log messages).
   The Python app remains the canonical implementation.

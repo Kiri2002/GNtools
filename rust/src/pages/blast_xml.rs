@@ -678,7 +678,7 @@ fn java_spread(hash_value: u32) -> u32 {
     hash_value ^ (hash_value >> 16)
 }
 
-struct JavaHashMapOrder {
+pub(crate) struct JavaHashMapOrder {
     capacity: usize,
     threshold: usize,
     buckets: Vec<Vec<String>>,
@@ -686,7 +686,7 @@ struct JavaHashMapOrder {
 }
 
 impl JavaHashMapOrder {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             capacity: 16,
             threshold: 12,
@@ -695,7 +695,7 @@ impl JavaHashMapOrder {
         }
     }
 
-    fn add(&mut self, value: String) {
+    pub(crate) fn add(&mut self, value: String) {
         if self.members.contains(&value) {
             return;
         }
@@ -720,7 +720,7 @@ impl JavaHashMapOrder {
         }
     }
 
-    fn keys(&self) -> Vec<String> {
+    pub(crate) fn keys(&self) -> Vec<String> {
         self.buckets.iter().flatten().cloned().collect()
     }
 }
@@ -1168,7 +1168,7 @@ fn json_float(value: Option<&str>, default: f64) -> f64 {
         .unwrap_or(default)
 }
 
-fn python_float_repr(value: f64) -> String {
+pub(crate) fn python_float_repr(value: f64) -> String {
     if value.is_nan() {
         return "NaN".to_string();
     }
