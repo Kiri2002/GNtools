@@ -861,6 +861,18 @@ on the tree button appears only in that mixed case.
   preview; default `<input_stem>.MLTree` prefix; Result/Log text) in
   `rust/src/pages/one_step_ml_tree.rs`. The unused Python
   `tree_builder.py` modeltest-ng/raxml-ng helper was not followed.
+  NCBI Sequence Download (Basic) is ported end-to-end (ID parsing with
+  inline comments and duplicate reporting; at most 100 IDs; Fasta/GenBank
+  `nuccore` fetches through NCBI E-utilities; accession-version retries, GI
+  and free-text queries; optional output file and `ncbi_basic.fasta`/
+  `ncbi_basic.gb` output-directory fallback; 1,000,000-character Result
+  preview with truncation warning; per-ID failure logs and Result/Log text)
+  in `rust/src/pages/ncbi_sequence_download_basic.rs`, with the reusable NCBI
+  client in `rust/src/pages/ncbi_utils.rs` and a small JSON reader in
+  `rust/src/pages/json.rs`. `ncbi_email`/`ncbi_api_key` come from
+  `~/.config/tbtools/config.json` or `GNTOOLS_NCBI_EMAIL`/
+  `GNTOOLS_NCBI_API_KEY`; `GNTOOLS_NCBI_CURL` overrides the runtime curl
+  executable for tests.
   Simple
   q-PCR Summary
   is ported
@@ -1106,8 +1118,9 @@ on the tree button appears only in that mixed case.
   (in-process FASTA/FASTQ reading/writing), `md-5` 0.10, `muscle` 5.3.0
   (in-process MUSCLE 5.3; crates.io release yanked and pinned in `Cargo.lock`),
   `regex` 1 and `zip` 9 (deflate, bzip2 and lzma features).
-  Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests
-  (`GNTOOLS_REMOTE_BLAST_CURL` overrides the executable path).
+  Runtime `curl` is required for Remote BLAST's NCBI HTTPS requests and the
+  NCBI E-utilities client (`GNTOOLS_REMOTE_BLAST_CURL` and
+  `GNTOOLS_NCBI_CURL` override their executable paths).
   Blast Zone uses LOSAT in-process for database creation/search and
   `mmft`/`mafft-rs` in-process for tree sequence extraction/alignment; its
   remaining external tree tools are `modeltest-ng` and `raxml-ng`, and

@@ -60,9 +60,12 @@ pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
 pub mod invalid_char_clean;
+pub mod json;
 pub mod layout_heatmap;
 pub mod merge_and_split;
 pub mod msa_viewer;
+pub mod ncbi_sequence_download_basic;
+pub mod ncbi_utils;
 pub mod newick_subtree;
 pub mod one_step_ml_tree;
 pub mod pretty_table;
@@ -156,6 +159,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Invalid Char Clean"
             | "Layout Heatmap"
             | "Merge and Split"
+            | "NCBI Sequence Download (Basic)"
             | "Newick SubTree"
             | "One Step Build a ML Tree"
             | "Simple MSA Viewer"
@@ -243,6 +247,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Layout Heatmap" => layout_heatmap::setup(builder, window),
         "Merge and Split" => merge_and_split::setup(builder, window),
+        "NCBI Sequence Download (Basic)" => ncbi_sequence_download_basic::setup(builder, window),
         "Newick SubTree" => newick_subtree::setup(builder, window),
         "One Step Build a ML Tree" => one_step_ml_tree::setup(builder, window),
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
@@ -8665,6 +8670,118 @@ mod tests {
             });
             assert!(
                 log.contains("[HMMSearch] Warning: no HMM record matched Pfam ID 'PF99999'."),
+                "{log:?}"
+            );
+            assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(work_dir);
+        }
+
+        // NCBI Sequence Download (Basic): validation, output-directory
+        // fallback, duplicate logging and a stubbed NCBI E-utilities run.
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+
+            let work_dir = temp_path("ncbi-basic-dir");
+            std::fs::create_dir_all(&work_dir).unwrap();
+            let loaded = load_page_in(
+                &["Sequence Toolkit", "NCBI Sequence Fetch"],
+                "NCBI Sequence Download (Basic)",
+            );
+            super::setup(&loaded.builder, &window, "NCBI Sequence Download (Basic)")
+                .expect("NCBI Sequence Download (Basic) setup should find all widgets");
+            let id_view: gtk::TextView = loaded.builder.object("id_textview").unwrap();
+            let format_dropdown: gtk::DropDown =
+                loaded.builder.object("seqformat_dropdown").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[Basic] Error: The ID list is empty.")
+            });
+            assert!(
+                log.contains("[Basic] Error: The ID list is empty."),
+                "{log:?}"
+            );
+
+            let many_ids = (0..101)
+                .map(|index| format!("ID{index}"))
+                .collect::<Vec<_>>()
+                .join("\n");
+            id_view.buffer().set_text(&many_ids);
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[Basic] Error: 101 queries found; Basic mode supports at most 100.")
+            });
+            assert!(
+                log.contains("[Basic] Error: 101 queries found; Basic mode supports at most 100. Use Bulk NCBI Sequence Download (Advanced) for larger lists."),
+                "{log:?}"
+            );
+
+            id_view.buffer().set_text("TESTID");
+            let missing = work_dir.join("missing").join("result.fasta");
+            output_entry.set_text(&missing.to_string_lossy());
+            run_button.emit_clicked();
+            let log = wait_for_result(&log_view, |text| {
+                text.contains("[Basic] Error: Output directory does not exist:")
+            });
+            assert!(
+                log.contains(&format!(
+                    "[Basic] Error: Output directory does not exist: {}",
+                    missing.parent().unwrap().display()
+                )),
+                "{log:?}"
+            );
+
+            let stub = work_dir.join("curl-stub");
+            let stub_script = "#!/bin/sh\nurl=\"\"\nfor arg in \"$@\"; do\n  url=\"$arg\"\ndone\ncase \"$url\" in\n  *esearch.fcgi*)\n    printf '%s\\n' '{\"esearchresult\":{\"idlist\":[\"12345\"],\"count\":\"1\",\"querytranslation\":\"TESTID\"}}' ;;\n  *efetch.fcgi*)\n    printf '>NC_000001.1 Test sequence\\nACGTACGT\\n' ;;\n  *)\n    printf 'unexpected\\n' >&2\n    exit 1 ;;\nesac\n";
+            std::fs::write(&stub, stub_script).unwrap();
+            std::fs::set_permissions(&stub, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let _curl_guard = TestEnvGuard::set("GNTOOLS_NCBI_CURL", stub.as_os_str());
+            let _email_guard = TestEnvGuard::set("GNTOOLS_NCBI_EMAIL", std::ffi::OsStr::new(""));
+            let _key_guard = TestEnvGuard::set("GNTOOLS_NCBI_API_KEY", std::ffi::OsStr::new(""));
+
+            id_view.buffer().set_text("TESTID\nTESTID\n");
+            output_entry.set_text(&work_dir.to_string_lossy());
+            format_dropdown.set_selected(0);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(">NC_000001.1 Test sequence")
+            });
+            assert_eq!(result, ">NC_000001.1 Test sequence\nACGTACGT\n");
+            let resolved_output = work_dir.join("ncbi_basic.fasta");
+            assert_eq!(
+                output_entry.text().as_str(),
+                resolved_output.to_string_lossy()
+            );
+            assert_eq!(
+                std::fs::read_to_string(&resolved_output).unwrap(),
+                ">NC_000001.1 Test sequence\nACGTACGT\n"
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[Basic] Dropped 1 duplicate ID(s)."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Basic] Starting: 1 ID(s), format=fasta -> {}",
+                    resolved_output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[Basic] TESTID: 1 record(s) fetched (NC_000001.1)."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[Basic] Finished: 1 record(s) from 1 ID(s); 0 ID(s) failed.\n[Basic] Output written to: {}",
+                    resolved_output.display()
+                )),
                 "{log:?}"
             );
             assert!(run_button.is_sensitive());

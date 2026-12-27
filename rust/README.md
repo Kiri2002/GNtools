@@ -552,6 +552,16 @@ reaches parity.
   installations. The `muscle` 5.3.0 crates.io release is yanked, so it is
   pinned through the committed `Cargo.lock`. The unused Python
   `tree_builder.py` modeltest-ng/raxml-ng helper was not followed.
+- **NCBI Sequence Download (Basic)** is ported end-to-end: ID lists from
+  pasted text or loaded files, inline-comment and duplicate handling, a
+  100-ID cap, Fasta/GenBank `nuccore` downloads through NCBI E-utilities,
+  accession-version retries, GI and free-text queries, optional output file
+  and output-directory fallback (`ncbi_basic.fasta`/`ncbi_basic.gb`),
+  1,000,000-character Result preview with truncation warning, per-ID Log
+  messages and Result/Log tabs. It uses runtime `curl`
+  (`GNTOOLS_NCBI_CURL` overrides the executable); `ncbi_email`/
+  `ncbi_api_key` are read from `~/.config/tbtools/config.json` or
+  `GNTOOLS_NCBI_EMAIL`/`GNTOOLS_NCBI_API_KEY`.
 - **Simple q-PCR Summary** is ported end-to-end: first-seen sample grouping
   from sample/control Ct/gene Ct rows, skip logs for unusable rows,
   2^-ddCt mean/Stdev per sample, JDK double formatting, default
@@ -586,8 +596,9 @@ Column selection, Table Row Manipulate, Table Transposition, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
-UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, One Step Build a
-ML Tree, Expression Calculate (RPKM/FPKM/TPM), Expression Correlation Calc,
+UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
+Download (Basic), One Step Build a ML Tree, Expression Calculate
+(RPKM/FPKM/TPM), Expression Correlation Calc,
 Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all fifty-eight embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
