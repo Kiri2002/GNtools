@@ -29,6 +29,7 @@ GNtools is a native Rust/GTK4 application; Python is not required.
 | Program | Used by |
 |---|---|
 | `diamond` | Gene Family Gene Structure Error Detect |
+| `emapper.py` and `download_eggnog_data.py` | GO Annotation, eggNOG-mapper (local), eggNOG-mapper Helper |
 | `trimal`, `iqtree` | One Step Build a ML Tree |
 | `modeltest-ng`, `raxml-ng` | Blast Zone tree pipeline |
 | `xdg-open` | Opening generated images on Linux |
@@ -40,6 +41,10 @@ install BLAST+, seqkit, MAFFT, MUSCLE or HMMER separately.
 The external programs are found on `PATH`. Non-default locations can be
 configured with environment variables, documented under
 [external tool overrides](docs/rust-port.md#external-tool-overrides).
+eggNOG-mapper's database (about 45 GB) is not bundled; the GO Annotation and
+eggNOG-mapper (local) pages check for it and can install it into a folder you
+choose. KEGG enrichment and pathway-map features use the KEGG REST service and
+downloaded map archives, so they need network access.
 
 ### Build dependencies
 
@@ -99,9 +104,10 @@ cargo test
   button with a progress bar, and show **Result** and **Log** tabs.
 - Output paths are usually optional: leave them empty to see the result in the
   Result tab. The Log prints the path of every file written.
-- In the **GO & KEGG** section, GO Term Parse, GO Level Count and GO Level
-  Compare are available; the remaining entries in that section are still
-  placeholders.
+- All pages in the **GO & KEGG** section are available: GO Term Parse, GO Level
+  Count, GO Level Compare, GO Enrichment, GO Annotation, the BiNGO formatter,
+  the eggNOG-mapper helper and local runner, Simple Enrich, Enrichment Bar Plot,
+  KEGG Enrichment Analyse and KEGG Pathway Map Illustrate.
 
 ## Configuration
 

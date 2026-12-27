@@ -347,7 +347,7 @@ fn split_curl_response(output: &str) -> (u16, String) {
     (0, output.to_string())
 }
 
-fn home_dir() -> PathBuf {
+pub(crate) fn home_dir() -> PathBuf {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .or_else(|| std::env::current_dir().ok())
@@ -491,6 +491,15 @@ pub(crate) fn save_last_directory(directory: &Path) -> Result<(), String> {
         "last_dir",
         Json::String(directory.to_string_lossy().into_owned()),
     )
+}
+
+pub(crate) fn save_eggnog_db_dir(db_dir: &str) -> Result<(), String> {
+    update_config_at(
+        &config_file_path(),
+        "eggnog_db_dir",
+        Json::String(db_dir.to_string()),
+    )?;
+    fs::create_dir_all(db_dir).map_err(|error| error.to_string())
 }
 
 pub(crate) fn save_config_at(

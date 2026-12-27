@@ -936,6 +936,7 @@ dependencies = [
  "num-bigint",
  "num-traits",
  "regex",
+ "statrs",
  "unicode-general-category",
  "zip",
  "zstd",

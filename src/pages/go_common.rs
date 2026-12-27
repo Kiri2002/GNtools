@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
-use std::fs;
+use std::fs::{self, File};
 use std::hash::Hash;
+use std::io::{BufWriter, Write};
 use std::path::Path;
 
 use super::table_cast::{py_splitlines, split_tab};
@@ -19,6 +20,16 @@ pub(crate) fn namespace_root(namespace: &str) -> Option<u32> {
         NAMESPACE_CC => Some(ROOT_CC),
         NAMESPACE_BP => Some(ROOT_BP),
         _ => None,
+    }
+}
+
+pub(crate) fn resolve_namespace(value: &str) -> Result<&str, String> {
+    match value {
+        "MF" => Ok(NAMESPACE_MF),
+        "CC" => Ok(NAMESPACE_CC),
+        "BP" => Ok(NAMESPACE_BP),
+        NAMESPACE_MF | NAMESPACE_CC | NAMESPACE_BP => Ok(value),
+        _ => Err(format!("Unknown GO namespace: {value:?}")),
     }
 }
 
@@ -431,6 +442,7 @@ impl GoDatabase {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct GoAnnotations {
     pub(crate) gene2go: OrderedMap<String, OrderedMap<u32, ()>>,
     pub(crate) go2genes: OrderedMap<u32, OrderedMap<String, ()>>,
@@ -448,7 +460,7 @@ impl GoAnnotations {
         }
     }
 
-    fn set_go2genes(&mut self, go2genes: OrderedMap<u32, OrderedMap<String, ()>>) {
+    pub(crate) fn set_go2genes(&mut self, go2genes: OrderedMap<u32, OrderedMap<String, ()>>) {
         let mut gene2go: OrderedMap<String, OrderedMap<u32, ()>> = OrderedMap::new();
         for go_num in java_int_order(go2genes.keys()) {
             let Some(genes) = go2genes.get(&go_num) else {
@@ -462,6 +474,26 @@ impl GoAnnotations {
                     .get_mut(&gene_id)
                     .expect("just inserted gene")
                     .insert(go_num, ());
+            }
+        }
+        self.gene2go = gene2go;
+        self.go2genes = go2genes;
+    }
+
+    pub(crate) fn set_gene2go(&mut self, gene2go: OrderedMap<String, OrderedMap<u32, ()>>) {
+        let mut go2genes: OrderedMap<u32, OrderedMap<String, ()>> = OrderedMap::new();
+        for gene_id in java_string_order(gene2go.keys()) {
+            let Some(gene_gos) = gene2go.get(&gene_id) else {
+                continue;
+            };
+            for go_num in java_int_order(gene_gos.keys()) {
+                if !go2genes.contains_key(&go_num) {
+                    go2genes.insert(go_num, OrderedMap::new());
+                }
+                let _ = go2genes
+                    .get_mut(&go_num)
+                    .expect("just inserted GO term")
+                    .insert(gene_id.clone(), ());
             }
         }
         self.gene2go = gene2go;
@@ -614,6 +646,39 @@ impl GoAnnotations {
             self.parsed_gene2go.len(),
             self.parsed_go2genes.len()
         ));
+    }
+
+    pub(crate) fn write_parsed_go(
+        &self,
+        database: &GoDatabase,
+        path: &Path,
+        log: &mut dyn FnMut(&str),
+    ) -> Result<(), String> {
+        let file = File::create(path).map_err(|error| error.to_string())?;
+        let mut writer = BufWriter::new(file);
+        for go_num in java_int_order(self.parsed_go2genes.keys()) {
+            let Some(term) = database.get(go_num) else {
+                log(&format!(
+                    "[GOEnrich] Skip GO:{go_num:07}: not in the OBO file (needed for GO slim only if it is a slim term)"
+                ));
+                continue;
+            };
+            let Some(genes) = self.parsed_go2genes.get(&go_num) else {
+                continue;
+            };
+            let mut gene_text = String::new();
+            for gene_id in java_string_order(genes.keys()) {
+                gene_text.push_str(&gene_id);
+                gene_text.push(',');
+            }
+            writeln!(
+                writer,
+                "{go_num}\t{}\t{}\t{}",
+                term.namespace, term.name, gene_text
+            )
+            .map_err(|error| error.to_string())?;
+        }
+        writer.flush().map_err(|error| error.to_string())
     }
 }
 

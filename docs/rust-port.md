@@ -663,6 +663,33 @@ environment variables point the relevant pages at non-default installations:
   `GOcompare.at.Level.<N>.xls` combined table, grouped Cairo bar chart,
   file/label validation and Result/Log text. Table rows and sorting match the
   Python reference.
+- **GO Enrichment** is ported end-to-end: `go-basic.obo` version/status
+  checking and download, OBO and query2GO parsing, hypergeometric enrichment in
+  the selected namespaces with Benjamini-Hochberg adjustment, per-namespace
+  tables and the merged final table, selection-file input, clean-temporary
+  behavior and the full Result/Log UI.
+- **GO Annotation** is ported end-to-end: FASTA/annotation output naming,
+  TSV/GFF/query2GO-background output selection, mapper discovery and version
+  checks, eggNOG database inspection and installation with cancellation, and
+  background annotation runs that report the selected outputs.
+- **Prepare GO Annotation for BiNGO in Cytoscape** writes the TBtools-compatible
+  `GOanotationForBinGO.txt` directly from `query2GO.tsv`.
+- **eggNOG-mapper Helper** parses the 21-column emapper annotations table and
+  writes the description, GO, EC, KEGG KO, KEGG pathway and Pfam helper tables.
+- **eggNOG-mapper (local)** shares the eggNOG engine and database controls,
+  runs `emapper.py` with configurable CPU count, E-value and output prefix, can
+  convert annotations to the helper tables, and supports cancellation.
+- **Simple Enrich** ports the count-table hypergeometric enrichment and
+  Benjamini-Hochberg adjustment using the TBtools/Commons Math p-value path.
+- **Enrichment Bar Plot** writes a 150-dpi Cairo horizontal `-log10(P)` bar
+  chart with max-term limiting, value formatting and the Normal,
+  TextOnLeft and BarOnLeft layouts.
+- **KEGG Enrichment Analyse** fetches pathway links and names from the KEGG REST
+  service, performs hypergeometric enrichment with Benjamini-Hochberg
+  adjustment and writes the sorted enrichment table.
+- **KEGG Pathway Map Illustrate** parses downloaded KEGG map HTML/PNG pairs,
+  paints gene values or explicit RGB colours with Cairo, and writes the
+  annotated map HTML, PNGs and the Path2Gene/Gene2Path summary pages.
 - Shared GO parsing, level computation, annotation propagation, Java hash
   ordering and namespace constants live in `src/pages/go_common.rs`; Cairo
   chart rendering lives in `src/pages/go_charts.rs`.
@@ -722,6 +749,15 @@ requirement for porting.
 - GO Level Count/Compare charts are drawn with Cairo instead of matplotlib, so
   plot styling, font metrics and spacing can differ. The OBO/annotation
   parsing, levels, table contents and row ordering match the Python reference.
+- Enrichment and GO charts, KEGG pathway overlays and the BiNGO formatter use
+  Cairo and the native Rust engines instead of matplotlib/Pillow; layout and
+  font metrics can differ. KEGG map input accepts both `mapXXXXX` and numeric
+  `XXXXX` stems while writing `mapXXXXX` output names.
+- eggNOG database inspection reads SQLite metadata via the local `sqlite3` CLI
+  when available; database installation and mapper execution run external
+  `download_eggnog_data.py` and `emapper.py` processes. KEGG enrichment and map
+  downloads use curl. Without network access or the external tools, the
+  affected pages report an error in the Log panel.
 
 ## Tests
 
@@ -754,7 +790,10 @@ Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
 Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
 to Protein, Six Frame Translate, GO Term Parse, GO Level Count, GO Level
-Compare, Gene Family Gene Structure Error Detect,
+Compare, GO Enrichment, GO Annotation, the BiNGO formatter, eggNOG-mapper
+Helper, eggNOG-mapper (local), Simple Enrich, Enrichment Bar Plot, KEGG
+Enrichment Analyse, KEGG Pathway Map Illustrate, Gene Family Gene Structure
+Error Detect,
 One Step Build a ML Tree, Expression Calculate (RPKM/FPKM/TPM), Expression
 Correlation Calc,
 Simple q-PCR Summary, TAU Calc and Genbank Info.

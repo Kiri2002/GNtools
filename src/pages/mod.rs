@@ -25,6 +25,10 @@ pub mod complete_partial_orf_predict_single_mode;
 pub mod cubic_heatmap;
 pub mod degs_dist_plot;
 pub mod e_genome_walking;
+pub mod eggnog_annotation;
+pub mod eggnog_helper;
+pub mod eggnog_mapper_local;
+pub mod enrichment_bar_plot;
 pub mod expression_calculate;
 pub mod expression_correlation;
 pub mod expression_plot;
@@ -43,8 +47,11 @@ pub mod genbank_info_extract;
 pub mod genbank_to_fasta;
 pub mod genbank_utils;
 pub mod gene_family_structure;
+pub mod go_annotation;
+pub mod go_bingo;
 pub mod go_charts;
 pub mod go_common;
+pub mod go_enrichment;
 pub mod go_level_compare;
 pub mod go_level_count;
 pub mod go_regex;
@@ -71,11 +78,14 @@ pub mod gxf_split;
 pub mod gxf_stat;
 pub mod gxf_struct_compare;
 pub mod heatmap;
+pub mod hypergeom;
 pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
 pub mod invalid_char_clean;
 pub mod json;
+pub mod kegg_enrichment;
+pub mod kegg_map;
 pub mod layout_heatmap;
 pub mod merge_and_split;
 pub mod msa_viewer;
@@ -99,6 +109,7 @@ pub mod regions_between_two_genomes;
 pub mod remote_blast;
 pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
+pub mod simple_enrich;
 pub mod simple_hmm_search;
 pub mod simple_pca;
 pub mod simple_tree_view;
@@ -120,6 +131,7 @@ pub mod upset_plot;
 pub mod upset_plot_batch;
 pub mod venn_diagram;
 pub mod volcano_plot;
+pub mod web_utils;
 pub mod zip_utils;
 
 pub fn is_implemented(title: &str) -> bool {
@@ -160,6 +172,18 @@ pub fn is_implemented(title: &str) -> bool {
             | "File MD5Sum"
             | "Genbank Info. Extract"
             | "GenBank to Fasta"
+            | "GO Annotation"
+            | "GO Enrichment"
+            | "GO Level Count"
+            | "GO Level Compare"
+            | "GO Term Parse"
+            | "Prepare GO Annotation for BiNGO in Cytoscape"
+            | "KEGG Enrichment Analyse"
+            | "KEGG Pathway Map Illustrate"
+            | "eggNOG-mapper Helper"
+            | "eggNOG-mapper (local)"
+            | "Simple Enrich"
+            | "Enrichment Bar Plot"
             | "Gene Family Gene Structure Error Detect"
             | "GXF Cat"
             | "GXF Gene Position & Info. Extract"
@@ -263,9 +287,18 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "File MD5Sum" => file_md5sum::setup(builder, window),
         "Genbank Info. Extract" => genbank_info_extract::setup(builder, window),
         "GenBank to Fasta" => genbank_to_fasta::setup(builder, window),
+        "GO Annotation" => go_annotation::setup(builder, window),
+        "Prepare GO Annotation for BiNGO in Cytoscape" => go_bingo::setup(builder, window),
+        "eggNOG-mapper Helper" => eggnog_helper::setup(builder, window),
+        "eggNOG-mapper (local)" => eggnog_mapper_local::setup(builder, window),
+        "Simple Enrich" => simple_enrich::setup(builder, window),
+        "Enrichment Bar Plot" => enrichment_bar_plot::setup(builder, window),
+        "KEGG Enrichment Analyse" => kegg_enrichment::setup(builder, window),
+        "KEGG Pathway Map Illustrate" => kegg_map::setup(builder, window),
         "GO Level Compare" => go_level_compare::setup(builder, window),
         "GO Level Count" => go_level_count::setup(builder, window),
         "GO Term Parse" => go_term_parse::setup(builder, window),
+        "GO Enrichment" => go_enrichment::setup(builder, window),
         "Gene Family Gene Structure Error Detect" => gene_family_structure::setup(builder, window),
         "GXF Cat" => gxf_cat::setup(builder, window),
         "GXF Gene Position & Info. Extract" => gxf_gene_pos::setup(builder, window),
@@ -341,6 +374,34 @@ pub struct RunState {
     run_button: gtk::Button,
     progress_bar: gtk::ProgressBar,
     pulse: Rc<RefCell<Option<glib::SourceId>>>,
+}
+
+/// Runs a small background value-producing task and delivers its result on the
+/// GTK main thread. Unlike `RunState`, this does not own the Run button or
+/// progress bar; it is used for status checks and file downloads.
+pub(crate) fn run_async<T, F, G>(work: F, done: G)
+where
+    T: Send + 'static,
+    F: FnOnce() -> T + Send + 'static,
+    G: FnOnce(T) + 'static,
+{
+    let (sender, receiver) = mpsc::channel::<T>();
+    std::thread::spawn(move || {
+        let _ = sender.send(work());
+    });
+    let mut done = Some(done);
+    glib::timeout_add_local(Duration::from_millis(40), move || {
+        match receiver.try_recv() {
+            Ok(value) => {
+                if let Some(done) = done.take() {
+                    done(value);
+                }
+                glib::ControlFlow::Break
+            }
+            Err(TryRecvError::Empty) => glib::ControlFlow::Continue,
+            Err(TryRecvError::Disconnected) => glib::ControlFlow::Break,
+        }
+    });
 }
 
 impl RunState {
@@ -543,6 +604,26 @@ mod tests {
 
     fn load_page(title: &str) -> crate::page_loader::LoadedPage {
         load_page_in(&["Others", "Table/Text File Manipulator"], title)
+    }
+
+    #[test]
+    fn go_kegg_menu_titles_are_marked_implemented() {
+        for title in [
+            "GO Annotation",
+            "GO Enrichment",
+            "GO Level Count",
+            "GO Level Compare",
+            "GO Term Parse",
+            "Prepare GO Annotation for BiNGO in Cytoscape",
+            "KEGG Enrichment Analyse",
+            "KEGG Pathway Map Illustrate",
+            "eggNOG-mapper Helper",
+            "eggNOG-mapper (local)",
+            "Simple Enrich",
+            "Enrichment Bar Plot",
+        ] {
+            assert!(super::is_implemented(title), "{title} must be implemented");
+        }
     }
 
     #[test]
@@ -10493,6 +10574,310 @@ mod tests {
                     "{log:?}"
                 );
                 assert!(run_button.is_sensitive());
+            }
+
+            // GO Enrichment: shared OBO/ancestor backend, namespace result files
+            // and the merged final table.
+            {
+                let loaded = load_page_in(&["GO & KEGG", "Gene Ontology"], "GO Enrichment");
+                super::setup(&loaded.builder, &window, "GO Enrichment")
+                    .expect("GO Enrichment setup should find all widgets");
+                let obo_entry: gtk::Entry = loaded.builder.object("obo_entry").unwrap();
+                let query2go_entry: gtk::Entry = loaded.builder.object("query2go_entry").unwrap();
+                let selection_textview: gtk::TextView =
+                    loaded.builder.object("selection_textview").unwrap();
+                let output_dir_entry: gtk::Entry =
+                    loaded.builder.object("output_dir_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                obo_entry.set_text(&obo.to_string_lossy());
+                query2go_entry.set_text(&query.to_string_lossy());
+                selection_textview.buffer().set_text("A\nB");
+                output_dir_entry.set_text(&work.to_string_lossy());
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                assert!(
+                    result.starts_with(
+                        "# GO Enrichment\nBackground genes: 3\nBackground GO terms: 3\nSelected genes: 2 (annotated: 2)\n"
+                    ),
+                    "{result:?}"
+                );
+                assert!(result.contains("Merged rows: 0"), "{result:?}");
+                let log = read_view(&log_view);
+                assert!(log.contains("[GOEnrich] Done: 0 merged rows"), "{log:?}");
+                assert!(run_button.is_sensitive());
+            }
+
+            // BiNGO formatter.
+            {
+                let loaded = load_page_in(
+                    &["GO & KEGG", "Gene Ontology"],
+                    "Prepare GO Annotation for BiNGO in Cytoscape",
+                );
+                super::setup(
+                    &loaded.builder,
+                    &window,
+                    "Prepare GO Annotation for BiNGO in Cytoscape",
+                )
+                .expect("BiNGO setup should find all widgets");
+                let query2go_entry: gtk::Entry = loaded.builder.object("query2go_entry").unwrap();
+                let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let bingo_path = work.join("bingo.txt");
+                query2go_entry.set_text(&query.to_string_lossy());
+                output_entry.set_text(&bingo_path.to_string_lossy());
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                assert!(
+                    result.starts_with(&format!(
+                        "# Prepare GO Annotation for BiNGO in Cytoscape\nRows: 4\nGene records: 3\nSkipped entries: 1\nOutput: {}\n\n",
+                        bingo_path.display()
+                    )),
+                    "{result:?}"
+                );
+                let bingo = std::fs::read_to_string(&bingo_path).unwrap();
+                assert!(bingo.contains("A = 0000002\n"));
+                assert!(bingo.contains("B = 0000001\nB = 0000002\n"));
+                assert!(bingo.contains("C = \n"));
+                let log = read_view(&log_view);
+                assert!(log.contains("[BiNGO] Done: 4 rows, 3 genes."), "{log:?}");
+                assert!(run_button.is_sensitive());
+            }
+
+            // eggNOG-mapper Helper.
+            {
+                let loaded = load_page_in(&["GO & KEGG", "Common Tools"], "eggNOG-mapper Helper");
+                super::setup(&loaded.builder, &window, "eggNOG-mapper Helper")
+                    .expect("eggNOG Helper setup should find all widgets");
+                let annotation_path = work.join("test.emapper.annotations");
+                std::fs::write(
+                    &annotation_path,
+                    "#query\tseed_ortholog\tevalue\tscore\teggNOG_OGs\ttax_ceiling\tfarthest_donor_lineage\tDescription\tPreferred_name\tGOs\tEC\tKEGG_ko\tKEGG_Pathway\tKEGG_Module\tKEGG_Reaction\tKEGG_rclass\tBRITE\tKEGG_TC\tCAZy\tBiGG_Reaction\tPFAMs\nq1\tK00001\t1e-5\t10.0\t-\t-\t-\tdesc\tPref\tGO:0000001,GO:0000002\t1.1.1.1\tko:K00001\tmap00010\t-\t-\t-\t-\t-\t-\t-\tPF00001\n",
+                )
+                .unwrap();
+                let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+                let output_dir_entry: gtk::Entry =
+                    loaded.builder.object("output_dir_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                input_entry.set_text(&annotation_path.to_string_lossy());
+                output_dir_entry.set_text(&work.to_string_lossy());
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                assert!(
+                    result.starts_with(
+                        "# eggNOG-mapper Helper\nRecords: 1\nSkipped rows: 0\n\nOutput files:\n"
+                    ),
+                    "{result:?}"
+                );
+                assert!(result.contains("description:"), "{result:?}");
+                assert!(result.contains("pfam:"), "{result:?}");
+                assert!(work.join("test.emapper.annotations.GO.txt").is_file());
+                let log = read_view(&log_view);
+                assert!(log.contains("[EggNOGHelper] Done: 1 record(s)."), "{log:?}");
+                assert!(run_button.is_sensitive());
+            }
+
+            // Simple Enrich.
+            {
+                let loaded = load_page_in(&["GO & KEGG", "Common Tools"], "Simple Enrich");
+                super::setup(&loaded.builder, &window, "Simple Enrich")
+                    .expect("Simple Enrich setup should find all widgets");
+                let counts_path = work.join("counts.tsv");
+                std::fs::write(
+                    &counts_path,
+                    "Term\tSelectedHits\tSelectedAnno\tTotalHits\tTotalAnno\nA\t5\t10\t20\t100\nB\t4\t10\t20\t100\n",
+                )
+                .unwrap();
+                let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+                let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+                let selected_hit_spin: gtk::SpinButton =
+                    loaded.builder.object("selected_hit_spin").unwrap();
+                let selected_anno_spin: gtk::SpinButton =
+                    loaded.builder.object("selected_anno_spin").unwrap();
+                let total_hit_spin: gtk::SpinButton =
+                    loaded.builder.object("total_hit_spin").unwrap();
+                let total_anno_spin: gtk::SpinButton =
+                    loaded.builder.object("total_anno_spin").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let output_path = work.join("simple.tsv");
+                input_entry.set_text(&counts_path.to_string_lossy());
+                output_entry.set_text(&output_path.to_string_lossy());
+                selected_hit_spin.set_value(1.0);
+                selected_anno_spin.set_value(2.0);
+                total_hit_spin.set_value(3.0);
+                total_anno_spin.set_value(4.0);
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                assert!(
+                    result.starts_with(&format!(
+                        "# Simple Enrich\nRows: 2\nHeader: yes\nOutput: {}\n\n",
+                        output_path.display()
+                    )),
+                    "{result:?}"
+                );
+                assert!(output_path.is_file());
+                let log = read_view(&log_view);
+                assert!(log.contains("[SimpleEnrich] Done: 2 row(s)."), "{log:?}");
+                assert!(run_button.is_sensitive());
+            }
+
+            // Enrichment Bar Plot.
+            {
+                let loaded = load_page_in(&["GO & KEGG", "Common Tools"], "Enrichment Bar Plot");
+                super::setup(&loaded.builder, &window, "Enrichment Bar Plot")
+                    .expect("Enrichment Bar Plot setup should find all widgets");
+                let table_path = work.join("enrich.tsv");
+                std::fs::write(
+                    &table_path,
+                    "Term\tClass\tP\nA\tBP\t0.01\nB\tMF\t0\nC\tBP\t0.5\n",
+                )
+                .unwrap();
+                let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+                let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+                let term_entry: gtk::Entry = loaded.builder.object("term_entry").unwrap();
+                let class_entry: gtk::Entry = loaded.builder.object("class_entry").unwrap();
+                let pvalue_entry: gtk::Entry = loaded.builder.object("pvalue_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let output_path = work.join("bar.png");
+                input_entry.set_text(&table_path.to_string_lossy());
+                output_entry.set_text(&output_path.to_string_lossy());
+                term_entry.set_text("Term");
+                class_entry.set_text("Class");
+                pvalue_entry.set_text("P");
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                assert!(
+                    result.starts_with(&format!(
+                        "# Enrichment Bar Plot\nTerms plotted: 3\nMax terms filter: all\nGraph mode: Normal\nClasses: 2\nOutput: {}\n",
+                        output_path.display()
+                    )),
+                    "{result:?}"
+                );
+                assert!(output_path.is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[EnrichBar] Done: 3 term(s), 2 class(es)."),
+                    "{log:?}"
+                );
+                assert!(run_button.is_sensitive());
+            }
+
+            // KEGG Pathway Map Illustrate.
+            {
+                let loaded = load_page_in(&["GO & KEGG", "KEGG"], "KEGG Pathway Map Illustrate");
+                super::setup(&loaded.builder, &window, "KEGG Pathway Map Illustrate")
+                    .expect("KEGG Map setup should find all widgets");
+                let map_dir = work.join("maps");
+                std::fs::create_dir_all(&map_dir).unwrap();
+                std::fs::write(
+                    map_dir.join("map00010.html"),
+                    "<html><head><title>KEGG PATHWAY: Glycolysis - Reference pathway</title></head><body>\n\
+                     <area shape=\"rect\" coords=\"10,10,50,30\" href=\"https://www.kegg.jp/kegg-bin/show_pathway?map00010+K00001+K00002\">\n\
+                     </body></html>\n",
+                )
+                .unwrap();
+                {
+                    use gtk::cairo::{Context, Format, ImageSurface};
+                    let surface = ImageSurface::create(Format::ARgb32, 120, 50).unwrap();
+                    let context = Context::new(&surface).unwrap();
+                    context.set_source_rgb(1.0, 1.0, 1.0);
+                    let _ = context.paint();
+                    drop(context);
+                    surface.flush();
+                    let mut file = std::fs::File::create(map_dir.join("map00010.png")).unwrap();
+                    surface.write_to_png(&mut file).unwrap();
+                }
+                let gene2ko = work.join("gene2ko.tsv");
+                std::fs::write(&gene2ko, "g1\tK00001\ng2\tK00002\n").unwrap();
+                let values = work.join("values.tsv");
+                std::fs::write(&values, "g1\t2.5\ng2\t-1.5\n").unwrap();
+                let map_dir_entry: gtk::Entry = loaded.builder.object("map_dir_entry").unwrap();
+                let gene2ko_entry: gtk::Entry = loaded.builder.object("gene2ko_entry").unwrap();
+                let value_entry: gtk::Entry = loaded.builder.object("value_entry").unwrap();
+                let output_dir_entry: gtk::Entry =
+                    loaded.builder.object("output_dir_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let out_dir = work.join("map-out");
+                map_dir_entry.set_text(&map_dir.to_string_lossy());
+                gene2ko_entry.set_text(&gene2ko.to_string_lossy());
+                value_entry.set_text(&values.to_string_lossy());
+                output_dir_entry.set_text(&out_dir.to_string_lossy());
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| !text.is_empty());
+                assert!(
+                    result.starts_with(&format!(
+                        "# KEGG Pathway Map Illustrate\nMaps painted: 1\nMaps with genes: 1\nColour mode: log2 fold change\nOutput directory: {}\nSummaries: 000.TBtools.Path2Gene.summary.html, 000.TBtools.Gene2Path.summary.html\n",
+                        out_dir.display()
+                    )),
+                    "{result:?}"
+                );
+                assert!(out_dir.join("map00010.png").is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[KEGGMap] Done: 1 map(s) painted, 1 with selected genes."),
+                    "{log:?}"
+                );
+                assert!(run_button.is_sensitive());
+            }
+
+            // Setup and validation for pages that call an external eggNOG
+            // mapper or the KEGG REST service.
+            {
+                let empty_db = work.join("empty-eggnog-db");
+                std::fs::create_dir_all(&empty_db).unwrap();
+                let _db_env = TestEnvGuard::set("GNTOOLS_EGGNOG_DB_DIR", empty_db.as_os_str());
+
+                {
+                    let loaded = load_page_in(&["GO & KEGG", "Gene Ontology"], "GO Annotation");
+                    super::setup(&loaded.builder, &window, "GO Annotation")
+                        .expect("GO Annotation setup should find all widgets");
+                    let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                    let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                    run_button.emit_clicked();
+                    let log = read_view(&log_view);
+                    assert!(
+                        log.contains("[GOAnno] Error: input FASTA file not found: (not set)"),
+                        "{log:?}"
+                    );
+                }
+                {
+                    let loaded =
+                        load_page_in(&["GO & KEGG", "Common Tools"], "eggNOG-mapper (local)");
+                    super::setup(&loaded.builder, &window, "eggNOG-mapper (local)")
+                        .expect("eggNOG local setup should find all widgets");
+                    let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                    let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                    run_button.emit_clicked();
+                    let log = read_view(&log_view);
+                    assert!(
+                        log.contains("[EggNOG] Error: set a valid protein FASTA file."),
+                        "{log:?}"
+                    );
+                }
+                {
+                    let loaded = load_page_in(&["GO & KEGG", "KEGG"], "KEGG Enrichment Analyse");
+                    super::setup(&loaded.builder, &window, "KEGG Enrichment Analyse")
+                        .expect("KEGG Enrichment setup should find all widgets");
+                    let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                    let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                    run_button.emit_clicked();
+                    let log = read_view(&log_view);
+                    assert!(
+                        log.contains("[KEGGEnrich] Error: set a KEGG organism code."),
+                        "{log:?}"
+                    );
+                }
             }
 
             let _ = std::fs::remove_dir_all(&work);
