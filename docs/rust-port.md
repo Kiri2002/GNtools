@@ -589,6 +589,11 @@ environment variables point the relevant pages at non-default installations:
   TBtools description map, with `NA/NA` for unknown or short rows. Default
   `PlantCARE_Classified.tab` outputs, universal-newline handling, row counts,
   logs and Result text follow the Python page.
+- **Basic Biosequence View** is ported end-to-end: FASTA or length tables,
+  domain lists, renaming maps and Newick ordering feed Cairo sequence tracks
+  with rounded/rectangular domain boxes, optional gradient lines, labels and a
+  legend. Default `BiosequenceView.png` output, suffix completion, truncation
+  logs and Result text follow the Python page.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -854,6 +859,10 @@ requirement for porting.
   default tick labels can differ. TGA images are decoded with GdkPixbuf, and
   the Prepare TGA preview is always written as a PNG regardless of the chosen
   file extension.
+- BioSequence Structure Illustrator graphics are drawn with Cairo instead of
+  Matplotlib, so font metrics, spacing and tick styling can differ. Parsed
+  coordinates, domain colours, labels and default output names follow the
+  Python pages; Newick ordering uses the project's existing tree parser.
 - eggNOG database inspection reads SQLite metadata via the local `sqlite3` CLI
   when available; database installation and mapper execution run external
   `download_eggnog_data.py` and `emapper.py` processes. KEGG enrichment and map
@@ -889,7 +898,7 @@ Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
 Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
 Heatmap, Prepare TGA Info. Files, eFP Browser, Multiple eFP Browser, Parse MAST
-XML File, Simple PlantCARE Classify, Simple
+XML File, Simple PlantCARE Classify, Basic Biosequence View, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID

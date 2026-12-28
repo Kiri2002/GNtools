@@ -7,9 +7,11 @@ use std::time::Duration;
 use gtk::glib;
 use gtk::prelude::*;
 
+pub mod basic_biosequence_view;
 pub mod batch_string_replace;
 pub mod batch_translate_cds_to_protein;
 pub mod best_id_converter;
+pub mod biosequence_common;
 pub mod blast_defaults;
 pub mod blast_query_vs_subject;
 pub mod blast_reciprocal;
@@ -158,6 +160,7 @@ pub fn is_implemented(title: &str) -> bool {
         "Batch String Replace"
             | "Batch Translate CDS to Protein"
             | "Basic PCA Analysis"
+            | "Basic Biosequence View"
             | "Bulk NCBI Sequence Download (Advanced)"
             | "ColorPicker"
             | "Complete ORF Predict (Batch Mode)"
@@ -381,6 +384,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "SeqLogo" => seqlogo::setup(builder, window),
         "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
         "Basic PCA Analysis" => simple_pca::setup(builder, window),
+        "Basic Biosequence View" => basic_biosequence_view::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "Simple Tree View" => simple_tree_view::setup(builder, window),
         "Six Frame Translate" => six_frame_translate::setup(builder, window),
@@ -12047,6 +12051,94 @@ mod tests {
             assert!(
                 read_view(&log_view)
                     .contains("[PlantCARE] Error: select a PlantCARE result table."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Basic Biosequence View: sequence/domain rendering, output option
+        // wiring and validation.
+        {
+            let work = temp_path("bioseq-view");
+            std::fs::create_dir_all(&work).unwrap();
+            let sequences = work.join("sequences.tsv");
+            std::fs::write(&sequences, "A\t100\nB\t80\n").unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "BioSequence Structure Illustrator"],
+                "Basic Biosequence View",
+            );
+            super::setup(&loaded.builder, &window, "Basic Biosequence View")
+                .expect("Basic Biosequence View setup should find all widgets");
+            let sequence_entry: gtk::Entry = loaded.builder.object("sequence_entry").unwrap();
+            let domain_entry: gtk::Entry = loaded.builder.object("domain_entry").unwrap();
+            let domain_textview: gtk::TextView = loaded.builder.object("domain_textview").unwrap();
+            let line_combo: gtk::ComboBoxText = loaded.builder.object("line_combo").unwrap();
+            let shape_combo: gtk::ComboBoxText = loaded.builder.object("shape_combo").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            assert_eq!(title_entry.text(), "Basic Biosequence View");
+
+            sequence_entry.set_text(&sequences.to_string_lossy());
+            domain_textview.buffer().set_text("A 20 40 DomainA\n");
+            run_button.emit_clicked();
+            let default_output = work.join("BiosequenceView.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Basic Biosequence View")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Basic Biosequence View\nSequences: 2\nDomains: 1\nLongest sequence: 100\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(log.contains("[Bioseq] Drawing ..."), "{log:?}");
+            assert!(
+                log.contains("[Bioseq] 2 sequence(s), 1 domain(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[Bioseq] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[Bioseq] Done."), "{log:?}");
+
+            line_combo.set_active(Some(1));
+            shape_combo.set_active(Some(1));
+            let custom_output = work.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("custom.png"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Basic Biosequence View\nSequences: 2\nDomains: 1\nLongest sequence: 100\nOutput: {}\n",
+                    work.join("custom.png").display()
+                )
+            );
+            assert!(work.join("custom.png").is_file());
+
+            domain_entry.set_text(&work.join("missing.tsv").to_string_lossy());
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[Bioseq] Error: domain file not found."),
+                "{:?}",
+                read_view(&log_view)
+            );
+
+            sequence_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[Bioseq] Error: select a sequence file."),
                 "{:?}",
                 read_view(&log_view)
             );
