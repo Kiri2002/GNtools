@@ -23,9 +23,13 @@ with tests.
 The optional external programs are looked up on `PATH` by default. These
 environment variables point the relevant pages at non-default installations:
 
-- `GNTOOLS_GENE_FAMILY_DIAMOND` — `diamond` executable. The Windows portable
-  artifact ships `diamond.exe` beside `gntools.exe`; the app checks that
-  adjacent copy before falling back to `PATH`.
+- `GNTOOLS_DIAMOND` — `diamond` executable for the BLAST pages and Gene Family
+  Gene Structure Error Detect. `GNTOOLS_GENE_FAMILY_DIAMOND` is still accepted
+  as a fallback. The Windows portable artifact ships `diamond.exe` beside
+  `gntools.exe`; the app checks that adjacent copy before falling back to
+  `PATH`. External-tool lookup and Windows console suppression live in
+  `src/pages/external_tools.rs`; Diamond invocation lives in
+  `src/pages/diamond.rs`.
 - `GNTOOLS_ML_TREE_TOOL_DIR` — directory containing `trimal` and `iqtree`
 - `GNTOOLS_ZONE_TREE_TOOL_DIR` — directory containing `modeltest-ng` and
   `raxml-ng`
@@ -352,26 +356,29 @@ environment variables point the relevant pages at non-default installations:
   database IDs, TBtools self-defined tables, reciprocal filtering by minimum
   identity, minimum weighted coverage and retained best hits, the five output
   files, default `.reciprocal` prefix, exact result/log summaries and the
-  no-hit failure message. The Stop button and DIAMOND checkbox are disabled:
-  LOSAT cannot cancel a running search, and DIAMOND remains outside the
-  LOSAT-only BLAST path.
+  no-hit failure message. The Use DIAMOND checkbox runs external
+  `diamond makedb`/`blastp` XML searches for protein inputs and uses Diamond
+  hit IDs for reciprocal lookups; nucleotide inputs remain on BLAST. The Stop
+  button remains disabled because LOSAT cannot cancel a running search.
 - **The Best ID Converter** is ported end-to-end: the fixed reciprocal run
   with five retained hits, mapping-table quality classification
   (Excellent/Good/Average/Fair/Poor), header-ordered ID-converted output,
   default `.bestID` prefix and exact result/log text. It shares the Reciprocal
-  BLAST backend; Stop and DIAMOND remain disabled.
+  BLAST backend, including its DIAMOND option; Stop remains disabled.
 - **Regions Between Two Genomes** is ported end-to-end with LOSAT's in-process
   per-region searches: TBtools-compatible `.TBtools.fa`/`.fai` genome indexes,
   indexed 0-based end-exclusive extraction (reverse complements when start >
   end), `blastn`/`tblastx` selection, tab6 rows with region offsets added to
   columns 7-10, short-region warnings, default `<genome_a_stem>.regions.blast.txt`
   output, exact result/log text and the 500-line preview.
-- **Quick Protein Anno** is ported end-to-end with LOSAT's in-process `blastp`
-  instead of the Python page's DIAMOND call: the intermediate
-  `<output>.xml` is retained, the summary table uses DIAMOND-compatible hit
-  definitions (the record ID is removed from each definition), and the
-  e-value 0.001, user hit limit, default `.proteinAnno.xls` output,
-  result/log text and 500-line preview are preserved.
+- **Quick Protein Anno** is ported end-to-end: it runs external Diamond
+  `blastp` when a Diamond executable is available (the Windows portable
+  artifact supplies the adjacent copy), and falls back to LOSAT's in-process
+  `blastp` when none is found. The intermediate `<output>.xml` is retained,
+  the summary table uses DIAMOND-compatible hit definitions (the record ID is
+  removed from each definition), and the e-value 0.001, user hit limit,
+  default `.proteinAnno.xls` output, result/log text and 500-line preview are
+  preserved.
 - **Quick Gene Family Identification** is ported end-to-end with LOSAT's
   in-process `blastp`: `<db>.s2s` self-BLAST cache and `.finished` marker,
   FASTA ID simplification, auto-fill membership expansion with standard global
@@ -379,8 +386,9 @@ environment variables point the relevant pages at non-default installations:
   `<prefix>.q2s.tab.xls`/`.final.IDset.txt`/`.final.Seq.fasta` outputs,
   default `.geneFamily` prefix, result/log text and 500-line preview. The
   shared FASTA index helpers live in `src/pages/fasta_index.rs` and the
-  protein-alignment helpers in `src/pages/protein_align.rs`; the DIAMOND
-  checkbox is disabled.
+  protein-alignment helpers in `src/pages/protein_align.rs`. The Use DIAMOND
+  checkbox switches both protein searches to external `diamond blastp`
+  (tabular output); the default remains in-process BLASTP.
 - **e-Genome Walking / e-RACE** is ported end-to-end with LOSAT's in-process
   `blastn` and `makeblastdb`: reads-database creation/reuse (`.nhr` detection),
   FASTA/FASTQ read handling and FASTQ conversion, deterministic longest-extension
@@ -646,8 +654,8 @@ environment variables point the relevant pages at non-default installations:
 - **Gene Family Gene Structure Error Detect** is ported end-to-end:
   GFF3/GTF CDS extraction from the genome, translation, self-DIAMOND, the
   GSAQ scorer, the GSAQ table and four side reports. It requires a `diamond`
-  executable on PATH or via `GNTOOLS_GENE_FAMILY_DIAMOND` (the Windows portable
-  artifact includes Diamond and prefers the copy beside `gntools.exe`).
+  executable on PATH, via `GNTOOLS_DIAMOND`/`GNTOOLS_GENE_FAMILY_DIAMOND`, or as
+  the Windows portable artifact's copy beside `gntools.exe`.
 - **Complete/Partial ORF Predict (Single Mode)** is ported end-to-end:
   six-frame ORF search with start/stop codon toggles, a positive minimum
   peptide length, 0-based end-exclusive coordinates, partial 5'/3' markers,

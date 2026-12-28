@@ -24,6 +24,7 @@ pub mod complete_orf_predict_batch_mode;
 pub mod complete_partial_orf_predict_single_mode;
 pub mod cubic_heatmap;
 pub mod degs_dist_plot;
+pub mod diamond;
 pub mod e_genome_walking;
 pub mod eggnog_annotation;
 pub mod eggnog_helper;
@@ -32,6 +33,7 @@ pub mod enrichment_bar_plot;
 pub mod expression_calculate;
 pub mod expression_correlation;
 pub mod expression_plot;
+pub mod external_tools;
 pub mod fasta_extract_recommended;
 pub mod fasta_get_representative;
 pub mod fasta_id_utils;
@@ -6071,7 +6073,7 @@ mod tests {
             assert_eq!(identity_entry.text().to_string(), "0");
             assert_eq!(coverage_entry.text().to_string(), "0.33");
             assert_eq!(retain_entry.text().to_string(), "1");
-            assert!(!diamond_check.is_sensitive());
+            assert!(diamond_check.is_sensitive());
             assert!(!diamond_check.is_active());
 
             run_button.emit_clicked();
@@ -6227,7 +6229,7 @@ mod tests {
             let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
             let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
 
-            assert!(!diamond_check.is_sensitive());
+            assert!(diamond_check.is_sensitive());
             assert!(!diamond_check.is_active());
             run_button.emit_clicked();
             let log = read_view(&log_view);
@@ -6554,7 +6556,7 @@ mod tests {
 
             assert_eq!(autofill_spin.value(), 2.0);
             assert!(!diamond_check.is_active());
-            assert!(!diamond_check.is_sensitive());
+            assert!(diamond_check.is_sensitive());
             run_button.emit_clicked();
             assert!(
                 read_view(&log_view)

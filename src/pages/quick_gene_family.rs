@@ -13,6 +13,7 @@ use regex::Regex;
 use super::RunState;
 use super::blast_defaults::{BLASTDB_LOCK, RESULT_PREVIEW_LINES, head_lines, max_threads};
 use super::blast_reciprocal::default_output_prefix;
+use super::diamond::{self, OutputFormat};
 use super::fasta_index::{
     IndexedSequence, append_suffix, common_nuc_format, first_token, java_trim, prepare_fasta_index,
     read_fasta_records,
@@ -22,7 +23,7 @@ use super::tau_calc::java_double_to_string;
 
 const TOOL_LABEL: &str = "QuickGeneFamily";
 const QUICK_BLASTP_EVALUE: &str = "1e-5";
-const QUICK_BLASTP_MAX_TARGETS: &str = "500";
+const QUICK_BLASTP_MAX_TARGETS: usize = 500;
 
 static NEXT_TEMP_ID: AtomicU64 = AtomicU64::new(0);
 
@@ -168,8 +169,23 @@ fn quick_blastp(
     subject_pep: &Path,
     out_file: &Path,
     threads: usize,
+    use_diamond: bool,
+    diamond_program: &Path,
     log: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
+    if use_diamond {
+        return diamond::blastp(
+            diamond_program,
+            query_pep,
+            subject_pep,
+            out_file,
+            threads,
+            QUICK_BLASTP_MAX_TARGETS,
+            QUICK_BLASTP_EVALUE,
+            OutputFormat::Tabular,
+            log,
+        );
+    }
     let workspace = TempWorkspace::new()?;
     let subject_text = subject_pep.to_string_lossy().into_owned();
     let db_name = "quick_family.TBtoolsDB";
@@ -201,13 +217,14 @@ fn quick_blastp(
     let query = read_fasta(Program::Blastp, Role::Query, &query_bytes)
         .map_err(|error| error.to_string())?;
     let threads_text = threads.to_string();
+    let max_targets = QUICK_BLASTP_MAX_TARGETS.to_string();
     let search_args = [
         "-num_threads",
         threads_text.as_str(),
         "-evalue",
         QUICK_BLASTP_EVALUE,
         "-max_target_seqs",
-        QUICK_BLASTP_MAX_TARGETS,
+        max_targets.as_str(),
     ];
     let search = validate(Program::Blastp, &search_args).map_err(|error| error.to_string())?;
     let _lock = BLASTDB_LOCK
@@ -469,7 +486,38 @@ pub(crate) fn quick_gene_family_identification(
     family_id_list: &Path,
     out_prefix: &str,
     threads: usize,
+    use_diamond: bool,
     auto_fill: i64,
+    log: &mut dyn FnMut(&str),
+) -> Result<QuickGeneFamilyResult, String> {
+    let diamond_program = if use_diamond {
+        diamond::program()
+    } else {
+        PathBuf::from("diamond")
+    };
+    quick_gene_family_identification_with_program(
+        query_pep,
+        db_pep,
+        family_id_list,
+        out_prefix,
+        threads,
+        use_diamond,
+        auto_fill,
+        &diamond_program,
+        log,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn quick_gene_family_identification_with_program(
+    query_pep: &Path,
+    db_pep: &Path,
+    family_id_list: &Path,
+    out_prefix: &str,
+    threads: usize,
+    use_diamond: bool,
+    auto_fill: i64,
+    diamond_program: &Path,
     log: &mut dyn FnMut(&str),
 ) -> Result<QuickGeneFamilyResult, String> {
     let query_pep = require_file(query_pep, "query protein FASTA")?;
@@ -519,7 +567,15 @@ pub(crate) fn quick_gene_family_identification(
         log(&format!("{finished_name} Exists."));
         log("Skip Subject 2 Subject Comparision...");
     } else {
-        quick_blastp(&db_pep, &db_pep, &s2s_table, threads, log)?;
+        quick_blastp(
+            &db_pep,
+            &db_pep,
+            &s2s_table,
+            threads,
+            use_diamond,
+            diamond_program,
+            log,
+        )?;
         match OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -543,7 +599,15 @@ pub(crate) fn quick_gene_family_identification(
     let workspace = TempWorkspace::new()?;
     let simplified_query = workspace.path().join("query.fa");
     simplify_query_fasta(&query_pep, &simplified_query)?;
-    quick_blastp(&simplified_query, &db_pep, &q2s_table, threads, log)?;
+    quick_blastp(
+        &simplified_query,
+        &db_pep,
+        &q2s_table,
+        threads,
+        use_diamond,
+        diamond_program,
+        log,
+    )?;
 
     let mut obtained = Vec::new();
     let mut obtained_seen = BTreeSet::new();
@@ -683,9 +747,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
     let log_view = widget::<gtk::TextView>(builder, "log_textview")?;
 
     diamond_check.set_active(false);
-    diamond_check.set_sensitive(false);
     diamond_check.set_tooltip_text(Some(
-        "DIAMOND mode is unavailable in the Rust port; BLAST runs through LOSAT in-process.",
+        "Use external DIAMOND blastp for both protein searches instead of in-process BLAST.",
     ));
     bind_file_chooser(
         &query_button,
@@ -745,11 +808,13 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         if prefix.is_empty() {
             prefix = default_output_prefix(&query, ".geneFamily");
         }
+        let use_diamond = diamond_check.is_active();
         let auto_fill = autofill_spin.value() as i64;
         append_log(
             &log_view,
             &format!(
-                "[{TOOL_LABEL}] Starting: {query} vs {db_file} -> {prefix}"
+                "[{TOOL_LABEL}] Starting: {query} vs {db_file} -> {prefix} ({})",
+                if use_diamond { "DIAMOND" } else { "BLASTP" }
             ),
         );
 
@@ -772,6 +837,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                     &family_for_worker,
                     &prefix_for_worker,
                     threads,
+                    use_diamond,
                     auto_fill,
                     &mut |message| {
                         let _ = logs.send(message.to_string());
@@ -818,7 +884,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                     set_result(
                         &result_view_for_done,
                         &format!(
-                            "# Quick Gene Family Identification\nQuery: {query_for_done}\nReference: {db_for_done}\nFamily ID list: {family_for_done}\nMode: BLASTP\nAuto-fill iterations: {auto_fill}\nFamily members: {}\nIDs: {}{suffix}\n\nOutput files:\n  {}\n  {}\n  {}\n\nResult preview (first 500 lines):\n{preview}\n",
+                            "# Quick Gene Family Identification\nQuery: {query_for_done}\nReference: {db_for_done}\nFamily ID list: {family_for_done}\nMode: {}\nAuto-fill iterations: {auto_fill}\nFamily members: {}\nIDs: {}{suffix}\n\nOutput files:\n  {}\n  {}\n  {}\n\nResult preview (first 500 lines):\n{preview}\n",
+                            if use_diamond { "DIAMOND" } else { "BLASTP" },
                             ids.len(),
                             joined.join(", "),
                             stats.id_set_file,
@@ -876,6 +943,7 @@ mod tests {
             &family,
             &prefix_text,
             max_threads(),
+            false,
             1,
             &mut |message| logs.push(message.to_string()),
         )
@@ -934,6 +1002,7 @@ mod tests {
             &family,
             &prefix_text,
             max_threads(),
+            false,
             1,
             &mut |message| second_logs.push(message.to_string()),
         )
@@ -971,6 +1040,7 @@ mod tests {
                 &family,
                 "out",
                 max_threads(),
+                false,
                 1,
                 &mut |_| {},
             )
@@ -987,6 +1057,7 @@ mod tests {
                 &family,
                 "",
                 max_threads(),
+                false,
                 1,
                 &mut |_| {},
             )
@@ -1000,6 +1071,7 @@ mod tests {
                 &family,
                 &work.to_string_lossy(),
                 max_threads(),
+                false,
                 1,
                 &mut |_| {},
             )
@@ -1014,6 +1086,7 @@ mod tests {
                 &family,
                 &missing_parent.to_string_lossy(),
                 max_threads(),
+                false,
                 1,
                 &mut |_| {},
             )
@@ -1022,6 +1095,107 @@ mod tests {
                 "Output directory does not exist: {}",
                 missing_parent.parent().unwrap().display()
             )
+        );
+        let _ = fs::remove_dir_all(work);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn quick_gene_family_diamond_reads_diamond_tables() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let work = test_dir("diamond");
+        let fixture = fixture_dir();
+        copy_inputs(&work, &fixture);
+        let query = work.join("query.fa");
+        let db = work.join("db.fa");
+        let family = work.join("family_ids.txt");
+        let prefix = work.join("out");
+        let prefix_text = prefix.to_string_lossy().into_owned();
+        let s2s = work.join("diamond_s2s.tsv");
+        let q2s = work.join("diamond_q2s.tsv");
+        fs::copy(fixture.join("diamond_s2s.tsv"), &s2s).unwrap();
+        fs::copy(fixture.join("diamond_q2s.tsv"), &q2s).unwrap();
+        let stub = work.join("diamond-stub");
+        fs::write(
+            &stub,
+            format!(
+                r#"#!/bin/sh
+if [ "$1" = "makedb" ]; then
+    exit 0
+fi
+if [ "$1" != "blastp" ]; then
+    echo "unexpected DIAMOND stage: $1" >&2
+    exit 8
+fi
+out=""
+query=""
+fmt=""
+evalue=""
+max_targets=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --out) out="$2"; shift 2 ;;
+        --query) query="$2"; shift 2 ;;
+        --outfmt) fmt="$2"; shift 2 ;;
+        -e) evalue="$2"; shift 2 ;;
+        --max-target-seqs) max_targets="$2"; shift 2 ;;
+        *) shift ;;
+    esac
+done
+if [ "$fmt" != "6" ] || [ "$evalue" != "1e-5" ] || [ "$max_targets" != "500" ]; then
+    echo "unexpected DIAMOND arguments: outfmt=$fmt evalue=$evalue max=$max_targets" >&2
+    exit 9
+fi
+case "$query" in
+    */db.fa|db.fa) cp -- '{s2s}' "$out" ;;
+    */query.fa|query.fa) cp -- '{q2s}' "$out" ;;
+    *) echo "unexpected DIAMOND query: $query" >&2; exit 10 ;;
+esac
+"#,
+                s2s = s2s.display(),
+                q2s = q2s.display(),
+            ),
+        )
+        .unwrap();
+        let mut permissions = fs::metadata(&stub).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&stub, permissions).unwrap();
+
+        let mut logs = Vec::new();
+        let result = quick_gene_family_identification_with_program(
+            &query,
+            &db,
+            &family,
+            &prefix_text,
+            max_threads(),
+            true,
+            1,
+            &stub,
+            &mut |message| logs.push(message.to_string()),
+        )
+        .unwrap();
+        assert_eq!(result.ids, vec!["outC".to_string(), "famA".to_string()]);
+        assert_eq!(
+            fs::read(work.join("db.fa.s2s")).unwrap(),
+            fs::read(&s2s).unwrap()
+        );
+        assert_eq!(
+            fs::read(&result.q2s_table).unwrap(),
+            fs::read(&q2s).unwrap()
+        );
+        assert_eq!(
+            fs::read_to_string(&result.id_set_file).unwrap(),
+            fs::read_to_string(fixture.join("out.final.IDset.txt")).unwrap()
+        );
+        assert_eq!(
+            fs::read_to_string(&result.seq_file).unwrap(),
+            fs::read_to_string(fixture.join("out.final.Seq.fasta")).unwrap()
+        );
+        assert!(work.join("db.fa.s2s.finished").is_file());
+        assert!(
+            logs.iter()
+                .any(|message| message.starts_with("[DIAMOND] blastp:"))
         );
         let _ = fs::remove_dir_all(work);
     }

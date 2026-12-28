@@ -12,6 +12,7 @@ use super::blast_defaults::{
     BLASTDB_LOCK, RESULT_PREVIEW_LINES, apply_blast_defaults, evalue_text, head_lines, max_threads,
 };
 use super::blast_xml::{self, JavaHashMapOrder, python_float_repr};
+use super::diamond::{self, OutputFormat};
 
 const TOOL_LABEL: &str = "ReciprocalBlast";
 const TABLE_MIN_QCOV: f64 = 0.0;
@@ -412,6 +413,35 @@ fn run_search(
     fs::write(out_xml, &report.bytes).map_err(|error| error.to_string())
 }
 
+fn run_comparison(
+    query_path: &Path,
+    subject_path: &Path,
+    out_xml: &Path,
+    evalue: &str,
+    threads: usize,
+    use_diamond: bool,
+    diamond_program: &Path,
+    log: &mut dyn FnMut(&str),
+) -> Result<(), String> {
+    if !use_diamond {
+        return run_search(query_path, subject_path, out_xml, evalue, threads, log);
+    }
+    if guess_is_nucl(query_path) || guess_is_nucl(subject_path) {
+        return Err("DIAMOND mode requires protein query and subject FASTA sequences".to_string());
+    }
+    diamond::blastp(
+        diamond_program,
+        query_path,
+        subject_path,
+        out_xml,
+        threads,
+        500,
+        evalue,
+        OutputFormat::Xml,
+        log,
+    )
+}
+
 fn write_self_table(xml_path: &Path, table_path: &Path) -> Result<(), String> {
     let bytes = fs::read(xml_path).map_err(|error| error.to_string())?;
     let xml = blast_xml::parse(&bytes)?;
@@ -516,6 +546,8 @@ fn run_reciprocal_pipeline(
     min_weighted_coverage: f64,
     retain_best_hit: i64,
     threads: usize,
+    use_diamond: bool,
+    diamond_program: &Path,
     log: &mut dyn FnMut(&str),
 ) -> Result<(), String> {
     let query_vs_subject_xml = result.query_vs_subject_xml.clone();
@@ -524,12 +556,14 @@ fn run_reciprocal_pipeline(
     let subject_vs_query_table = result.subject_vs_query_table.clone();
     let mapping_table = result.mapping_table.clone();
 
-    run_search(
+    run_comparison(
         query,
         subject,
         Path::new(&query_vs_subject_xml),
         evalue,
         threads,
+        use_diamond,
+        diamond_program,
         log,
     )?;
     write_self_table(
@@ -550,7 +584,7 @@ fn run_reciprocal_pipeline(
             if query_cov < min_weighted_coverage {
                 continue;
             }
-            let subject_hit_id = reciprocal_subject_id(hit, false);
+            let subject_hit_id = reciprocal_subject_id(hit, use_diamond);
             subject_hit_ids.push(subject_hit_id);
             query_to_multi_subject
                 .entry(query_id.clone())
@@ -573,12 +607,14 @@ fn run_reciprocal_pipeline(
     let subset_workspace = TempWorkspace::new()?;
     let subset_path = subset_workspace.join("TBtools.subjectSubset");
     extract_fasta(&id_set, subject, &subset_path)?;
-    run_search(
+    run_comparison(
         &subset_path,
         query,
         Path::new(&subject_vs_query_xml),
         evalue,
         threads,
+        use_diamond,
+        diamond_program,
         log,
     )?;
     write_self_table(
@@ -604,6 +640,7 @@ fn run_reciprocal_pipeline(
         query_ids,
         &query_to_multi_subject,
         &subject_to_multi_query,
+        use_diamond,
     )?;
     result.mapping_rows = rows;
     result.status = "SUCCESS".to_string();
@@ -615,6 +652,7 @@ fn write_mapping(
     query_ids: &[String],
     query_to_multi_subject: &HashMap<String, Vec<SelfHit>>,
     subject_to_multi_query: &HashMap<String, Vec<SelfHit>>,
+    use_diamond: bool,
 ) -> Result<usize, String> {
     let mut output = String::from(MAPPING_HEADER);
     output.push('\n');
@@ -628,11 +666,11 @@ fn write_mapping(
         };
         let mut query_count = 1usize;
         for cur_subject in subjects {
-            let subject_id = reciprocal_subject_id(cur_subject, false);
+            let subject_id = reciprocal_subject_id(cur_subject, use_diamond);
             if let Some(returned_queries) = subject_to_multi_query.get(&subject_id) {
                 let mut subject_count = 1usize;
                 for cur_return in returned_queries {
-                    let query_hit_accession = reciprocal_subject_id(cur_return, false);
+                    let query_hit_accession = reciprocal_subject_id(cur_return, use_diamond);
                     let status = if query_id == &query_hit_accession {
                         "Hit"
                     } else {
@@ -679,6 +717,41 @@ pub(crate) fn reciprocal_blast(
     min_identity: &str,
     min_weighted_coverage: &str,
     retain_best_hit: &str,
+    use_diamond: bool,
+    log: &mut dyn FnMut(&str),
+) -> Result<ReciprocalResult, String> {
+    let diamond_program = if use_diamond {
+        diamond::program()
+    } else {
+        PathBuf::from("diamond")
+    };
+    reciprocal_blast_with_program(
+        query_fasta,
+        subject_fasta,
+        out_prefix,
+        threads,
+        evalue,
+        min_identity,
+        min_weighted_coverage,
+        retain_best_hit,
+        use_diamond,
+        &diamond_program,
+        log,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn reciprocal_blast_with_program(
+    query_fasta: &Path,
+    subject_fasta: &Path,
+    out_prefix: &str,
+    threads: usize,
+    evalue: &str,
+    min_identity: &str,
+    min_weighted_coverage: &str,
+    retain_best_hit: &str,
+    use_diamond: bool,
+    diamond_program: &Path,
     log: &mut dyn FnMut(&str),
 ) -> Result<ReciprocalResult, String> {
     let query = require_file(query_fasta, "query FASTA")?;
@@ -722,6 +795,7 @@ pub(crate) fn reciprocal_blast(
         ));
     }
     let mut result = ReciprocalResult::new(out_prefix, query, subject);
+    result.use_diamond = use_diamond;
     let query_ids = fasta_query_ids(query)?;
     let outcome = run_reciprocal_pipeline(
         &mut result,
@@ -733,6 +807,8 @@ pub(crate) fn reciprocal_blast(
         min_weighted_coverage_value,
         retain_best_hit_value,
         threads,
+        use_diamond,
+        diamond_program,
         log,
     );
     match outcome {
@@ -749,9 +825,36 @@ pub(crate) fn best_id_converter(
     subject_fasta: &Path,
     out_prefix: &str,
     threads: usize,
+    use_diamond: bool,
     log: &mut dyn FnMut(&str),
 ) -> Result<ReciprocalResult, String> {
-    let mut result = reciprocal_blast(
+    let diamond_program = if use_diamond {
+        diamond::program()
+    } else {
+        PathBuf::from("diamond")
+    };
+    best_id_converter_with_program(
+        query_fasta,
+        subject_fasta,
+        out_prefix,
+        threads,
+        use_diamond,
+        &diamond_program,
+        log,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn best_id_converter_with_program(
+    query_fasta: &Path,
+    subject_fasta: &Path,
+    out_prefix: &str,
+    threads: usize,
+    use_diamond: bool,
+    diamond_program: &Path,
+    log: &mut dyn FnMut(&str),
+) -> Result<ReciprocalResult, String> {
+    let mut result = reciprocal_blast_with_program(
         query_fasta,
         subject_fasta,
         out_prefix,
@@ -760,6 +863,8 @@ pub(crate) fn best_id_converter(
         "0",
         "0.33",
         "5",
+        use_diamond,
+        diamond_program,
         log,
     )?;
     if result.status != "SUCCESS" {
@@ -932,9 +1037,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
 
     apply_blast_defaults(Some(&evalue_entry), None, None);
     diamond_check.set_active(false);
-    diamond_check.set_sensitive(false);
     diamond_check.set_tooltip_text(Some(
-        "DIAMOND mode is unavailable in the Rust port; BLAST runs through LOSAT in-process.",
+        "Use external DIAMOND blastp for protein sequences. DNA searches use BLAST.",
     ));
     bind_file_chooser(
         &query_button,
@@ -997,19 +1101,12 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         if prefix.is_empty() {
             prefix = default_output_prefix(&query, ".reciprocal");
         }
-        if diamond_check.is_active() {
-            append_log(
-                &log_view,
-                &format!(
-                    "[{TOOL_LABEL}] Error: DIAMOND mode is unavailable in the Rust port; BLAST runs through LOSAT in-process."
-                ),
-            );
-            return;
-        }
+        let use_diamond = diamond_check.is_active();
         append_log(
             &log_view,
             &format!(
-                "[{TOOL_LABEL}] Starting: {query} vs {subject} -> {prefix} (BLAST)"
+                "[{TOOL_LABEL}] Starting: {query} vs {subject} -> {prefix} ({})",
+                if use_diamond { "DIAMOND" } else { "BLAST" }
             ),
         );
         let evalue = evalue_text(&evalue_entry);
@@ -1036,6 +1133,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                     &min_identity,
                     &min_coverage,
                     &retain,
+                    use_diamond,
                     &mut |message| {
                         let _ = logs.send(message.to_string());
                     },
@@ -1058,10 +1156,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                         &log_view_for_done,
                         &format!(
                             "[{TOOL_LABEL}] {}: {} query(s), {} hit(s), {} mapping row(s).",
-                            stats.status,
-                            stats.query_count,
-                            stats.hit_count,
-                            stats.mapping_rows
+                            stats.status, stats.query_count, stats.hit_count, stats.mapping_rows
                         ),
                     );
                     for path in [
@@ -1076,11 +1171,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                     }
                     set_result(
                         &result_view_for_done,
-                        &build_result_text(
-                            &stats,
-                            &query_for_done,
-                            &subject_for_done,
-                        ),
+                        &build_result_text(&stats, &query_for_done, &subject_for_done),
                     );
                 }
             },
@@ -1129,6 +1220,7 @@ mod tests {
                 "0",
                 "0.33",
                 "1",
+                false,
                 &mut |_| {},
             )
             .unwrap();
@@ -1167,9 +1259,15 @@ mod tests {
             fs::copy(fixture.join(format!("{label}_subject.fa")), &subject).unwrap();
             let prefix = work.join(format!("bestid_{label}"));
             let prefix_text = prefix.to_string_lossy().into_owned();
-            let result =
-                best_id_converter(&query, &subject, &prefix_text, max_threads(), &mut |_| {})
-                    .unwrap();
+            let result = best_id_converter(
+                &query,
+                &subject,
+                &prefix_text,
+                max_threads(),
+                false,
+                &mut |_| {},
+            )
+            .unwrap();
             assert_eq!(result.status, "SUCCESS", "{label}: {}", result.error);
             assert_eq!(result.id_converted_rows, 2);
             let expected = fixture.join(format!("bestid_{label}.IDconverted.Result.xls"));
@@ -1179,5 +1277,136 @@ mod tests {
             );
             let _ = fs::remove_dir_all(work);
         }
+    }
+
+    #[cfg(unix)]
+    fn write_diamond_stub(work: &Path, forward: &Path, reverse: &Path) -> PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+
+        let stub = work.join("diamond-stub");
+        let script = format!(
+            r#"#!/bin/sh
+if [ "$1" = "makedb" ]; then
+    exit 0
+fi
+if [ "$1" != "blastp" ]; then
+    echo "unexpected DIAMOND stage: $1" >&2
+    exit 8
+fi
+out=""
+query=""
+fmt=""
+evalue=""
+max_targets=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --out) out="$2"; shift 2 ;;
+        --query) query="$2"; shift 2 ;;
+        --outfmt) fmt="$2"; shift 2 ;;
+        -e) evalue="$2"; shift 2 ;;
+        --max-target-seqs) max_targets="$2"; shift 2 ;;
+        *) shift ;;
+    esac
+done
+if [ "$fmt" != "5" ] || [ "$evalue" != "1e-5" ] || [ "$max_targets" != "500" ]; then
+    echo "unexpected DIAMOND arguments: outfmt=$fmt evalue=$evalue max=$max_targets" >&2
+    exit 9
+fi
+case "$query" in
+    *prot_query.fa) cp -- '{forward}' "$out" ;;
+    *TBtools.subjectSubset) cp -- '{reverse}' "$out" ;;
+    *) echo "unexpected DIAMOND query: $query" >&2; exit 10 ;;
+esac
+"#,
+            forward = forward.display(),
+            reverse = reverse.display()
+        );
+        fs::write(&stub, script).unwrap();
+        let mut permissions = fs::metadata(&stub).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&stub, permissions).unwrap();
+        stub
+    }
+
+    #[cfg(unix)]
+    fn copy_diamond_case(work: &Path, fixture: &Path) -> (PathBuf, PathBuf, PathBuf) {
+        let query = work.join("prot_query.fa");
+        let subject = work.join("prot_subject.fa");
+        fs::copy(fixture.join("prot_query.fa"), &query).unwrap();
+        fs::copy(fixture.join("prot_subject.fa"), &subject).unwrap();
+        fs::copy(
+            fixture.join("diamond_query_vs_subject.xml"),
+            work.join("forward.xml"),
+        )
+        .unwrap();
+        fs::copy(
+            fixture.join("diamond_subject_vs_query.xml"),
+            work.join("reverse.xml"),
+        )
+        .unwrap();
+        let stub = write_diamond_stub(work, &work.join("forward.xml"), &work.join("reverse.xml"));
+        (query, subject, stub)
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reciprocal_diamond_pipeline_uses_external_diamond() {
+        let work = test_dir("diamond");
+        let fixture = fixture_dir();
+        let (query, subject, stub) = copy_diamond_case(&work, &fixture);
+        let prefix = work.join("diamond");
+        let prefix_text = prefix.to_string_lossy().into_owned();
+        let result = reciprocal_blast_with_program(
+            &query,
+            &subject,
+            &prefix_text,
+            max_threads(),
+            "1e-5",
+            "0",
+            "0.33",
+            "1",
+            true,
+            &stub,
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(result.status, "SUCCESS", "{}", result.error);
+        assert!(result.use_diamond);
+        assert_eq!(result.query_count, 2);
+        assert_eq!(result.hit_count, 2);
+        assert_eq!(result.mapping_rows, 2);
+        let mapping = fs::read_to_string(&result.mapping_table).unwrap();
+        assert!(mapping.contains("p1\t1\tps1\t1\tp1\tHit"), "{mapping}");
+        assert!(mapping.contains("p2\t1\tps2\t1\tp2\tHit"), "{mapping}");
+        assert!(Path::new(&result.query_vs_subject_xml).is_file());
+        assert!(Path::new(&result.subject_vs_query_xml).is_file());
+        let _ = fs::remove_dir_all(work);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn best_id_diamond_conversion_uses_external_diamond() {
+        let work = test_dir("diamond-bestid");
+        let fixture = fixture_dir();
+        let (query, subject, stub) = copy_diamond_case(&work, &fixture);
+        let prefix = work.join("diamond_bestid");
+        let prefix_text = prefix.to_string_lossy().into_owned();
+        let result = best_id_converter_with_program(
+            &query,
+            &subject,
+            &prefix_text,
+            max_threads(),
+            true,
+            &stub,
+            &mut |_| {},
+        )
+        .unwrap();
+        assert_eq!(result.status, "SUCCESS", "{}", result.error);
+        assert!(result.use_diamond);
+        assert_eq!(result.id_converted_rows, 2);
+        let converted = fs::read_to_string(&result.id_converted_path).unwrap();
+        assert!(converted.contains("p1\tps1\tExcellent"), "{converted}");
+        assert!(converted.contains("p2\tps2\tExcellent"), "{converted}");
+        let _ = fs::remove_dir_all(work);
     }
 }

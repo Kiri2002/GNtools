@@ -87,9 +87,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
     let log_view = widget::<gtk::TextView>(builder, "log_textview")?;
 
     diamond_check.set_active(false);
-    diamond_check.set_sensitive(false);
     diamond_check.set_tooltip_text(Some(
-        "DIAMOND mode is unavailable in the Rust port; BLAST runs through LOSAT in-process.",
+        "Use external DIAMOND blastp for protein sequences instead of in-process BLAST.",
     ));
     bind_file_chooser(
         &query_button,
@@ -152,18 +151,13 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         if prefix.is_empty() {
             prefix = default_output_prefix(&query, ".bestID");
         }
-        if diamond_check.is_active() {
-            append_log(
-                &log_view,
-                &format!(
-                    "[{TOOL_LABEL}] Error: DIAMOND mode is unavailable in the Rust port; BLAST runs through LOSAT in-process."
-                ),
-            );
-            return;
-        }
+        let use_diamond = diamond_check.is_active();
         append_log(
             &log_view,
-            &format!("[{TOOL_LABEL}] Starting: {query} vs {subject} -> {prefix}"),
+            &format!(
+                "[{TOOL_LABEL}] Starting: {query} vs {subject} -> {prefix} ({})",
+                if use_diamond { "DIAMOND" } else { "BLAST" }
+            ),
         );
         let threads = max_threads();
         let query_for_worker = PathBuf::from(&query);
@@ -181,6 +175,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                     &subject_for_worker,
                     &prefix_for_worker,
                     threads,
+                    use_diamond,
                     &mut |message| {
                         let _ = logs.send(message.to_string());
                     },

@@ -11,6 +11,7 @@ use super::RunState;
 use super::blast_defaults::{RESULT_PREVIEW_LINES, head_lines, max_threads};
 use super::blast_reciprocal::default_output_prefix;
 use super::blast_xml;
+use super::diamond::{self, OutputFormat};
 use super::tau_calc::java_double_to_string;
 
 const TOOL_LABEL: &str = "QuickProteinAnno";
@@ -192,6 +193,28 @@ pub(crate) fn quick_protein_anno(
     hits: i64,
     log: &mut dyn FnMut(&str),
 ) -> Result<QuickProteinAnnoResult, String> {
+    let diamond_program = diamond::find_program();
+    quick_protein_anno_with_program(
+        db_file,
+        protein_fasta,
+        out_table,
+        threads,
+        hits,
+        diamond_program.as_deref(),
+        log,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn quick_protein_anno_with_program(
+    db_file: &Path,
+    protein_fasta: &Path,
+    out_table: &str,
+    threads: usize,
+    hits: i64,
+    diamond_program: Option<&Path>,
+    log: &mut dyn FnMut(&str),
+) -> Result<QuickProteinAnnoResult, String> {
     let db_file = require_file(db_file, "SwissProt database FASTA")?;
     let protein_fasta = require_file(protein_fasta, "protein FASTA")?;
     if out_table.is_empty() {
@@ -222,14 +245,36 @@ pub(crate) fn quick_protein_anno(
         protein_fasta.display(),
         db_file.display()
     ));
-    run_search(
-        db_file,
-        protein_fasta,
-        &xml_path,
-        threads,
-        hits as usize,
-        log,
-    )?;
+    if let Some(program) = diamond_program {
+        log(&format!(
+            "[{TOOL_LABEL}] Using DIAMOND: {}",
+            program.display()
+        ));
+        let evalue = java_double_to_string(QUICK_ANNO_EVALUE);
+        diamond::blastp(
+            program,
+            protein_fasta,
+            db_file,
+            &xml_path,
+            threads,
+            hits as usize,
+            &evalue,
+            OutputFormat::Xml,
+            log,
+        )?;
+    } else {
+        log(&format!(
+            "[{TOOL_LABEL}] DIAMOND executable not found; using in-process BLASTP."
+        ));
+        run_search(
+            db_file,
+            protein_fasta,
+            &xml_path,
+            threads,
+            hits as usize,
+            log,
+        )?;
+    }
     log(&format!("[{TOOL_LABEL}] Building the summary table"));
     let xml_bytes = fs::read(&xml_path).map_err(|error| error.to_string())?;
     let parsed = blast_xml::parse(&xml_bytes)?;
@@ -461,12 +506,13 @@ mod tests {
         let out = work.join("quick_protein.tsv");
         let out_text = out.to_string_lossy().into_owned();
         let mut logs = Vec::new();
-        let result = quick_protein_anno(
+        let result = quick_protein_anno_with_program(
             &subject,
             &query,
             &out_text,
             max_threads(),
             20,
+            None,
             &mut |message| logs.push(message.to_string()),
         )
         .unwrap();
@@ -506,19 +552,28 @@ mod tests {
         let out = work.join("quick_protein.tsv");
         let out_text = out.to_string_lossy().into_owned();
         assert_eq!(
-            quick_protein_anno(&subject, &query, &out_text, max_threads(), 0, &mut |_| {},)
-                .unwrap_err(),
+            quick_protein_anno_with_program(
+                &subject,
+                &query,
+                &out_text,
+                max_threads(),
+                0,
+                None,
+                &mut |_| {},
+            )
+            .unwrap_err(),
             "hits must be greater than 0"
         );
         let missing_parent = work.join("missing").join("quick_protein.tsv");
         let missing_text = missing_parent.to_string_lossy().into_owned();
         assert_eq!(
-            quick_protein_anno(
+            quick_protein_anno_with_program(
                 &subject,
                 &query,
                 &missing_text,
                 max_threads(),
                 20,
+                None,
                 &mut |_| {},
             )
             .unwrap_err(),
@@ -526,6 +581,95 @@ mod tests {
                 "Output directory does not exist: {}",
                 missing_parent.parent().unwrap().display()
             )
+        );
+        let _ = fs::remove_dir_all(work);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn quick_protein_anno_uses_diamond_when_available() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let work = test_dir("diamond");
+        let fixture = fixture_dir();
+        let query = work.join("prot_query.fa");
+        let subject = work.join("prot_subject.fa");
+        fs::copy(fixture.join("prot_query.fa"), &query).unwrap();
+        fs::copy(fixture.join("prot_subject.fa"), &subject).unwrap();
+        let xml = work.join("diamond.xml");
+        fs::copy(fixture.join("diamond.xml"), &xml).unwrap();
+        let out = work.join("quick_protein.tsv");
+        let out_text = out.to_string_lossy().into_owned();
+        let stub = work.join("diamond-stub");
+        fs::write(
+            &stub,
+            format!(
+                r#"#!/bin/sh
+if [ "$1" = "makedb" ]; then
+    exit 0
+fi
+if [ "$1" != "blastp" ]; then
+    echo "unexpected DIAMOND stage: $1" >&2
+    exit 8
+fi
+out=""
+query=""
+fmt=""
+evalue=""
+max_targets=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --out) out="$2"; shift 2 ;;
+        --query) query="$2"; shift 2 ;;
+        --outfmt) fmt="$2"; shift 2 ;;
+        -e) evalue="$2"; shift 2 ;;
+        --max-target-seqs) max_targets="$2"; shift 2 ;;
+        *) shift ;;
+    esac
+done
+if [ "$fmt" != "5" ] || [ "$evalue" != "0.001" ] || [ "$max_targets" != "20" ]; then
+    echo "unexpected DIAMOND arguments: outfmt=$fmt evalue=$evalue max=$max_targets" >&2
+    exit 9
+fi
+case "$query" in
+    *prot_query.fa) cp -- '{xml}' "$out" ;;
+    *) echo "unexpected DIAMOND query: $query" >&2; exit 10 ;;
+esac
+"#,
+                xml = xml.display()
+            ),
+        )
+        .unwrap();
+        let mut permissions = fs::metadata(&stub).unwrap().permissions();
+        permissions.set_mode(0o755);
+        fs::set_permissions(&stub, permissions).unwrap();
+
+        let mut logs = Vec::new();
+        let result = quick_protein_anno_with_program(
+            &subject,
+            &query,
+            &out_text,
+            max_threads(),
+            20,
+            Some(&stub),
+            &mut |message| logs.push(message.to_string()),
+        )
+        .unwrap();
+        assert_eq!(result.rows, 2);
+        assert_eq!(
+            fs::read_to_string(&out).unwrap(),
+            fs::read_to_string(fixture.join("quick_protein.tsv")).unwrap()
+        );
+        let xml_text =
+            fs::read_to_string(append_suffix(&std::path::absolute(&out).unwrap(), ".xml")).unwrap();
+        assert!(xml_text.contains("<BlastOutput_version>diamond 2.2.9</BlastOutput_version>"));
+        assert!(
+            logs.iter()
+                .any(|message| { message.starts_with("[QuickProteinAnno] Using DIAMOND:") })
+        );
+        assert!(
+            logs.iter()
+                .any(|message| { message.starts_with("[DIAMOND] blastp:") })
         );
         let _ = fs::remove_dir_all(work);
     }
