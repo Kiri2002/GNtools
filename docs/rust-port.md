@@ -47,6 +47,9 @@ environment variables point the relevant pages at non-default installations:
   `Ctrl+Q` quit). Pages are cached and reused instead of opening duplicate
   tabs, the Result/Log toggle follows the active page, and sidebar search
   expands and focuses the matching tool.
+- Pages with a Result/Log notebook place it below the input form in a
+  draggable vertical split, so the panel can be enlarged with the mouse. The
+  header toggle and `Ctrl+J` still show or hide it.
 - `src/page_loader.rs` maps a menu path/title to the same snake_case `.ui`
   path as the Python loader, loads the real page from the GResource,
   applies the page title/description, and makes labels and read-only text

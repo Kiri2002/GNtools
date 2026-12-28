@@ -1,5 +1,6 @@
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, VecDeque};
+use std::rc::Rc;
 
 use adw::subclass::prelude::*;
 use gtk::prelude::*;
@@ -696,10 +697,52 @@ impl GntoolsWindow {
 fn wrap_page(root: &gtk::Widget, result_notebook: Option<&gtk::Notebook>) -> gtk::Widget {
     root.set_hexpand(true);
     root.set_vexpand(true);
-    if let Some(notebook) = result_notebook {
-        notebook.set_size_request(-1, -1);
-        notebook.set_vexpand(true);
+    let Some(notebook) = result_notebook else {
+        return wrap_scrolled(root);
+    };
+
+    notebook.set_size_request(-1, -1);
+    notebook.set_hexpand(true);
+    notebook.set_vexpand(true);
+    // The Result/Log notebook is the last child of `page_root`. Move it into
+    // its own pane so the user can drag the divider instead of being limited
+    // to the space left over by the input form.
+    if notebook.parent().is_some() {
+        notebook.unparent();
     }
+
+    let input_scroller = gtk::ScrolledWindow::new();
+    input_scroller.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
+    input_scroller.set_hexpand(true);
+    input_scroller.set_vexpand(true);
+    input_scroller.set_child(Some(root));
+
+    let paned = gtk::Paned::new(gtk::Orientation::Vertical);
+    paned.set_hexpand(true);
+    paned.set_vexpand(true);
+    paned.set_resize_start_child(false);
+    paned.set_resize_end_child(true);
+    paned.set_shrink_start_child(true);
+    paned.set_shrink_end_child(false);
+    paned.set_start_child(Some(&input_scroller));
+    paned.set_end_child(Some(notebook));
+    paned.set_position(320);
+
+    let positioned = Rc::new(Cell::new(false));
+    paned.connect_map(move |paned| {
+        if positioned.replace(true) {
+            return;
+        }
+        let height = paned.height();
+        if height > 0 {
+            let result_height = (height / 3).clamp(180, 420);
+            paned.set_position((height - result_height).max(0));
+        }
+    });
+    paned.upcast()
+}
+
+fn wrap_scrolled(root: &gtk::Widget) -> gtk::Widget {
     let scrolled = gtk::ScrolledWindow::new();
     scrolled.set_policy(gtk::PolicyType::Never, gtk::PolicyType::Automatic);
     scrolled.set_hexpand(true);
@@ -767,6 +810,25 @@ pub(crate) fn test_main_window_shell() {
         .current_result_notebook()
         .expect("File Line Count has a Result/Log notebook");
     assert!(result_notebook.get_visible());
+    let page = window
+        .imp()
+        .notebook
+        .nth_page(Some(0))
+        .expect("File Line Count page should be open");
+    let paned = page
+        .downcast::<gtk::Paned>()
+        .expect("Result/Log pages should use a resizable paned");
+    assert_eq!(paned.orientation(), gtk::Orientation::Vertical);
+    assert!(paned.start_child().is_some());
+    let pane_notebook = paned
+        .end_child()
+        .expect("paned should have the Result/Log notebook as its end child")
+        .downcast::<gtk::Notebook>()
+        .expect("end child should be the Result/Log notebook");
+    assert_eq!(pane_notebook.as_ptr(), result_notebook.as_ptr());
+    assert!(!paned.resizes_start_child());
+    assert!(paned.resizes_end_child());
+    assert!(paned.shrinks_start_child());
 
     window.imp().output_toggle_button.set_active(false);
     assert!(!result_notebook.get_visible());
