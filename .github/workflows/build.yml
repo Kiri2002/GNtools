@@ -101,10 +101,18 @@ jobs:
             mingw-w64-ucrt-x86_64-adwaita-icon-theme
             mingw-w64-ucrt-x86_64-libadwaita
             mingw-w64-ucrt-x86_64-librsvg
+            mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-pkgconf
             mingw-w64-ucrt-x86_64-rust
             mingw-w64-ucrt-x86_64-shared-mime-info
+            bison
+            curl
+            flex
+            patch
+            python
+            unzip
 
       - name: Build with Meson
         shell: msys2 {0}
@@ -137,6 +145,9 @@ jobs:
             bash build-aux/fetch-windows-external-tools.sh dist/windows-tools
             dist/windows-tools/iqtree3.exe --version
             dist/windows-tools/trimal.exe --version
+            bash build-aux/build-windows-tree-tools.sh dist/windows-tools
+            dist/windows-tools/raxml-ng.exe --version
+            dist/windows-tools/modeltest-ng.exe --version
             bash build-aux/package-windows.sh \
               build/src/gntools.exe dist/gntools-windows-x86_64 /ucrt64 \
               dist/diamond/diamond.exe dist/windows-tools

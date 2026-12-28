@@ -1,0 +1,172 @@
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -30,15 +30,6 @@
+ 
+ set(ENABLE_PTHREADS ${USE_PTHREADS})
+ 
+-if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
+-  # which compilers to use for C and C++
+-  set(CMAKE_C_COMPILER i686-w64-mingw32-gcc-posix)
+-  set(CMAKE_CXX_COMPILER i686-w64-mingw32-g++-posix)
+-
+-  # here is the target environment located
+-  set(CMAKE_FIND_ROOT_PATH /usr/i686-w64-mingw32)
+-endif()
+-
+ if (${CMAKE_SYSTEM_NAME} MATCHES "Darwin")
+   # no support for static linking on Mac
+   set(STATIC_BUILD OFF)
+@@ -52,9 +43,9 @@
+ set (modeltest-ng_VERSION_MAJOR 0)
+ set (modeltest-ng_VERSION_MINOR 1)
+ 
+-set (CMAKE_BUILD_TYPE DEBUG)
+-#set (CMAKE_BUILD_TYPE RELEASE)
+-#set (CMAKE_VERBOSE_MAKEFILE ON)
++if (NOT CMAKE_BUILD_TYPE)
++  set (CMAKE_BUILD_TYPE RELEASE)
++endif()
+ 
+ message (STATUS "Building ${CMAKE_BUILD_TYPE}")
+ 
+--- a/libs/CMakeLists.txt
++++ b/libs/CMakeLists.txt
+@@ -1,14 +1,5 @@
+ message(STATUS "Building dependencies in: ${MODELTEST_LOCALDEPS_DIR}")
+ 
+-if (${CMAKE_SYSTEM_NAME} MATCHES "Windows")
+-  # which compilers to use for C and C++
+-  set(CMAKE_C_COMPILER i686-w64-mingw32-gcc-posix)
+-  set(CMAKE_CXX_COMPILER i686-w64-mingw32-g++-posix)
+-
+-  # here is the target environment located
+-  set(CMAKE_FIND_ROOT_PATH /usr/i686-w64-mingw32)
+-endif()
+-
+ if (USE_LIBPLL_CMAKE)
+   add_subdirectory(pll-modules)
+ 
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -18,7 +18,7 @@
+                              ${PROJECT_SOURCE_DIR}/src/genesis/*.cpp)
+ endif()
+ 
+-set (EXECUTABLE_OUTPUT_PATH ${PROJECT_SOURCE_DIR}/bin)
++set (EXECUTABLE_OUTPUT_PATH ${CMAKE_BINARY_DIR}/bin)
+ 
+ # enable static linking
+ if(STATIC_BUILD)
+--- a/src/genesis/std.h
++++ b/src/genesis/std.h
+@@ -33,6 +33,7 @@
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdint>
+ #include <memory>
+ #include <string>
+ 
+--- a/libs/pll-modules/src/msa/pll_msa.c
++++ b/libs/pll-modules/src/msa/pll_msa.c
+@@ -307,6 +307,11 @@
+ 
+ /* Find duplicates using hash table from search.h. This works best for short
+  * strings, so we use this method for checking taxa names */
++static int find_duplicate_strings(char ** const strings,
++                                  unsigned long string_count,
++                                  unsigned long string_len,
++                                  unsigned long ** duplicates,
++                                  unsigned long * duplicate_count);
+ static int find_duplicate_strings_htable(char ** const strings,
+                                          unsigned long string_count,
+                                          unsigned long ** duplicates,
+@@ -315,6 +320,11 @@
+   if (!strings)
+     return PLL_FAILURE;
+ 
++#if defined(_WIN32) || defined(WIN32)
++  return find_duplicate_strings(strings, string_count, 0, duplicates,
++                                 duplicate_count);
++#else
++
+   unsigned long * data = (unsigned long *)malloc(string_count *
+                                                 sizeof(unsigned long));
+ 
+@@ -375,6 +385,7 @@
+   }
+ 
+   return PLL_SUCCESS;
++#endif
+ }
+ 
+ /* Find duplicates using custom hash function optimized for long low-variance
+--- a/libs/pll-modules/src/pllmod_common.c
++++ b/libs/pll-modules/src/pllmod_common.c
+@@ -39,9 +39,9 @@
+  * @param[in] errmsg_fmt formatted error message
+  */
+ __attribute__((format(printf, 2, 3)))
+-void pllmod_set_error(int errno, const char* errmsg_fmt, ...)
++void pllmod_set_error(int errnum, const char* errmsg_fmt, ...)
+ {
+-  pll_errno = errno;
++  pll_errno = errnum;
+ 
+   va_list args;
+   va_start(args, errmsg_fmt);
+--- a/libs/pll-modules/src/pllmod_common.h
++++ b/libs/pll-modules/src/pllmod_common.h
+@@ -40,7 +40,7 @@
+ #define PLLMOD_ERROR_INVALID_INDEX                1003
+ #define PLLMOD_ERROR_NOT_IMPLEMENTED              1004
+ 
+-void pllmod_set_error(int errno, const char* errmsg_fmt, ...);
++void pllmod_set_error(int errnum, const char* errmsg_fmt, ...);
+ void pllmod_reset_error();
+ 
+ #endif
+--- a/libs/pll-modules/libs/libpll/src/parse_rtree.y
++++ b/libs/pll-modules/libs/libpll/src/parse_rtree.y
+@@ -28,7 +28,7 @@
+ extern int pll_rtree_colstart;
+ extern int pll_rtree_colend;
+ 
+-extern int pll_rtree_parse();
++extern int pll_rtree_parse(struct pll_rnode_s * tree);
+ extern struct pll_rtree_buffer_state * pll_rtree__scan_string(const char * str);
+ extern void pll_rtree__delete_buffer(struct pll_rtree_buffer_state * buffer);
+ 
+--- a/libs/pll-modules/libs/libpll/src/parse_utree.y
++++ b/libs/pll-modules/libs/libpll/src/parse_utree.y
+@@ -28,7 +28,7 @@
+ extern int pll_utree_colstart;
+ extern int pll_utree_colend;
+ 
+-extern int pll_utree_parse();
++extern int pll_utree_parse(struct pll_unode_s * tree);
+ extern struct pll_utree_buffer_state * pll_utree__scan_string(const char * str);
+ extern void pll_utree__delete_buffer(struct pll_utree_buffer_state * buffer);
+ 
+--- a/libs/pll-modules/libs/libpll/src/pll.h
++++ b/libs/pll-modules/libs/libpll/src/pll.h
+@@ -56,7 +56,7 @@
+ #include <sys/sysinfo.h>
+ #endif
+ 
+-#if (defined(__WIN32__) || defined(__WIN64__))
++#if (defined(__WIN32__) || defined(__WIN64__)) && !defined(__MINGW32__)
+ #define PLL_EXPORT __declspec(dllexport)
+ #else
+ #define PLL_EXPORT
+--- a/libs/pll-modules/libs/libpll/src/stepwise.c
++++ b/libs/pll-modules/libs/libpll/src/stepwise.c
+@@ -82,7 +82,7 @@
+     {
+       int rint;
+       pll_random_r(buf,&rint);
+-      double r = ((double)rint / RAND_MAX);
++      double r = ((double)rint / 0x7fffffff);
+       j = (unsigned int)(r * (i+1));
+ 
+       PLL_SWAP(x[i],x[j]);

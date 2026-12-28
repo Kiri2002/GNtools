@@ -34,9 +34,8 @@ environment variables point the relevant pages at non-default installations:
   `iqtree` or `iqtree3`. The Windows portable artifact ships both tools beside
   `gntools.exe`.
 - `GNTOOLS_ZONE_TREE_TOOL_DIR` — directory containing `modeltest-ng` and
-  `raxml-ng`. These are not bundled because neither project publishes an
-  official native Windows build; the Windows app also accepts copies beside
-  `gntools.exe`.
+  `raxml-ng`. The Windows portable artifact ships both tools beside
+  `gntools.exe`, compiled from pinned upstream sources.
 - `GNTOOLS_NCBI_CURL` and `GNTOOLS_REMOTE_BLAST_CURL` — `curl` executable
 - `GNTOOLS_BLAST_DB_DIR` — BLAST database directory
 
@@ -437,9 +436,10 @@ environment variables point the relevant pages at non-default installations:
   progress and unlocks visualization from the
   `.raxml.support` file. `blast_tree.rs` renders the Newick tree as a 300-dpi
   Cairo PNG with midpoint rooting, ladderize and bootstrap colours/legend.
-  ModelTest-NG and RAxML-NG are not in the Windows bundle because no official
-  native Windows builds exist; user-provided copies can be placed beside
-  `gntools.exe` or selected with `GNTOOLS_ZONE_TREE_TOOL_DIR`.
+  The Windows portable artifact also includes `modeltest-ng.exe` and
+  `raxml-ng.exe`, compiled from pinned upstream sources; user-provided copies
+  beside `gntools.exe` or selected with `GNTOOLS_ZONE_TREE_TOOL_DIR` still
+  take precedence.
   An ignored live test
   (`pages::blast_zone::tests::live_tree_pipeline_uses_mmft_mafft_modeltest_raxml`,
   run with `--ignored`) exercises the full synthetic database/BLAST/tree
@@ -892,10 +892,16 @@ packaging step adds `diamond.exe` plus the MSVC runtime DLLs it requires.
 `build-aux/fetch-windows-external-tools.sh` downloads checksum-pinned IQ-TREE
 3.1.4 and TrimAl 1.5.1 Windows archives. The packaging step adds
 `iqtree3.exe`, its bundled `libiomp5md.dll`, and `trimal.exe`; TrimAl's MinGW
-runtime DLLs are collected through the normal dependency walk. ModelTest-NG
-and RAxML-NG are not bundled because neither project publishes an official
-native Windows build. The Blast Zone tree pipeline can use user-provided
-copies beside `gntools.exe` or the `GNTOOLS_ZONE_TREE_TOOL_DIR` override.
+runtime DLLs are collected through the normal dependency walk.
+
+ModelTest-NG 0.1.7 and RAxML-NG 2.0.4 have no official native Windows builds.
+`build-aux/build-windows-tree-tools.sh` downloads their pinned source archives
+(ModelTest-NG plus its pinned pll-modules and libpll revisions), applies the
+Windows/MinGW fixes in `build-aux/patches/`, and builds `modeltest-ng.exe` and
+`raxml-ng.exe` with the UCRT64 toolchain. The fixes cover MinGW TLS exports,
+Windows memory/CPU APIs, `getopt`/`hsearch` fallbacks, parser prototypes, and
+the 32-bit `RAND_MAX` shuffle bug that caused out-of-bounds writes on Windows.
+The packaging step requires all five tools.
 
 The Windows binary uses the GUI subsystem, so it does not open a console
 window. GTK's Win32 backend exposes Explorer file drags through the OLE
@@ -917,6 +923,8 @@ ignored prefix under `build/windows-x64-cross/root/ucrt64`, and keep the x64
 MSVC runtime DLLs from Microsoft's VC++ redistributable in
 `build/windows-x64-cross/msvc-runtime`. A Rust toolchain with the
 `x86_64-pc-windows-gnu` target can also live under that build directory.
+Building the two source-only tree tools additionally needs `cmake`, `flex`,
+`bison`, `patch`, `unzip` and Ninja on the build host.
 
 Point pkg-config at that prefix with target-specific variables, then build and
 package from the repository root:
@@ -934,6 +942,7 @@ export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 cargo build --release --target x86_64-pc-windows-gnu
 bash build-aux/fetch-windows-diamond.sh dist/diamond
 bash build-aux/fetch-windows-external-tools.sh dist/windows-tools
+MINGW_PREFIX="$root/ucrt64" bash build-aux/build-windows-tree-tools.sh dist/windows-tools
 MSVC_RUNTIME_DIR="$PWD/build/windows-x64-cross/msvc-runtime" \
   bash build-aux/package-windows.sh \
   build/windows-x64-cross/target/x86_64-pc-windows-gnu/release/gntools.exe \

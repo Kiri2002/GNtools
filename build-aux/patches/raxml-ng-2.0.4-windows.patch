@@ -1,0 +1,212 @@
+--- a/libs/coraxlib/src/corax/core/common.h
++++ b/libs/coraxlib/src/corax/core/common.h
+@@ -44,7 +44,7 @@
+ #include <sys/sysinfo.h>
+ #endif
+ 
+-#if (defined(__WIN32__) || defined(__WIN64__))
++#if (defined(__WIN32__) || defined(__WIN64__)) && !defined(__MINGW32__)
+ #define CORAX_EXPORT __declspec(dllexport)
+ #else
+ #define CORAX_EXPORT
+--- a/libs/coraxlib/src/corax/util/stepwise.c
++++ b/libs/coraxlib/src/corax/util/stepwise.c
+@@ -85,7 +85,7 @@
+     {
+       int rint;
+       corax_random_r(buf, &rint);
+-      double r = ((double)rint / RAND_MAX);
++      double r = ((double)rint / 0x7fffffff);
+       j        = (unsigned int)(r * (i + 1));
+ 
+       CORAX_SWAP(x[i], x[j]);
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -65,6 +65,9 @@
+ endif()
+ 
+ set(RAXML_LIBS ${CORAX_LIBS} m ${RAXML_LIBS})
++if(WIN32)
++  set(RAXML_LIBS psapi ${RAXML_LIBS})
++endif()
+ 
+ if(USE_EBG)
+   set(RAXML_LIBS ebg ${RAXML_LIBS})
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -3479,7 +3479,7 @@
+ 
+   // we need at least 2 doubles for each partition AND threads to perform parallel reduction,
+   // and even more with FreeRates in EM mode ->  so resize the buffer accordingly
+-  auto doubles_per_thread_part = std::max(2UL, total_freerate_category_count);
++  auto doubles_per_thread_part = std::max<size_t>(2, total_freerate_category_count);
+   const size_t reduce_buffer_size = std::max<size_t>(1024u, doubles_per_thread_part * sizeof(double) *
+                                      parted_msa.part_count() * ParallelContext::num_threads());
+ 
+--- a/src/util/sysutil.cpp
++++ b/src/util/sysutil.cpp
+@@ -1,8 +1,14 @@
+-#if (!defined(_WIN32) && !defined(__aarch64__)) 
++#if (!defined(_MSC_VER) && !defined(__aarch64__))
+ #include <cpuid.h>
+ #endif
+ #include <sys/time.h>
++#if defined(_WIN32) || defined(WIN32)
++#include <windows.h>
++#include <psapi.h>
++#include <direct.h>
++#else
+ #include <sys/resource.h>
++#endif
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #if defined __APPLE__
+@@ -55,6 +61,12 @@
+ 
+ void * xmemalign(size_t size, size_t alignment)
+ {
++#if defined(_WIN32) || defined(WIN32)
++  void * t = _aligned_malloc(size, alignment);
++  if (!t)
++    sysutil_fatal("Unable to allocate enough memory.");
++  return t;
++#else
+   void * t = nullptr;
+   int err = posix_memalign(& t, alignment, size);
+ 
+@@ -62,11 +74,12 @@
+     sysutil_fatal("Unable to allocate enough memory.");
+ 
+   return t;
++#endif
+ }
+ 
+ double sysutil_gettime()
+ {
+-#ifdef WIN32 // WINDOWS build
++#if defined(_WIN32) || defined(WIN32) // WINDOWS build
+         FILETIME tm;
+         ULONGLONG t;
+ #if defined(NTDDI_WIN8) && NTDDI_VERSION >= NTDDI_WIN8 // >= WIN8
+@@ -85,6 +98,28 @@
+ 
+ void sysutil_show_rusage()
+ {
++#if defined(_WIN32) || defined(WIN32)
++  FILETIME creation, exit_time, kernel, user;
++  if (GetProcessTimes(GetCurrentProcess(), &creation, &exit_time, &kernel, &user))
++  {
++    ULARGE_INTEGER kernel_ticks, user_ticks;
++    kernel_ticks.LowPart = kernel.dwLowDateTime;
++    kernel_ticks.HighPart = kernel.dwHighDateTime;
++    user_ticks.LowPart = user.dwLowDateTime;
++    user_ticks.HighPart = user.dwHighDateTime;
++    fprintf(stderr,
++            "Time: %.3fs (user)",
++            (double)user_ticks.QuadPart * 1.0e-7);
++    fprintf(stderr,
++            " %.3fs (sys)",
++            (double)kernel_ticks.QuadPart * 1.0e-7);
++  }
++  PROCESS_MEMORY_COUNTERS counters;
++  if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters)))
++    fprintf(stderr, " Memory: %.0fMB\n", counters.WorkingSetSize * 1.0e-6);
++  else
++    fprintf(stderr, " Memory: unknown\n");
++#else
+   struct rusage r_usage;
+   getrusage(RUSAGE_SELF, & r_usage);
+   
+@@ -93,7 +128,7 @@
+           r_usage.ru_utime.tv_sec * 1.0 + (double)r_usage.ru_utime.tv_usec * 1.0e-6);
+   fprintf(stderr,
+           " %.3fs (sys)",
+-          r_usage.ru_stime.tv_sec * 1.0 + r_usage.ru_stime.tv_usec * 1.0e-6);
++          r_usage.ru_stime.tv_sec * 1.0 + (double)r_usage.ru_stime.tv_usec * 1.0e-6);
+ 
+ #if defined __APPLE__
+   /* Mac: ru_maxrss gives the size in bytes */
+@@ -102,10 +137,17 @@
+   /* Linux: ru_maxrss gives the size in kilobytes  */
+   fprintf(stderr, " Memory: %.0fMB\n", r_usage.ru_maxrss * 1.0e-3);
+ #endif
++#endif
+ }
+ 
+ unsigned long sysutil_get_memused()
+ {
++#if defined(_WIN32) || defined(WIN32)
++  PROCESS_MEMORY_COUNTERS counters;
++  if (GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters)))
++    return (unsigned long)counters.WorkingSetSize;
++  return 0;
++#else
+   struct rusage r_usage;
+   getrusage(RUSAGE_SELF, & r_usage);
+ 
+@@ -116,11 +158,22 @@
+   /* Linux: ru_maxrss gives the size in kilobytes  */
+   return (unsigned long)r_usage.ru_maxrss * 1024;
+ #endif
++#endif
+ }
+ 
+ unsigned long sysutil_get_memtotal(bool ignore_errors)
+ {
+-#if defined(_SC_PHYS_PAGES) && defined(_SC_PAGESIZE)
++#if defined(_WIN32) || defined(WIN32)
++  MEMORYSTATUSEX status;
++  status.dwLength = sizeof(status);
++  if (!GlobalMemoryStatusEx(&status))
++  {
++    if (ignore_errors)
++      return 0;
++    throw runtime_error("Cannot determine amount of RAM");
++  }
++  return (unsigned long)status.ullTotalPhys;
++#elif defined(_SC_PHYS_PAGES) && defined(_SC_PAGESIZE)
+ 
+   long phys_pages = sysconf(_SC_PHYS_PAGES);
+   long pagesize = sysconf(_SC_PAGESIZE);
+@@ -178,7 +231,7 @@
+ // not supported
+   RAXML_UNUSED(out);
+   RAXML_UNUSED(x);
+-#elif defined(_WIN32)
++#elif defined(_MSC_VER)
+   __cpuid(out, x);
+ #else
+   __cpuid_count(x, 0, out[0], out[1], out[2], out[3]);
+@@ -295,7 +348,11 @@
+ 
+ long sysutil_online_cpu_cores()
+ {
++#if defined(_WIN32) || defined(WIN32)
++  return (long)std::thread::hardware_concurrency();
++#else
+   return sysconf(_SC_NPROCESSORS_ONLN);
++#endif
+ }
+ 
+ unsigned long sysutil_get_cpu_features()
+@@ -314,7 +371,7 @@
+   int32_t nIds = info[0];
+ 
+   get_cpuid(info, 0x80000000);
+-  u_int32_t nExIds = info[0];
++  uint32_t nExIds = info[0];
+ 
+   //  Detect Features
+   if (nIds >= 0x00000001)
+@@ -463,7 +520,11 @@
+ 
+ std::string sysutil_realpath(const std::string& path)
+ {
++#if defined(_WIN32) || defined(WIN32)
++  char * real_path = _fullpath(nullptr, path.c_str(), 0);
++#else
+   char * real_path = realpath(path.c_str(), nullptr);
++#endif
+   if (real_path)
+   {
+     const string result(real_path);

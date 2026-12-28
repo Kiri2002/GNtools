@@ -111,7 +111,7 @@ if [[ -n "$external_tools_dir" ]]; then
         esac
     done
     shopt -u nullglob
-    for required_tool in trimal.exe iqtree3.exe libiomp5md.dll; do
+    for required_tool in trimal.exe iqtree3.exe libiomp5md.dll modeltest-ng.exe raxml-ng.exe; do
         if [[ ! -f "$stage/$required_tool" ]]; then
             echo "error: external tool was not found: $required_tool" >&2
             exit 1
@@ -280,10 +280,14 @@ iqtree3.exe is IQ-TREE 3.1.4 (https://github.com/iqtree/iqtree3, GPL-2.0),
 also used by One Step Build a ML Tree. libiomp5md.dll is the Intel OpenMP
 runtime distributed with the IQ-TREE archive.
 
-ModelTest-NG and RAxML-NG are not bundled because those projects do not
-distribute official native Windows builds. The Blast Zone tree pipeline can
-use copies placed beside gntools.exe or selected with
-GNTOOLS_ZONE_TREE_TOOL_DIR.
+modeltest-ng.exe is ModelTest-NG 0.1.7
+(https://github.com/ddarriba/modeltest, GPL-3.0), used by the Blast Zone tree
+pipeline. It was compiled from the pinned upstream source and its included
+pll-modules and libpll revisions.
+
+raxml-ng.exe is RAxML-NG 2.0.4 (https://github.com/amkozlov/raxml-ng,
+AGPL-3.0), also used by the Blast Zone tree pipeline. It was compiled from the
+pinned upstream source.
 EOF
 fi
 
