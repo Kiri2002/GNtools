@@ -30,8 +30,8 @@ GNtools is a native Rust/GTK4 application; Python is not required.
 |---|---|
 | `diamond` | BLAST pages (optional DIAMOND searches) and Gene Family Gene Structure Error Detect (bundled in the Windows portable artifact) |
 | `emapper.py` and `download_eggnog_data.py` | GO Annotation, eggNOG-mapper (local), eggNOG-mapper Helper |
-| `trimal`, `iqtree` | One Step Build a ML Tree |
-| `modeltest-ng`, `raxml-ng` | Blast Zone tree pipeline |
+| `trimal`, `iqtree` | One Step Build a ML Tree (bundled in the Windows portable artifact as `trimal.exe` and `iqtree3.exe`) |
+| `modeltest-ng`, `raxml-ng` | Blast Zone tree pipeline (not bundled; no official native Windows builds) |
 | `xdg-open` | Opening generated images on Linux |
 
 BLAST searches, seqkit-style FASTA extraction, MAFFT alignment, MUSCLE
@@ -118,8 +118,11 @@ cargo test
   `gntools.exe`; keep the DLL files and the `share/` and `etc/` folders next to
   the executable. It is a GUI executable, so no console window opens, and files
   can be dragged from Explorer onto file input boxes. The folder also includes
-  `diamond.exe` and the Visual C++ runtime needed by Diamond. Derived output
-  names follow Windows path rules.
+  `diamond.exe`, the Visual C++ runtime needed by Diamond, `trimal.exe` and
+  `iqtree3.exe` for One Step Build a ML Tree. ModelTest-NG and RAxML-NG are
+  not bundled because they have no official native Windows builds; copies can
+  be placed beside `gntools.exe` or selected with `GNTOOLS_ZONE_TREE_TOOL_DIR`.
+  Derived output names follow Windows path rules.
 
 ## Configuration
 

@@ -32,6 +32,16 @@ pub(crate) fn adjacent_to_executable(name: &str) -> Option<PathBuf> {
         .and_then(|directory| adjacent_program(&directory, name))
 }
 
+pub(crate) fn bundled_on_windows_among(names: &[&str]) -> Option<PathBuf> {
+    if !cfg!(target_os = "windows") {
+        return None;
+    }
+    let directory = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    names
+        .iter()
+        .find_map(|name| adjacent_program(&directory, name))
+}
+
 pub(crate) fn find_in_path(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
     std::env::split_paths(&path).find_map(|directory| adjacent_program(&directory, name))

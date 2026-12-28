@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Build a self-contained MSYS2 UCRT64 runtime folder for gntools.exe.
 #
-# Usage: package-windows.sh <gntools.exe> <staging-directory> [mingw-prefix] [diamond.exe]
+# Usage: package-windows.sh <gntools.exe> <staging-directory> [mingw-prefix] [diamond.exe] [external-tools-directory]
 #
 # The staging directory receives the executable, its complete MinGW DLL
 # dependency closure, gdk-pixbuf loaders plus a relocatable loader cache, and
-# the GTK/GLib/fontconfig data files needed by the portable build.
+# the GTK/GLib/fontconfig data files needed by the portable build. The optional
+# external-tools directory is copied into the staged root; its executables and
+# DLLs participate in dependency collection.
 #
 # When run on Linux against an extracted MSYS2 UCRT64 prefix, the packaging
 # tools are executed through Wine. Set MSVC_RUNTIME_DIR to a directory holding
@@ -13,8 +15,8 @@
 
 set -euo pipefail
 
-if [[ $# -lt 2 || $# -gt 4 ]]; then
-    echo "usage: $0 <gntools.exe> <staging-directory> [mingw-prefix] [diamond.exe]" >&2
+if [[ $# -lt 2 || $# -gt 5 ]]; then
+    echo "usage: $0 <gntools.exe> <staging-directory> [mingw-prefix] [diamond.exe] [external-tools-directory]" >&2
     exit 2
 fi
 
@@ -23,6 +25,7 @@ stage="$2"
 prefix="${3:-${MINGW_PREFIX:-/ucrt64}}"
 prefix="${prefix%/}"
 diamond_exe="${4:-}"
+external_tools_dir="${5:-}"
 
 if [[ ! -f "$exe" ]]; then
     echo "error: executable not found: $exe" >&2
@@ -38,6 +41,10 @@ if [[ -z "$stage" || "$stage" == "/" ]]; then
 fi
 if [[ -n "$diamond_exe" && ! -f "$diamond_exe" ]]; then
     echo "error: Diamond executable not found: $diamond_exe" >&2
+    exit 1
+fi
+if [[ -n "$external_tools_dir" && ! -d "$external_tools_dir" ]]; then
+    echo "error: external tools directory not found: $external_tools_dir" >&2
     exit 1
 fi
 
@@ -92,6 +99,24 @@ declare -a copied_modules=()
 if [[ -n "$diamond_exe" ]]; then
     cp -- "$diamond_exe" "$stage/diamond.exe"
     scan_queue+=("$diamond_exe")
+fi
+
+if [[ -n "$external_tools_dir" ]]; then
+    shopt -s nullglob
+    for tool_file in "$external_tools_dir"/*; do
+        [[ -f "$tool_file" ]] || continue
+        cp -- "$tool_file" "$stage/$(basename -- "$tool_file")"
+        case "${tool_file,,}" in
+            *.exe|*.dll) scan_queue+=("$tool_file") ;;
+        esac
+    done
+    shopt -u nullglob
+    for required_tool in trimal.exe iqtree3.exe libiomp5md.dll; do
+        if [[ ! -f "$stage/$required_tool" ]]; then
+            echo "error: external tool was not found: $required_tool" >&2
+            exit 1
+        fi
+    done
 fi
 
 copy_module_directory() {
@@ -194,6 +219,13 @@ required_dlls=(
     libgobject-2.0-0.dll
     libgtk-4-1.dll
 )
+if [[ -n "$external_tools_dir" ]]; then
+    required_dlls+=(
+        libgcc_s_seh-1.dll
+        libstdc++-6.dll
+        libwinpthread-1.dll
+    )
+fi
 for dll in "${required_dlls[@]}"; do
     if [[ ! -f "$stage/$dll" ]]; then
         echo "error: required runtime DLL was not found: $dll" >&2
@@ -237,6 +269,23 @@ diamond.exe is the official Windows build from the Diamond project
 (https://github.com/bbuchfink/diamond, GPL-3.0) used by the Gene Family
 Gene Structure Error Detect page.
 EOF
+
+if [[ -n "$external_tools_dir" ]]; then
+    cat >> "$stage/README-Windows.txt" <<'EOF'
+
+trimal.exe is TrimAl 1.5.1 (https://github.com/inab/trimal, GPL-3.0), used by
+the One Step Build a ML Tree page.
+
+iqtree3.exe is IQ-TREE 3.1.4 (https://github.com/iqtree/iqtree3, GPL-2.0),
+also used by One Step Build a ML Tree. libiomp5md.dll is the Intel OpenMP
+runtime distributed with the IQ-TREE archive.
+
+ModelTest-NG and RAxML-NG are not bundled because those projects do not
+distribute official native Windows builds. The Blast Zone tree pipeline can
+use copies placed beside gntools.exe or selected with
+GNTOOLS_ZONE_TREE_TOOL_DIR.
+EOF
+fi
 
 echo "Packaged $exe into $stage"
 echo "Copied $copied_dll_count runtime DLL(s); optional modules: ${#copied_modules[@]}"

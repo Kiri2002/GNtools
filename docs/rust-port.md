@@ -30,9 +30,13 @@ environment variables point the relevant pages at non-default installations:
   `PATH`. External-tool lookup and Windows console suppression live in
   `src/pages/external_tools.rs`; Diamond invocation lives in
   `src/pages/diamond.rs`.
-- `GNTOOLS_ML_TREE_TOOL_DIR` — directory containing `trimal` and `iqtree`
+- `GNTOOLS_ML_TREE_TOOL_DIR` — directory containing `trimal` and either
+  `iqtree` or `iqtree3`. The Windows portable artifact ships both tools beside
+  `gntools.exe`.
 - `GNTOOLS_ZONE_TREE_TOOL_DIR` — directory containing `modeltest-ng` and
-  `raxml-ng`
+  `raxml-ng`. These are not bundled because neither project publishes an
+  official native Windows build; the Windows app also accepts copies beside
+  `gntools.exe`.
 - `GNTOOLS_NCBI_CURL` and `GNTOOLS_REMOTE_BLAST_CURL` — `curl` executable
 - `GNTOOLS_BLAST_DB_DIR` — BLAST database directory
 
@@ -433,6 +437,9 @@ environment variables point the relevant pages at non-default installations:
   progress and unlocks visualization from the
   `.raxml.support` file. `blast_tree.rs` renders the Newick tree as a 300-dpi
   Cairo PNG with midpoint rooting, ladderize and bootstrap colours/legend.
+  ModelTest-NG and RAxML-NG are not in the Windows bundle because no official
+  native Windows builds exist; user-provided copies can be placed beside
+  `gntools.exe` or selected with `GNTOOLS_ZONE_TREE_TOOL_DIR`.
   An ignored live test
   (`pages::blast_zone::tests::live_tree_pipeline_uses_mmft_mafft_modeltest_raxml`,
   run with `--ignored`) exercises the full synthetic database/BLAST/tree
@@ -617,9 +624,11 @@ environment variables point the relevant pages at non-default installations:
   streamed into the Log, the final Newick is shown in Result, and the default
   prefix is `<input_stem>.MLTree` next to the input. `GNTOOLS_ML_TREE_TOOL_DIR`
   overrides the trimAL/IQ-TREE executable directory for tests or non-standard
-  installations. The `muscle` 5.3.0 crates.io release is yanked, so it is
-  pinned through the committed `Cargo.lock`. The unused Python
-  `tree_builder.py` modeltest-ng/raxml-ng helper was not followed.
+  installations, and both `iqtree` and `iqtree3` executable names are accepted.
+  The Windows portable artifact includes `trimal.exe` and `iqtree3.exe`. The
+  `muscle` 5.3.0 crates.io release is yanked, so it is pinned through the
+  committed `Cargo.lock`. The unused Python `tree_builder.py`
+  modeltest-ng/raxml-ng helper was not followed.
 - **NCBI Sequence Download (Basic)** is ported end-to-end: ID lists from
   pasted text or loaded files, inline-comment and duplicate handling, a
   100-ID cap, Fasta/GenBank `nuccore` downloads through NCBI E-utilities,
@@ -880,6 +889,14 @@ files shipped beside the executable when present.
 `diamond-windows.zip` asset from the official Diamond releases, and the
 packaging step adds `diamond.exe` plus the MSVC runtime DLLs it requires.
 
+`build-aux/fetch-windows-external-tools.sh` downloads checksum-pinned IQ-TREE
+3.1.4 and TrimAl 1.5.1 Windows archives. The packaging step adds
+`iqtree3.exe`, its bundled `libiomp5md.dll`, and `trimal.exe`; TrimAl's MinGW
+runtime DLLs are collected through the normal dependency walk. ModelTest-NG
+and RAxML-NG are not bundled because neither project publishes an official
+native Windows build. The Blast Zone tree pipeline can use user-provided
+copies beside `gntools.exe` or the `GNTOOLS_ZONE_TREE_TOOL_DIR` override.
+
 The Windows binary uses the GUI subsystem, so it does not open a console
 window. GTK's Win32 backend exposes Explorer file drags through the OLE
 `application/x.windows.CF_HDROP` format instead of `text/uri-list`; the Windows
@@ -916,11 +933,12 @@ export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 
 cargo build --release --target x86_64-pc-windows-gnu
 bash build-aux/fetch-windows-diamond.sh dist/diamond
+bash build-aux/fetch-windows-external-tools.sh dist/windows-tools
 MSVC_RUNTIME_DIR="$PWD/build/windows-x64-cross/msvc-runtime" \
   bash build-aux/package-windows.sh \
   build/windows-x64-cross/target/x86_64-pc-windows-gnu/release/gntools.exe \
   dist/gntools-windows-x86_64-portable "$root/ucrt64" \
-  dist/diamond/diamond.exe
+  dist/diamond/diamond.exe dist/windows-tools
 ```
 
 When rustup is installed locally, set `RUSTUP_HOME` and `CARGO_HOME` as well.

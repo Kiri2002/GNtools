@@ -29,6 +29,7 @@ use super::blast_zone_core::{
     group_rename_database, group_rename_group, group_set, load_db_groups, merge_blast_xml,
     save_db_groups, translate_fasta_to_protein, write_unique_reference_fasta, xml_hit_ids,
 };
+use super::external_tools;
 use super::sequence_manipulate::python_abspath;
 
 const FORMAT_ORDER: [&str; 4] = ["tabular", "xml", "json", "fasta"];
@@ -1414,9 +1415,13 @@ impl Drop for BlastdbGuard {
 
 fn tool_path(directory_env: &str, name: &str) -> PathBuf {
     if let Some(directory) = std::env::var_os(directory_env) {
-        return PathBuf::from(directory).join(name);
+        let directory = PathBuf::from(directory);
+        if let Some(program) = external_tools::adjacent_program(&directory, name) {
+            return program;
+        }
+        return directory.join(name);
     }
-    PathBuf::from(name)
+    external_tools::bundled_on_windows(name).unwrap_or_else(|| PathBuf::from(name))
 }
 
 fn extract_fasta_by_ids(input: &Path, output: &Path, ids: &[String]) -> Result<usize, String> {
@@ -2281,7 +2286,8 @@ fn run_tree_job(job: &TreeJob, sender: &mpsc::Sender<ZoneEvent>) -> String {
         }
     }
     let datatype_flag = if is_protein { "aa" } else { "nt" };
-    let mut modeltest = Command::new(tool_path("GNTOOLS_ZONE_TREE_TOOL_DIR", "modeltest-ng"));
+    let modeltest_program = tool_path("GNTOOLS_ZONE_TREE_TOOL_DIR", "modeltest-ng");
+    let mut modeltest = external_tools::command(&modeltest_program);
     modeltest
         .arg("-i")
         .arg(&msa_out)
@@ -2423,7 +2429,8 @@ fn run_tree_job(job: &TreeJob, sender: &mpsc::Sender<ZoneEvent>) -> String {
             }
         }
     }
-    let mut raxml = Command::new(tool_path("GNTOOLS_ZONE_TREE_TOOL_DIR", "raxml-ng"));
+    let raxml_program = tool_path("GNTOOLS_ZONE_TREE_TOOL_DIR", "raxml-ng");
+    let mut raxml = external_tools::command(&raxml_program);
     raxml
         .arg("--all")
         .arg("--msa")

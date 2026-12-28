@@ -3,7 +3,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc;
 use std::thread;
 
@@ -12,6 +12,7 @@ use gtk::prelude::*;
 use muscle::{AlignConfig, PairHmm, read_fasta_file, run_align, write_fasta_file};
 
 use super::RunState;
+use super::external_tools;
 
 const PREFIX: &str = "[MLTree]";
 const PREVIEW_LIMIT: usize = 100_000;
@@ -77,11 +78,26 @@ fn ensure_parent(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-fn tool_program(tool_dir: Option<&Path>, name: &str) -> PathBuf {
-    match tool_dir {
-        Some(directory) => directory.join(name),
-        None => PathBuf::from(name),
+fn tool_program(tool_dir: Option<&Path>, names: &[&str]) -> PathBuf {
+    if let Some(directory) = tool_dir {
+        if let Some(program) = names
+            .iter()
+            .find_map(|name| external_tools::adjacent_program(directory, name))
+        {
+            return program;
+        }
+        return directory.join(names[0]);
     }
+    if let Some(program) = external_tools::bundled_on_windows_among(names) {
+        return program;
+    }
+    if let Some(program) = names
+        .iter()
+        .find_map(|name| external_tools::find_in_path(name))
+    {
+        return program;
+    }
+    PathBuf::from(names[0])
 }
 
 fn final_model(options: &MlTreeOptions) -> String {
@@ -140,7 +156,7 @@ fn run_tool(
     rendered.extend(args.iter().map(|arg| arg.to_string_lossy().into_owned()));
     log(&format!("[{label}] {}", rendered.join(" ")));
 
-    let mut command = Command::new(program);
+    let mut command = external_tools::command(program);
     command
         .args(args)
         .stdin(Stdio::null())
@@ -293,7 +309,7 @@ pub(crate) fn build_ml_tree(
     check_output(&alignment, "MUSCLE")?;
     log(&format!("{PREFIX} Wrote {}", alignment.display()));
 
-    let trimal = tool_program(tool_dir, "trimal");
+    let trimal = tool_program(tool_dir, &["trimal"]);
     let trimal_args = vec![
         OsString::from("-in"),
         alignment.as_os_str().to_os_string(),
@@ -309,7 +325,7 @@ pub(crate) fn build_ml_tree(
     log(&format!("{PREFIX} Wrote {}", trimmed.display()));
 
     let _ = fs::remove_file(&tree);
-    let iqtree = tool_program(tool_dir, "iqtree");
+    let iqtree = tool_program(tool_dir, &["iqtree", "iqtree3"]);
     let mut iqtree_args = vec![
         OsString::from("-s"),
         trimmed.as_os_str().to_os_string(),
@@ -705,6 +721,24 @@ mod tests {
                 trimmed.display(),
                 append_suffix(&prefix, ".IQtree").display()
             )
+        );
+        let _ = fs::remove_dir_all(work);
+    }
+
+    #[test]
+    fn tool_program_accepts_iqtree3_alias() {
+        let work = temp_dir("alias");
+        let tools = work.join("tools");
+        fs::create_dir_all(&tools).unwrap();
+        fs::write(tools.join("trimal"), "stub").unwrap();
+        fs::write(tools.join("iqtree3"), "stub").unwrap();
+        assert_eq!(
+            tool_program(Some(&tools), &["trimal"]),
+            tools.join("trimal")
+        );
+        assert_eq!(
+            tool_program(Some(&tools), &["iqtree", "iqtree3"]),
+            tools.join("iqtree3")
         );
         let _ = fs::remove_dir_all(work);
     }
