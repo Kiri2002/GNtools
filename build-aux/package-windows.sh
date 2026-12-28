@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build a self-contained MSYS2 UCRT64 runtime folder for gntools.exe.
 #
-# Usage: package-windows.sh <gntools.exe> <staging-directory> [mingw-prefix]
+# Usage: package-windows.sh <gntools.exe> <staging-directory> [mingw-prefix] [diamond.exe]
 #
 # The staging directory receives the executable, its complete MinGW DLL
 # dependency closure, gdk-pixbuf loaders plus a relocatable loader cache, and
@@ -9,8 +9,8 @@
 
 set -euo pipefail
 
-if [[ $# -lt 2 || $# -gt 3 ]]; then
-    echo "usage: $0 <gntools.exe> <staging-directory> [mingw-prefix]" >&2
+if [[ $# -lt 2 || $# -gt 4 ]]; then
+    echo "usage: $0 <gntools.exe> <staging-directory> [mingw-prefix] [diamond.exe]" >&2
     exit 2
 fi
 
@@ -18,6 +18,7 @@ exe="$1"
 stage="$2"
 prefix="${3:-${MINGW_PREFIX:-/ucrt64}}"
 prefix="${prefix%/}"
+diamond_exe="${4:-}"
 
 if [[ ! -f "$exe" ]]; then
     echo "error: executable not found: $exe" >&2
@@ -29,6 +30,10 @@ if [[ ! -d "$prefix" ]]; then
 fi
 if [[ -z "$stage" || "$stage" == "/" ]]; then
     echo "error: refusing to use an unsafe staging directory: $stage" >&2
+    exit 1
+fi
+if [[ -n "$diamond_exe" && ! -f "$diamond_exe" ]]; then
+    echo "error: Diamond executable not found: $diamond_exe" >&2
     exit 1
 fi
 
@@ -57,6 +62,11 @@ copy_runtime_tree "etc/gtk-4.0"
 
 declare -a scan_queue=("$exe")
 declare -a copied_modules=()
+
+if [[ -n "$diamond_exe" ]]; then
+    cp -- "$diamond_exe" "$stage/diamond.exe"
+    scan_queue+=("$diamond_exe")
+fi
 
 copy_module_directory() {
     local relative="$1"
@@ -120,6 +130,31 @@ while ((${#scan_queue[@]} > 0)); do
     done
 done
 
+if [[ -n "$diamond_exe" ]]; then
+    # The official Diamond Windows build is linked against the MSVC runtime.
+    # Include the redistributable runtime DLLs so it also runs on a clean
+    # Windows install. The GitHub Windows runner has them in System32.
+    system32="/c/Windows/System32"
+    if [[ -n "${SYSTEMROOT:-}" ]] && command -v cygpath >/dev/null 2>&1; then
+        system32="$(cygpath -u "$SYSTEMROOT")/System32"
+    fi
+    for runtime in MSVCP140.dll MSVCP140_1.dll VCRUNTIME140.dll VCRUNTIME140_1.dll; do
+        [[ -f "$stage/$runtime" ]] && continue
+        source_runtime=""
+        for candidate in "$prefix/bin/$runtime" "$system32/$runtime"; do
+            if [[ -f "$candidate" ]]; then
+                source_runtime="$candidate"
+                break
+            fi
+        done
+        if [[ -z "$source_runtime" ]]; then
+            echo "error: Visual C++ runtime not found: $runtime" >&2
+            exit 1
+        fi
+        cp -- "$source_runtime" "$stage/$runtime"
+    done
+fi
+
 required_dlls=(
     libadwaita-1-0.dll
     libcairo-2.dll
@@ -167,6 +202,10 @@ share/ and etc/ folders in this directory.
 The bundled GTK, GLib, Cairo, fontconfig, gdk-pixbuf and libadwaita
 components come from MSYS2 UCRT64. Their license notices are stored under
 share/licenses.
+
+diamond.exe is the official Windows build from the Diamond project
+(https://github.com/bbuchfink/diamond, GPL-3.0) used by the Gene Family
+Gene Structure Error Detect page.
 EOF
 
 echo "Packaged $exe into $stage"

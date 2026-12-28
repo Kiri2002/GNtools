@@ -659,11 +659,14 @@ fn run_diamond(
     let protein_text = fs::read(protein_path).map_err(|error| error.to_string())?;
     fs::write(&query_path, protein_text).map_err(|error| error.to_string())?;
     let run = |args: &[&str], stage: &str| -> Result<(), String> {
-        let output = Command::new(diamond)
-            .args(args)
-            .current_dir(work_dir)
-            .output()
-            .map_err(|error| {
+        let mut command = Command::new(diamond);
+        command.args(args).current_dir(work_dir);
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            command.creation_flags(0x0800_0000);
+        }
+        let output = command.output().map_err(|error| {
                 if error.kind() == std::io::ErrorKind::NotFound {
                     "DIAMOND executable not found on PATH. Install diamond or make it available before running this tool."
                         .to_string()
@@ -1929,10 +1932,25 @@ pub(crate) fn assess_structure_with_diamond(
     })
 }
 
+fn adjacent_diamond(directory: &Path) -> Option<PathBuf> {
+    let candidate = directory.join("diamond.exe");
+    candidate.is_file().then_some(candidate)
+}
+
 fn diamond_program() -> PathBuf {
-    std::env::var_os("GNTOOLS_GENE_FAMILY_DIAMOND")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("diamond"))
+    if let Some(configured) = std::env::var_os("GNTOOLS_GENE_FAMILY_DIAMOND") {
+        return PathBuf::from(configured);
+    }
+    if cfg!(target_os = "windows") {
+        if let Ok(executable) = std::env::current_exe() {
+            if let Some(directory) = executable.parent() {
+                if let Some(adjacent) = adjacent_diamond(directory) {
+                    return adjacent;
+                }
+            }
+        }
+    }
+    PathBuf::from("diamond")
 }
 
 pub(crate) fn assess_structure(
@@ -2354,6 +2372,15 @@ mod tests {
         let gene = genes.get("t1").unwrap();
         assert_eq!(gene.cds[0].start.to_string(), start);
         assert_eq!(gene.cds[0].end.to_string(), end);
+        let _ = fs::remove_dir_all(work);
+    }
+
+    #[test]
+    fn adjacent_diamond_lookup_requires_a_file() {
+        let work = temp_directory("adjacent-diamond");
+        assert_eq!(adjacent_diamond(&work), None);
+        std::fs::write(work.join("diamond.exe"), "stub").unwrap();
+        assert_eq!(adjacent_diamond(&work), Some(work.join("diamond.exe")));
         let _ = fs::remove_dir_all(work);
     }
 

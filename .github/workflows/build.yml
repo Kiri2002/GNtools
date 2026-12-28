@@ -132,8 +132,11 @@ jobs:
         run: |
           set -e -o pipefail
           {
+            bash build-aux/fetch-windows-diamond.sh dist/diamond
+            dist/diamond/diamond.exe --version
             bash build-aux/package-windows.sh \
-              build/src/gntools.exe dist/gntools-windows-x86_64 /ucrt64
+              build/src/gntools.exe dist/gntools-windows-x86_64 /ucrt64 \
+              dist/diamond/diamond.exe
             echo "--- Package contents ---"
             ls -la dist/gntools-windows-x86_64 | sed -n '1,80p'
             echo "--- gdk-pixbuf loader cache ---"

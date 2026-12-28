@@ -23,7 +23,9 @@ with tests.
 The optional external programs are looked up on `PATH` by default. These
 environment variables point the relevant pages at non-default installations:
 
-- `GNTOOLS_GENE_FAMILY_DIAMOND` — `diamond` executable
+- `GNTOOLS_GENE_FAMILY_DIAMOND` — `diamond` executable. The Windows portable
+  artifact ships `diamond.exe` beside `gntools.exe`; the app checks that
+  adjacent copy before falling back to `PATH`.
 - `GNTOOLS_ML_TREE_TOOL_DIR` — directory containing `trimal` and `iqtree`
 - `GNTOOLS_ZONE_TREE_TOOL_DIR` — directory containing `modeltest-ng` and
   `raxml-ng`
@@ -641,7 +643,8 @@ environment variables point the relevant pages at non-default installations:
 - **Gene Family Gene Structure Error Detect** is ported end-to-end:
   GFF3/GTF CDS extraction from the genome, translation, self-DIAMOND, the
   GSAQ scorer, the GSAQ table and four side reports. It requires a `diamond`
-  executable on PATH or via `GNTOOLS_GENE_FAMILY_DIAMOND`.
+  executable on PATH or via `GNTOOLS_GENE_FAMILY_DIAMOND` (the Windows portable
+  artifact includes Diamond and prefers the copy beside `gntools.exe`).
 - **Complete/Partial ORF Predict (Single Mode)** is ported end-to-end:
   six-frame ORF search with start/stop codon toggles, a positive minimum
   peptide length, 0-based end-exclusive coordinates, partial 5'/3' markers,
@@ -861,6 +864,10 @@ plus a relative `loaders.cache`, and license notices into one folder. At
 startup the Windows build points `GTK_DATA_PREFIX`, `XDG_DATA_DIRS`,
 `GSETTINGS_SCHEMA_DIR`, `GDK_PIXBUF_MODULE_FILE` and `FONTCONFIG_FILE` at the
 files shipped beside the executable when present.
+
+`build-aux/fetch-windows-diamond.sh` downloads the current
+`diamond-windows.zip` asset from the official Diamond releases, and the
+packaging step adds `diamond.exe` plus the MSVC runtime DLLs it requires.
 
 The Windows binary uses the GUI subsystem, so it does not open a console
 window. GTK's Win32 backend exposes Explorer file drags through the OLE

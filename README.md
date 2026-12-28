@@ -28,7 +28,7 @@ GNtools is a native Rust/GTK4 application; Python is not required.
 
 | Program | Used by |
 |---|---|
-| `diamond` | Gene Family Gene Structure Error Detect |
+| `diamond` | Gene Family Gene Structure Error Detect (bundled in the Windows portable artifact) |
 | `emapper.py` and `download_eggnog_data.py` | GO Annotation, eggNOG-mapper (local), eggNOG-mapper Helper |
 | `trimal`, `iqtree` | One Step Build a ML Tree |
 | `modeltest-ng`, `raxml-ng` | Blast Zone tree pipeline |
@@ -114,7 +114,8 @@ cargo test
   a portable folder with the GTK runtime bundled. Extract it and run
   `gntools.exe`; keep the DLL files and the `share/` and `etc/` folders next to
   the executable. It is a GUI executable, so no console window opens, and files
-  can be dragged from Explorer onto file input boxes.
+  can be dragged from Explorer onto file input boxes. The folder also includes
+  `diamond.exe` and the Visual C++ runtime needed by Diamond.
 
 ## Configuration
 
