@@ -610,12 +610,13 @@ pub(crate) fn walk_genome(
 }
 
 fn default_extended_output(reads: &str) -> String {
-    let directory = match reads.rfind('/') {
-        Some(0) => "/",
-        Some(index) => &reads[..index],
-        None => ".",
+    let directory = super::python_stem::python_dirname(reads);
+    let directory = if directory.is_empty() {
+        ".".to_string()
+    } else {
+        directory
     };
-    Path::new(directory)
+    Path::new(&directory)
         .join("extended_sequence.fa")
         .to_string_lossy()
         .into_owned()

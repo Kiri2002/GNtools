@@ -115,7 +115,8 @@ cargo test
   `gntools.exe`; keep the DLL files and the `share/` and `etc/` folders next to
   the executable. It is a GUI executable, so no console window opens, and files
   can be dragged from Explorer onto file input boxes. The folder also includes
-  `diamond.exe` and the Visual C++ runtime needed by Diamond.
+  `diamond.exe` and the Visual C++ runtime needed by Diamond. Derived output
+  names follow Windows path rules.
 
 ## Configuration
 

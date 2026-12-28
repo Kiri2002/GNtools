@@ -190,55 +190,36 @@ struct SplitOutput {
 }
 
 fn split_extension(text: &str) -> (String, String) {
-    let separator = text.rfind('/');
-    let basename_start = separator.map_or(0, |index| index + 1);
-    let Some(dot_offset) = text[basename_start..].rfind('.') else {
-        return (text.to_string(), String::new());
-    };
-    let dot = basename_start + dot_offset;
-    if dot <= basename_start {
-        return (text.to_string(), String::new());
-    }
-    if text[basename_start..dot]
-        .chars()
-        .all(|character| character == '.')
-    {
-        return (text.to_string(), String::new());
-    }
-    (text[..dot].to_string(), text[dot..].to_string())
+    let (base, extension) = super::python_stem::python_splitext(text);
+    (base.to_string(), extension.to_string())
 }
 
 fn basename_python(text: &str) -> &str {
-    match text.rfind('/') {
-        Some(index) => &text[index + 1..],
-        None => text,
-    }
+    super::python_stem::python_basename(text)
 }
 
 fn join_path(directory: &str, name: &str) -> String {
-    if name.starts_with('/') {
+    if name.starts_with('/') || Path::new(name).is_absolute() {
         return name.to_string();
     }
     if directory.is_empty() {
         return name.to_string();
     }
-    if directory == "/" {
-        return format!("/{name}");
-    }
-    if directory.ends_with('/') {
-        return format!("{directory}{name}");
-    }
-    format!("{directory}/{name}")
+    Path::new(directory)
+        .join(name)
+        .to_string_lossy()
+        .into_owned()
 }
 
 fn expanduser_text(text: &str) -> String {
     if text == "~" {
-        return std::env::var("HOME").unwrap_or_else(|_| text.to_string());
+        return super::ncbi_utils::home_dir().to_string_lossy().into_owned();
     }
     if let Some(rest) = text.strip_prefix("~/") {
-        if let Ok(home) = std::env::var("HOME") {
-            return format!("{home}/{rest}");
-        }
+        return super::ncbi_utils::home_dir()
+            .join(rest)
+            .to_string_lossy()
+            .into_owned();
     }
     text.to_string()
 }

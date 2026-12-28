@@ -1409,14 +1409,10 @@ fn remove_queued_tasks(
 
 fn expanduser_path(text: &str) -> PathBuf {
     if text == "~" {
-        if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home);
-        }
+        return super::ncbi_utils::home_dir();
     }
     if let Some(rest) = text.strip_prefix("~/") {
-        if let Ok(home) = std::env::var("HOME") {
-            return PathBuf::from(home).join(rest);
-        }
+        return super::ncbi_utils::home_dir().join(rest);
     }
     PathBuf::from(text)
 }
@@ -1435,9 +1431,7 @@ fn unique_default_output(tasks: &[RemoteTask]) -> String {
                     .unwrap_or(0)
             )
         });
-    let home = std::env::var("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("."));
+    let home = super::ncbi_utils::home_dir();
     let base = home.join(format!("remote_blast_result_{stamp}"));
     let base_text = base.to_string_lossy().into_owned();
     let mut path = format!("{base_text}.txt");

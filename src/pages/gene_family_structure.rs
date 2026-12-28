@@ -1869,14 +1869,8 @@ pub(crate) fn assess_structure_with_diamond(
     let analysis_results = perform_similarity_analysis(&pairs);
 
     let out_table_string = out_table.to_string_lossy().into_owned();
-    let (table_dir, file_name) = match out_table_string.rfind('/') {
-        Some(0) => ("/".to_string(), out_table_string[1..].to_string()),
-        Some(index) => (
-            out_table_string[..index].to_string(),
-            out_table_string[index + 1..].to_string(),
-        ),
-        None => (String::new(), out_table_string.clone()),
-    };
+    let table_dir = super::python_stem::python_dirname(&out_table_string);
+    let file_name = super::python_stem::python_basename(&out_table_string).to_string();
     let output_directory = if table_dir.is_empty() {
         "./".to_string()
     } else {
@@ -1884,9 +1878,12 @@ pub(crate) fn assess_structure_with_diamond(
     };
     let prefix = match file_name.rfind('.') {
         Some(index) if index > 0 => file_name[..index].to_string(),
-        _ => file_name,
+        _ => file_name.clone(),
     };
-    let base_name = format!("{output_directory}/{prefix}");
+    let base_name = Path::new(&output_directory)
+        .join(prefix)
+        .to_string_lossy()
+        .into_owned();
     let generated = generate_reports(&base_name, &analysis_results)?;
     write_quality_distribution_tab(&generated.tab, &analysis_results)?;
     let stats = parse_quality_distribution_file(Path::new(&generated.tab))?;

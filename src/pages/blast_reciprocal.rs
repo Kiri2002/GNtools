@@ -172,27 +172,16 @@ fn first_token(text: &str) -> String {
 }
 
 fn dirname_python(text: &str) -> String {
-    match text.rfind('/') {
-        Some(0) => "/".to_string(),
-        Some(index) => text[..index].to_string(),
-        None => String::new(),
-    }
+    super::python_stem::python_dirname(text)
 }
 
 fn basename_python(text: &str) -> String {
-    text.rsplit('/').next().unwrap_or("").to_string()
+    super::python_stem::python_basename(text).to_string()
 }
 
 fn python_split_ext(text: &str) -> (String, String) {
-    let separator = text.rfind('/').map(|index| index + 1).unwrap_or(0);
-    let base = &text[separator..];
-    if let Some(dot) = base.rfind('.') {
-        if dot > 0 {
-            let split = separator + dot;
-            return (text[..split].to_string(), text[split..].to_string());
-        }
-    }
-    (text.to_string(), String::new())
+    let (base, extension) = super::python_stem::python_splitext(text);
+    (base.to_string(), extension.to_string())
 }
 
 pub(crate) fn default_output_prefix(query: &str, suffix: &str) -> String {

@@ -873,4 +873,7 @@ The Windows binary uses the GUI subsystem, so it does not open a console
 window. GTK's Win32 backend exposes Explorer file drags through the OLE
 `application/x.windows.CF_HDROP` format instead of `text/uri-list`; the Windows
 build registers a CF_HDROP deserializer that produces the same `GdkFileList`
-and `GFile` values as the standard `text/uri-list` deserializer.
+and `GFile` values as the standard `text/uri-list` deserializer. Suggested
+output paths use drive-aware basename/dirname/splitext rules, and `~` expands
+from `USERPROFILE` (then `HOMEDRIVE`/`HOMEPATH`) when `HOME` is absent, as when
+Explorer launches the executable.

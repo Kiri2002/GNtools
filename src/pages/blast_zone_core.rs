@@ -17,10 +17,7 @@ pub(crate) fn blast_db_dir() -> PathBuf {
     if let Some(value) = std::env::var_os("GNTOOLS_BLAST_DB_DIR") {
         return PathBuf::from(value);
     }
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .or_else(|| std::env::current_dir().ok())
-        .unwrap_or_else(|| PathBuf::from("."));
+    let home = super::ncbi_utils::home_dir();
     let config_dir = home.join(".config").join("tbtools");
     let config_file = config_dir.join("config.json");
     if let Ok(text) = fs::read_to_string(&config_file) {

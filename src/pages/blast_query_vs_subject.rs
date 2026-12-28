@@ -249,19 +249,12 @@ fn selected_formats(
 }
 
 fn python_split_ext(text: &str) -> (String, String) {
-    let separator = text.rfind('/').map(|index| index + 1).unwrap_or(0);
-    let base = &text[separator..];
-    if let Some(dot) = base.rfind('.') {
-        if dot > 0 {
-            let split = separator + dot;
-            return (text[..split].to_string(), text[split..].to_string());
-        }
-    }
-    (text.to_string(), String::new())
+    let (base, extension) = super::python_stem::python_splitext(text);
+    (base.to_string(), extension.to_string())
 }
 
 fn basename_python(text: &str) -> String {
-    text.rsplit('/').next().unwrap_or("").to_string()
+    super::python_stem::python_basename(text).to_string()
 }
 
 fn cwd_string() -> String {
@@ -272,12 +265,13 @@ fn cwd_string() -> String {
 
 fn expand_tilde(text: &str) -> String {
     if text == "~" {
-        return std::env::var("HOME").unwrap_or_else(|_| text.to_string());
+        return super::ncbi_utils::home_dir().to_string_lossy().into_owned();
     }
     if let Some(rest) = text.strip_prefix("~/") {
-        if let Ok(home) = std::env::var("HOME") {
-            return Path::new(&home).join(rest).to_string_lossy().into_owned();
-        }
+        return super::ncbi_utils::home_dir()
+            .join(rest)
+            .to_string_lossy()
+            .into_owned();
     }
     text.to_string()
 }
