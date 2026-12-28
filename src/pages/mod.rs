@@ -11082,6 +11082,56 @@ mod tests {
                 }
             }
 
+            // Cached GO Annotation pages re-check their eggNOG status when
+            // they are mapped again (tab switch or reopen).
+            {
+                let db = work.join("refresh-db");
+                std::fs::create_dir_all(&db).unwrap();
+                for name in [
+                    "eggnog.db",
+                    "eggnog_proteins.dmnd",
+                    "eggnog.taxa.db",
+                    "eggnog.taxa.db.traverse.pkl",
+                    "go-basic.obo",
+                ] {
+                    std::fs::write(db.join(name), "").unwrap();
+                }
+                let _refresh_env = TestEnvGuard::set("GNTOOLS_EGGNOG_DB_DIR", db.as_os_str());
+                let loaded = load_page_in(&["GO & KEGG", "Gene Ontology"], "GO Annotation");
+                super::setup(&loaded.builder, &window, "GO Annotation")
+                    .expect("GO Annotation setup should find all widgets");
+                let page_root: gtk::Widget = loaded.builder.object("page_root").unwrap();
+                let db_status: gtk::Label = loaded.builder.object("db_status_label").unwrap();
+
+                let page_window = gtk::Window::new();
+                let notebook = gtk::Notebook::new();
+                notebook.append_page(&page_root, Some(&gtk::Label::new(Some("GO Annotation"))));
+                let other = gtk::Label::new(Some("other"));
+                notebook.append_page(&other, Some(&gtk::Label::new(Some("Other"))));
+                page_window.set_child(Some(&notebook));
+                page_window.present();
+                assert!(
+                    wait_until(|| db_status.label().as_str().contains("installed at")),
+                    "initial database status did not resolve: {:?}",
+                    db_status.label()
+                );
+
+                notebook.set_current_page(Some(1));
+                assert!(
+                    wait_until(|| !page_root.is_mapped()),
+                    "page root should be unmapped while another tab is selected"
+                );
+                std::fs::remove_file(db.join("eggnog.db")).unwrap();
+                notebook.set_current_page(Some(0));
+                assert!(
+                    wait_until(|| db_status.label().as_str().contains("incomplete")),
+                    "cached database status did not refresh: {:?}",
+                    db_status.label()
+                );
+                page_window.close();
+                let _ = std::fs::remove_dir_all(&db);
+            }
+
             let _ = std::fs::remove_dir_all(&work);
         }
 

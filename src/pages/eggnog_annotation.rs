@@ -1225,6 +1225,61 @@ fn render_status(
     latest_label: &gtk::Label,
     status: &EggnogStatus,
 ) {
+    render_local_status(mapper_label, db_label, version_label, status);
+
+    if status.remote_checked {
+        if let Some(latest) = &status.latest {
+            let mut text = format!(
+                "Latest upstream: eggNOG-mapper {} / eggNOG DB {}",
+                latest.mapper_version, latest.db_version
+            );
+            let color = match &status.mapper_version {
+                Some(local_mapper) => {
+                    if local_mapper == &latest.mapper_version {
+                        text.push_str(" (mapper up to date");
+                    } else {
+                        text.push_str(" (mapper update available");
+                    }
+                    if let Some(local_db) = &status.db.version {
+                        if local_db == &latest.db_version {
+                            text.push_str("; database up to date)");
+                        } else {
+                            text.push_str("; database update available)");
+                        }
+                    } else {
+                        text.push(')');
+                    }
+                    if status.mapper_version.as_ref() == Some(&latest.mapper_version)
+                        && status
+                            .db
+                            .version
+                            .as_ref()
+                            .is_none_or(|local_db| local_db == &latest.db_version)
+                    {
+                        Some("#26a269")
+                    } else {
+                        Some("#c08a00")
+                    }
+                }
+                None => None,
+            };
+            set_label(latest_label, &text, color);
+        } else {
+            let mut text = "Latest upstream: check unavailable".to_string();
+            if let Some(error) = &status.remote_error {
+                text.push_str(&format!(" ({error})"));
+            }
+            set_label(latest_label, &text, None);
+        }
+    }
+}
+
+fn render_local_status(
+    mapper_label: &gtk::Label,
+    db_label: &gtk::Label,
+    version_label: &gtk::Label,
+    status: &EggnogStatus,
+) {
     let expected = status.expected_db_version.as_deref();
     match &status.emapper_bin {
         Some(emapper_bin) => {
@@ -1324,52 +1379,6 @@ fn render_status(
             }
         }
     }
-
-    if status.remote_checked {
-        if let Some(latest) = &status.latest {
-            let mut text = format!(
-                "Latest upstream: eggNOG-mapper {} / eggNOG DB {}",
-                latest.mapper_version, latest.db_version
-            );
-            let color = match &status.mapper_version {
-                Some(local_mapper) => {
-                    if local_mapper == &latest.mapper_version {
-                        text.push_str(" (mapper up to date");
-                    } else {
-                        text.push_str(" (mapper update available");
-                    }
-                    if let Some(local_db) = &status.db.version {
-                        if local_db == &latest.db_version {
-                            text.push_str("; database up to date)");
-                        } else {
-                            text.push_str("; database update available)");
-                        }
-                    } else {
-                        text.push(')');
-                    }
-                    if status.mapper_version.as_ref() == Some(&latest.mapper_version)
-                        && status
-                            .db
-                            .version
-                            .as_ref()
-                            .is_none_or(|local_db| local_db == &latest.db_version)
-                    {
-                        Some("#26a269")
-                    } else {
-                        Some("#c08a00")
-                    }
-                }
-                None => None,
-            };
-            set_label(latest_label, &text, color);
-        } else {
-            let mut text = "Latest upstream: check unavailable".to_string();
-            if let Some(error) = &status.remote_error {
-                text.push_str(&format!(" ({error})"));
-            }
-            set_label(latest_label, &text, None);
-        }
-    }
 }
 
 #[derive(Clone)]
@@ -1423,6 +1432,26 @@ impl EggnogStatusUi {
                         &latest_label,
                         &status,
                     );
+                }
+            },
+        );
+    }
+
+    /// Refresh mapper/database availability without clearing the last remote
+    /// version comparison. Used when a cached page is shown again.
+    pub(crate) fn refresh_local(&self, db_dir: String) {
+        let generation = self.generation.get() + 1;
+        self.generation.set(generation);
+        self.db_label.set_text("Database: checking…");
+        let mapper_label = self.mapper_label.clone();
+        let db_label = self.db_label.clone();
+        let version_label = self.version_label.clone();
+        let current_generation = self.generation.clone();
+        super::run_async(
+            move || compute_status(&db_dir, false),
+            move |status| {
+                if current_generation.get() == generation {
+                    render_local_status(&mapper_label, &db_label, &version_label, &status);
                 }
             },
         );

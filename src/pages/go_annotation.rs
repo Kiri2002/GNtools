@@ -469,6 +469,16 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
     }
 
     status_ui.refresh(db_dir_entry.text().trim().to_string(), false);
+    let page_root = widget::<gtk::Widget>(builder, "page_root")?;
+    let first_map = Rc::new(Cell::new(true));
+    let map_db_dir_entry = db_dir_entry.clone();
+    let map_status_ui = status_ui.clone();
+    page_root.connect_map(move |_| {
+        if first_map.replace(false) {
+            return;
+        }
+        map_status_ui.refresh_local(map_db_dir_entry.text().trim().to_string());
+    });
     Ok(())
 }
 
