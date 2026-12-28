@@ -93,6 +93,7 @@ pub mod hypergeom;
 pub mod id_prefix;
 pub mod id_rename;
 pub mod id_simplify;
+pub mod interpro_pfam_view;
 pub mod invalid_char_clean;
 pub mod java_collections;
 pub mod json;
@@ -277,6 +278,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Trans Value Sum"
             | "Volcano Plot"
             | "Visualize Domain Pattern (from NCBI Batch-CDD)"
+            | "Visualize Pfam Result (from InterPro Web)"
             | "Zip Utils"
             | "Zip Utils (split volumes)"
     )
@@ -410,6 +412,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Trans Value Sum" => trans_value_sum::setup(builder, window),
         "Volcano Plot" => volcano_plot::setup(builder, window),
         "Visualize Domain Pattern (from NCBI Batch-CDD)" => cdd_domain_view::setup(builder, window),
+        "Visualize Pfam Result (from InterPro Web)" => interpro_pfam_view::setup(builder, window),
         "Zip Utils" => zip_utils::setup(builder, window),
         "Zip Utils (split volumes)" => zip_utils::setup_split(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
@@ -12250,6 +12253,101 @@ mod tests {
             run_button.emit_clicked();
             assert!(
                 read_view(&log_view).contains("[CDDView] Error: select the protein FASTA."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Visualize Pfam Result (InterPro Web): all/filtered output and
+        // validation.
+        {
+            let work = temp_path("pfam-view");
+            std::fs::create_dir_all(&work).unwrap();
+            let tsv = work.join("interpro.tsv");
+            std::fs::write(
+                &tsv,
+                concat!(
+                    "#comment\n",
+                    "A\tc1\t100\tc3\tc4\tKinase\t10\t20\n",
+                    "A\tc1\t100\tc3\tc4\tKinase\t30\t40\n",
+                    "B\tc1\t80\tc3\tc4\tOther\t5\t15\n",
+                    "C\tc1\t50\tc3\tc4\t\t1\t5\n",
+                    "D\tc1\t70\tc3\tc4\t\t1\t5\tc8\tc9\tc10\tFallback\n",
+                ),
+            )
+            .unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "BioSequence Structure Illustrator"],
+                "Visualize Pfam Result (from InterPro Web)",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Visualize Pfam Result (from InterPro Web)",
+            )
+            .expect("Pfam Result setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let domain_entry: gtk::Entry = loaded.builder.object("domain_entry").unwrap();
+            let keep_check: gtk::CheckButton = loaded.builder.object("keep_check").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&tsv.to_string_lossy());
+            run_button.emit_clicked();
+            let default_output = work.join("InterProPfamPattern.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Visualize Pfam Result (from InterPro Web)")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Visualize Pfam Result (from InterPro Web)\nSequences: 4\nDomains: 5\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(log.contains("[PfamView] Drawing ..."), "{log:?}");
+            assert!(
+                log.contains("[PfamView] 4 sequence track(s), 5 hit(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[PfamView] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[PfamView] Done."), "{log:?}");
+
+            domain_entry.set_text("Kinase");
+            keep_check.set_active(false);
+            let filtered_output = work.join("filtered");
+            output_entry.set_text(&filtered_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Sequences: 1"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Visualize Pfam Result (from InterPro Web)\nSequences: 1\nDomains: 2\nOutput: {}\n",
+                    work.join("filtered.png").display()
+                )
+            );
+            assert!(work.join("filtered.png").is_file());
+            assert!(
+                read_view(&log_view).contains("[PfamView] 1 sequence track(s), 2 hit(s)"),
+                "{:?}",
+                read_view(&log_view)
+            );
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[PfamView] Error: select the TSV file."),
                 "{:?}",
                 read_view(&log_view)
             );
