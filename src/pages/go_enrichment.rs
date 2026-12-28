@@ -583,6 +583,12 @@ pub(crate) struct GoBasicRemote {
     pub(crate) version: Option<String>,
 }
 
+#[derive(Clone, Debug, Default)]
+struct OboRemoteSnapshot {
+    remote: Option<GoBasicRemote>,
+    error: Option<String>,
+}
+
 #[derive(Clone, Debug)]
 pub(crate) struct GoBasicStatus {
     pub(crate) path: String,
@@ -650,6 +656,19 @@ pub(crate) fn fetch_remote_go_basic_info() -> Result<GoBasicRemote, String> {
     })
 }
 
+fn go_basic_update_available(
+    local: &Option<GoBasicLocal>,
+    remote: &Option<GoBasicRemote>,
+) -> Option<bool> {
+    match (local, remote) {
+        (Some(local), Some(remote)) => match (&local.version, &remote.version) {
+            (Some(local), Some(remote)) => Some(local != remote),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 pub(crate) fn inspect_go_basic(path: &Path, include_remote: bool) -> GoBasicStatus {
     let path = absolute_path(path);
     let local = local_go_basic_info(&path);
@@ -661,13 +680,7 @@ pub(crate) fn inspect_go_basic(path: &Path, include_remote: bool) -> GoBasicStat
             Err(error) => remote_error = Some(error),
         }
     }
-    let update_available = match (&local, &remote) {
-        (Some(local), Some(remote)) => match (&local.version, &remote.version) {
-            (Some(local), Some(remote)) => Some(local != remote),
-            _ => None,
-        },
-        _ => None,
-    };
+    let update_available = go_basic_update_available(&local, &remote);
     GoBasicStatus {
         path: path.to_string_lossy().into_owned(),
         local,
@@ -743,6 +756,13 @@ fn set_status_label(label: &gtk::Label, text: &str, color: Option<&str>) {
     }
 }
 
+fn merge_remote_snapshot(mut status: GoBasicStatus, snapshot: &OboRemoteSnapshot) -> GoBasicStatus {
+    status.remote = snapshot.remote.clone();
+    status.remote_error = snapshot.error.clone();
+    status.update_available = go_basic_update_available(&status.local, &status.remote);
+    status
+}
+
 fn render_obo_status(label: &gtk::Label, status: &GoBasicStatus) {
     let latest = status.remote.as_ref().map(|remote| {
         remote
@@ -803,6 +823,8 @@ fn render_obo_status(label: &gtk::Label, status: &GoBasicStatus) {
 struct OboStatusUi {
     label: gtk::Label,
     generation: Rc<Cell<u64>>,
+    remote_in_flight: Rc<Cell<bool>>,
+    last_remote: Rc<RefCell<OboRemoteSnapshot>>,
 }
 
 impl OboStatusUi {
@@ -810,12 +832,15 @@ impl OboStatusUi {
         Self {
             label,
             generation: Rc::new(Cell::new(0)),
+            remote_in_flight: Rc::new(Cell::new(false)),
+            last_remote: Rc::new(RefCell::new(OboRemoteSnapshot::default())),
         }
     }
 
     fn refresh(&self, path: String, include_remote: bool) {
         let generation = self.generation.get() + 1;
         self.generation.set(generation);
+        self.remote_in_flight.set(include_remote);
         if include_remote {
             self.label
                 .set_text("GO basic: checking local and upstream…");
@@ -824,10 +849,46 @@ impl OboStatusUi {
         }
         let label = self.label.clone();
         let current_generation = self.generation.clone();
+        let remote_in_flight = self.remote_in_flight.clone();
+        let last_remote = self.last_remote.clone();
         super::run_async(
             move || inspect_go_basic(Path::new(&path), include_remote),
+            move |mut status| {
+                if current_generation.get() == generation {
+                    if include_remote {
+                        *last_remote.borrow_mut() = OboRemoteSnapshot {
+                            remote: status.remote.clone(),
+                            error: status.remote_error.clone(),
+                        };
+                        remote_in_flight.set(false);
+                    } else {
+                        let snapshot = last_remote.borrow().clone();
+                        status = merge_remote_snapshot(status, &snapshot);
+                    }
+                    render_obo_status(&label, &status);
+                }
+            },
+        );
+    }
+
+    /// Refresh local OBO availability without clearing the last upstream
+    /// comparison. Used when a cached page is shown again.
+    fn refresh_local(&self, path: String) {
+        if self.remote_in_flight.get() {
+            return;
+        }
+        let generation = self.generation.get() + 1;
+        self.generation.set(generation);
+        self.label.set_text("GO basic: checking…");
+        let label = self.label.clone();
+        let current_generation = self.generation.clone();
+        let last_remote = self.last_remote.clone();
+        super::run_async(
+            move || inspect_go_basic(Path::new(&path), false),
             move |status| {
                 if current_generation.get() == generation {
+                    let snapshot = last_remote.borrow().clone();
+                    let status = merge_remote_snapshot(status, &snapshot);
                     render_obo_status(&label, &status);
                 }
             },
@@ -1342,6 +1403,22 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         }
     };
     status_ui.refresh(initial, false);
+    let page_root = widget::<gtk::Widget>(builder, "page_root")?;
+    let first_map = Rc::new(Cell::new(true));
+    let map_obo_entry = obo_entry.clone();
+    let map_status_ui = status_ui.clone();
+    page_root.connect_map(move |_| {
+        if first_map.replace(false) {
+            return;
+        }
+        let path = map_obo_entry.text().trim().to_string();
+        let path = if path.is_empty() {
+            default_go_basic_path().to_string_lossy().into_owned()
+        } else {
+            path
+        };
+        map_status_ui.refresh_local(path);
+    });
     Ok(())
 }
 

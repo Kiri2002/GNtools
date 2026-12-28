@@ -11132,6 +11132,64 @@ mod tests {
                 let _ = std::fs::remove_dir_all(&db);
             }
 
+            // Cached GO Enrichment pages re-check the local go-basic.obo
+            // status when they are mapped again.
+            {
+                let home = work.join("refresh-obo-home");
+                let obo_dir = home.join(".local").join("share").join("gntools");
+                std::fs::create_dir_all(&obo_dir).unwrap();
+                let obo = obo_dir.join("go-basic.obo");
+                std::fs::write(&obo, "format-version: 1.2\ndata-version: test-1\n").unwrap();
+                let _home_env = TestEnvGuard::set("HOME", home.as_os_str());
+
+                let loaded = load_page_in(&["GO & KEGG", "Gene Ontology"], "GO Enrichment");
+                super::setup(&loaded.builder, &window, "GO Enrichment")
+                    .expect("GO Enrichment setup should find all widgets");
+                let page_root: gtk::Widget = loaded.builder.object("page_root").unwrap();
+                let obo_status: gtk::Label = loaded.builder.object("obo_status_label").unwrap();
+
+                let page_window = gtk::Window::new();
+                let notebook = gtk::Notebook::new();
+                notebook.append_page(&page_root, Some(&gtk::Label::new(Some("GO Enrichment"))));
+                let other = gtk::Label::new(Some("other"));
+                notebook.append_page(&other, Some(&gtk::Label::new(Some("Other"))));
+                page_window.set_child(Some(&notebook));
+                page_window.present();
+                assert!(
+                    wait_until(|| obo_status.label().as_str().contains("test-1")),
+                    "initial OBO status did not resolve: {:?}",
+                    obo_status.label()
+                );
+
+                notebook.set_current_page(Some(1));
+                assert!(
+                    wait_until(|| !page_root.is_mapped()),
+                    "page root should be unmapped while another tab is selected"
+                );
+                std::fs::remove_file(&obo).unwrap();
+                notebook.set_current_page(Some(0));
+                assert!(
+                    wait_until(|| obo_status.label().as_str().contains("not downloaded")),
+                    "cached OBO status did not refresh: {:?}",
+                    obo_status.label()
+                );
+
+                std::fs::write(&obo, "format-version: 1.2\ndata-version: test-2\n").unwrap();
+                notebook.set_current_page(Some(1));
+                assert!(
+                    wait_until(|| !page_root.is_mapped()),
+                    "page root should be unmapped while another tab is selected"
+                );
+                notebook.set_current_page(Some(0));
+                assert!(
+                    wait_until(|| obo_status.label().as_str().contains("test-2")),
+                    "restored OBO status did not refresh: {:?}",
+                    obo_status.label()
+                );
+                page_window.close();
+                let _ = std::fs::remove_dir_all(&home);
+            }
+
             let _ = std::fs::remove_dir_all(&work);
         }
 
