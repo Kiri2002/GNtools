@@ -612,6 +612,12 @@ environment variables point the relevant pages at non-default installations:
   remapped protein-domain boxes/labels, renaming maps and Newick gene order.
   Default `GeneStructureAdvanced.png` output, truncation logs and Result text
   follow the Python page.
+- **Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))** is ported
+  end-to-end: MAST hit segments and MEME scanned-site summaries with p-value
+  filtering are parsed from XML and drawn as motif boxes on sequence rows.
+  Optional motif numbers/sequence names, title and max-motif filtering,
+  default `MotifPattern.png` output, logs and Result text follow the Python
+  page.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -917,13 +923,12 @@ Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
 Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
 Heatmap, Prepare TGA Info. Files, eFP Browser, Multiple eFP Browser, Parse MAST
 XML File, Simple PlantCARE Classify, Basic Biosequence View, Simple Tree View,
-Visualize Domain Pattern (from NCBI Batch-CDD), Unrooted Tree Viz, Newick
-SubTree, UpSet Plot (Up to Any Sets), UpSet Plot (Batch), Venn (Up to Six Sets),
-Visualize Pfam Result (from InterPro Web),
-Visualize Gene Structure (from GTF/GFF3 File),
-Gene Structure View (Advanced),
-Simple HMM Search, NCBI Sequence
-Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
+Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite)), Visualize Domain
+Pattern (from NCBI Batch-CDD), Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up
+to Any Sets), UpSet Plot (Batch), Venn (Up to Six Sets), Visualize Pfam Result
+(from InterPro Web), Visualize Gene Structure (from GTF/GFF3 File), Gene
+Structure View (Advanced), Simple HMM Search, NCBI Sequence Download (Basic),
+Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
 Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
 to Protein, Six Frame Translate, GO Term Parse, GO Level Count, GO Level

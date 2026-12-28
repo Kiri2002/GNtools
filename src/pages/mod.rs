@@ -105,6 +105,7 @@ pub mod kegg_map;
 pub mod layout_heatmap;
 pub mod mast_xml;
 pub mod merge_and_split;
+pub mod motif_pattern;
 pub mod msa_viewer;
 pub mod multiple_efp_browser;
 pub mod ncbi_sequence_download_basic;
@@ -280,6 +281,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Text Block Extract"
             | "Trans Value Sum"
             | "Volcano Plot"
+            | "Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))"
             | "Visualize Domain Pattern (from NCBI Batch-CDD)"
             | "Visualize Pfam Result (from InterPro Web)"
             | "Visualize Gene Structure (from GTF/GFF3 File)"
@@ -416,6 +418,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Text Block Extract" => text_block_extract::setup(builder, window),
         "Trans Value Sum" => trans_value_sum::setup(builder, window),
         "Volcano Plot" => volcano_plot::setup(builder, window),
+        "Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))" => {
+            motif_pattern::setup(builder, window)
+        }
         "Visualize Domain Pattern (from NCBI Batch-CDD)" => cdd_domain_view::setup(builder, window),
         "Visualize Pfam Result (from InterPro Web)" => interpro_pfam_view::setup(builder, window),
         "Visualize Gene Structure (from GTF/GFF3 File)" => {
@@ -12542,6 +12547,124 @@ mod tests {
             assert!(
                 read_view(&log_view)
                     .contains("[GeneStructureAdvanced] Error: select an annotation."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Visualize Motif Pattern: MAST output, option changes and validation.
+        {
+            let work = temp_path("motif-pattern");
+            std::fs::create_dir_all(&work).unwrap();
+            let xml = work.join("mast.xml");
+            std::fs::write(
+                &xml,
+                concat!(
+                    "<MAST version=\"5\"><sequences>",
+                    "<sequence name=\"SeqA\" length=\"100\"><seg>",
+                    "<hit pos=\"10\" idx=\"1\" match=\"ACGT\"/>",
+                    "<hit pos=\"30\" idx=\"2\" match=\"AC\"/>",
+                    "</seg></sequence>",
+                    "<sequence name=\"SeqB\" length=\"80\"><seg>",
+                    "<hit pos=\"5\" idx=\"0\" match=\"A\"/>",
+                    "</seg></sequence>",
+                    "</sequences></MAST>"
+                ),
+            )
+            .unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "BioSequence Structure Illustrator"],
+                "Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))",
+            )
+            .expect("Motif Pattern setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let max_spin: gtk::SpinButton = loaded.builder.object("max_spin").unwrap();
+            let numbers_check: gtk::CheckButton = loaded.builder.object("numbers_check").unwrap();
+            let labels_check: gtk::CheckButton = loaded.builder.object("labels_check").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            assert_eq!(title_entry.text(), "Motif Pattern");
+            assert!(numbers_check.is_active());
+            assert!(labels_check.is_active());
+            assert_eq!(max_spin.value(), 26.0);
+
+            input_entry.set_text(&xml.to_string_lossy());
+            run_button.emit_clicked();
+            let default_output = work.join("MotifPattern.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Visualize Motif Pattern")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Visualize Motif Pattern\nSequences: 2\nMotif hits: 3\nMotifs: 3\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[MotifPattern] Drawing {} ...", xml.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[MotifPattern] 2 sequence(s), 3 motif(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[MotifPattern] 3 motif hit(s) drawn"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[MotifPattern] Wrote {}",
+                    default_output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[MotifPattern] Done."), "{log:?}");
+
+            max_spin.set_value(1.0);
+            numbers_check.set_active(false);
+            labels_check.set_active(false);
+            title_entry.set_text("Custom");
+            output_entry.set_text(&work.join("custom").to_string_lossy());
+            result_view.buffer().set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let custom_output = work.join("custom.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Visualize Motif Pattern")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Visualize Motif Pattern\nSequences: 2\nMotif hits: 2\nMotifs: 3\nOutput: {}\n",
+                    custom_output.display()
+                )
+            );
+            assert!(custom_output.is_file());
+            assert!(
+                read_view(&log_view).contains("[MotifPattern] 2 motif hit(s) drawn"),
+                "{:?}",
+                read_view(&log_view)
+            );
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[MotifPattern] Error: select a MEME or MAST XML file."),
                 "{:?}",
                 read_view(&log_view)
             );
