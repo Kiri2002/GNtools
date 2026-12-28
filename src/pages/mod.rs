@@ -107,6 +107,7 @@ pub mod newick_subtree;
 pub mod one_step_ml_tree;
 pub mod orf_utils;
 pub mod parse_mast_xml;
+pub mod plantcare_classes;
 pub mod prepare_tga_info;
 pub mod pretty_table;
 pub mod primer_check;
@@ -126,6 +127,7 @@ pub mod sequence_pattern_locate;
 pub mod simple_enrich;
 pub mod simple_hmm_search;
 pub mod simple_pca;
+pub mod simple_plantcare_classify;
 pub mod simple_tree_view;
 pub mod six_frame_translate;
 pub mod ssrminer;
@@ -237,6 +239,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Newick SubTree"
             | "One Step Build a ML Tree"
             | "Simple MSA Viewer"
+            | "Simple PlantCARE Classify"
             | "Simple HMM Search"
             | "Pretty Table"
             | "Prepare TGA Info. Files"
@@ -366,6 +369,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Newick SubTree" => newick_subtree::setup(builder, window),
         "One Step Build a ML Tree" => one_step_ml_tree::setup(builder, window),
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
+        "Simple PlantCARE Classify" => simple_plantcare_classify::setup(builder, window),
         "Simple HMM Search" => simple_hmm_search::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Prepare TGA Info. Files" => prepare_tga_info::setup(builder, window),
@@ -11955,6 +11959,94 @@ mod tests {
             run_button.emit_clicked();
             assert!(
                 read_view(&log_view).contains("[MastParse] Error: select a MAST XML file."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Simple PlantCARE Classify: default/custom outputs and validation.
+        {
+            let work = temp_path("plantcare");
+            std::fs::create_dir_all(&work).unwrap();
+            let input = work.join("plantcare.tab");
+            std::fs::write(
+                &input,
+                concat!(
+                    "a\tb\tc\td\te\tf\tg\tauxin-responsive element\n",
+                    "h\ti\tj\tk\tl\tm\tn\tunknown element\n",
+                    "short\trow\n",
+                ),
+            )
+            .unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "BioSequence Structure Illustrator"],
+                "Simple PlantCARE Classify",
+            );
+            super::setup(&loaded.builder, &window, "Simple PlantCARE Classify")
+                .expect("Simple PlantCARE Classify setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let default_output = work.join("PlantCARE_Classified.tab");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Simple PlantCARE Classify")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Simple PlantCARE Classify\nRows: 3\nUnmatched: 1\nShort rows: 1\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert_eq!(
+                std::fs::read_to_string(&default_output).unwrap(),
+                concat!(
+                    "a\tb\tc\td\te\tf\tg\tauxin-responsive element\tPhytohormone\tAuxin\n",
+                    "h\ti\tj\tk\tl\tm\tn\tunknown element\tNA\tNA\n",
+                    "short\trow\tNA\tNA\n",
+                )
+            );
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[PlantCARE] Classifying {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[PlantCARE] 3 row(s) classified (1 unmatched, 1 short)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[PlantCARE] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[PlantCARE] Done."), "{log:?}");
+
+            let custom_output = work.join("custom.tab");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("custom.tab"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Simple PlantCARE Classify\nRows: 3\nUnmatched: 1\nShort rows: 1\nOutput: {}\n",
+                    custom_output.display()
+                )
+            );
+            assert!(custom_output.is_file());
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[PlantCARE] Error: select a PlantCARE result table."),
                 "{:?}",
                 read_view(&log_view)
             );

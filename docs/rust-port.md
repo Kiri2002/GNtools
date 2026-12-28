@@ -584,6 +584,11 @@ environment variables point the relevant pages at non-default installations:
   tables use the same headers, column order and `Motif-<idx>` names as Python,
   and default `<stem>_MotifRegion.tab`/`<stem>_SequenceInfo.tab` outputs,
   directory handling, root-tag warnings and Result/Log text are preserved.
+- **Simple PlantCARE Classify** is ported end-to-end: every input line keeps
+  its original text and receives a category/sub-category from the bundled
+  TBtools description map, with `NA/NA` for unknown or short rows. Default
+  `PlantCARE_Classified.tab` outputs, universal-newline handling, row counts,
+  logs and Result text follow the Python page.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -884,7 +889,7 @@ Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
 Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
 Heatmap, Prepare TGA Info. Files, eFP Browser, Multiple eFP Browser, Parse MAST
-XML File, Simple
+XML File, Simple PlantCARE Classify, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
