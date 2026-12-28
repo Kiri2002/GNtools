@@ -8,6 +8,7 @@ use gtk::glib;
 use gtk::prelude::*;
 
 pub mod basic_biosequence_view;
+pub mod basic_circos;
 pub mod batch_string_replace;
 pub mod batch_translate_cds_to_protein;
 pub mod best_id_converter;
@@ -24,6 +25,8 @@ pub mod blast_zone_core;
 pub mod browse_matrix;
 pub mod bulk_ncbi_sequence_download_advanced;
 pub mod cdd_domain_view;
+pub mod chromosome_common;
+pub mod circle_gene_view;
 pub mod color_picker;
 pub mod complete_orf_predict_batch_mode;
 pub mod complete_partial_orf_predict_single_mode;
@@ -57,6 +60,9 @@ pub mod genbank_info_extract;
 pub mod genbank_to_fasta;
 pub mod genbank_utils;
 pub mod gene_family_structure;
+pub mod gene_location_advanced;
+pub mod gene_location_basic;
+pub mod gene_location_gxf;
 pub mod gene_structure_advanced;
 pub mod gene_structure_common;
 pub mod gene_structure_gxf;
@@ -103,6 +109,7 @@ pub mod json;
 pub mod kegg_enrichment;
 pub mod kegg_map;
 pub mod layout_heatmap;
+pub mod map_genes_on_genome;
 pub mod mast_xml;
 pub mod merge_and_split;
 pub mod motif_pattern;
@@ -167,6 +174,8 @@ pub fn is_implemented(title: &str) -> bool {
             | "Batch Translate CDS to Protein"
             | "Basic PCA Analysis"
             | "Basic Biosequence View"
+            | "Basic Circos"
+            | "Circle Gene View"
             | "Bulk NCBI Sequence Download (Advanced)"
             | "ColorPicker"
             | "Complete ORF Predict (Batch Mode)"
@@ -286,6 +295,10 @@ pub fn is_implemented(title: &str) -> bool {
             | "Visualize Pfam Result (from InterPro Web)"
             | "Visualize Gene Structure (from GTF/GFF3 File)"
             | "Gene Structure View (Advanced)"
+            | "Gene Location Visualize (Advanced)"
+            | "Gene Location Visualize from GTF/GFF"
+            | "Gene Location Visualize (Basic)"
+            | "Map Genes on Genome from Sequence Files"
             | "Zip Utils"
             | "Zip Utils (split volumes)"
     )
@@ -396,6 +409,12 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
         "Basic PCA Analysis" => simple_pca::setup(builder, window),
         "Basic Biosequence View" => basic_biosequence_view::setup(builder, window),
+        "Basic Circos" => basic_circos::setup(builder, window),
+        "Circle Gene View" => circle_gene_view::setup(builder, window),
+        "Gene Location Visualize (Advanced)" => gene_location_advanced::setup(builder, window),
+        "Gene Location Visualize from GTF/GFF" => gene_location_gxf::setup(builder, window),
+        "Gene Location Visualize (Basic)" => gene_location_basic::setup(builder, window),
+        "Map Genes on Genome from Sequence Files" => map_genes_on_genome::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
         "Simple Tree View" => simple_tree_view::setup(builder, window),
         "Six Frame Translate" => six_frame_translate::setup(builder, window),
@@ -12668,6 +12687,412 @@ mod tests {
                 "{:?}",
                 read_view(&log_view)
             );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Show Genes on Chromosome: table views, GXF features, advanced
+        // extras, basic circos and BLAST-based genome mapping.
+        {
+            let work = temp_path("show-genes");
+            std::fs::create_dir_all(&work).unwrap();
+            let table = work.join("genes.tsv");
+            std::fs::write(
+                &table,
+                "chr\tstart\tend\tid\nchr1\t100\t900\tGeneA\nchr1\t2000\t2600\tGeneB\nchr2\t300\t700\tGeneC\n",
+            )
+            .unwrap();
+            let gff = work.join("annotation.gff3");
+            std::fs::write(
+                &gff,
+                concat!(
+                    "##gff-version 3\n",
+                    "chr1\t.\tgene\t100\t900\t.\t+\t.\tID=G1\n",
+                    "chr1\t.\tmRNA\t100\t900\t.\t+\t.\tID=T1;Parent=G1\n",
+                    "chr1\t.\tmRNA\t300\t700\t.\t+\t.\tID=T2;Parent=G1\n",
+                    "chr2\t.\tgene\t50\t400\t.\t-\t.\tID=G2\n"
+                ),
+            )
+            .unwrap();
+            let lengths = work.join("lengths.tsv");
+            std::fs::write(
+                &lengths,
+                "chr\tlength\nchr1\t5000\nchr2\t3000\nchr3\t1500\n",
+            )
+            .unwrap();
+            let colors = work.join("colors.tsv");
+            std::fs::write(&colors, "GeneA\t#ff0000\nGeneB\t00ff00\n").unwrap();
+            let gene_links = work.join("gene-links.tsv");
+            std::fs::write(&gene_links, "GeneA\tGeneC\n").unwrap();
+            let heat = work.join("heat.tsv");
+            std::fs::write(&heat, "chr1\t100\t1000\t0.2\nchr2\t200\t600\t0.9\n").unwrap();
+            let chromosomes = work.join("chromosomes.tsv");
+            std::fs::write(&chromosomes, "chr1\t5000\nchr2\t3000\nchr3\t1500\n").unwrap();
+            let features = work.join("features.tsv");
+            std::fs::write(&features, "chr1\t100\t500\nchr2\t1000\t1800\n").unwrap();
+            let circos_links = work.join("circos-links.tsv");
+            std::fs::write(&circos_links, "chr1\t200\t400\tchr2\t800\t1200\n").unwrap();
+            let gene_sequence = "ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAGACCTGCTAGCTTGGATCCATGCTAGCATCGATCGTAGCTAGGCTAACCGTTAGCATCGATCGTACCTGAGACT";
+            let genes_fasta = work.join("genes.fa");
+            std::fs::write(&genes_fasta, format!(">GeneA\n{gene_sequence}\n")).unwrap();
+            let genome_fasta = work.join("genome.fa");
+            std::fs::write(
+                &genome_fasta,
+                format!(
+                    ">chr1\nTTTTT{gene_sequence}GGGGG\n>chr2\n{}\n",
+                    "C".repeat(100)
+                ),
+            )
+            .unwrap();
+
+            // Gene Location Visualize (Basic).
+            {
+                let loaded = load_page_in(
+                    &["Graphics", "Show Genes on Chromosome"],
+                    "Gene Location Visualize (Basic)",
+                );
+                super::setup(&loaded.builder, &window, "Gene Location Visualize (Basic)")
+                    .expect("Gene Location Basic setup should find all widgets");
+                let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+                let header_check: gtk::CheckButton = loaded.builder.object("header_check").unwrap();
+                let labels_check: gtk::CheckButton = loaded.builder.object("labels_check").unwrap();
+                let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                assert_eq!(title_entry.text(), "Gene Location");
+                assert!(header_check.is_active());
+                assert!(labels_check.is_active());
+
+                input_entry.set_text(&table.to_string_lossy());
+                run_button.emit_clicked();
+                let default_output = work.join("GeneLocation.png");
+                let result = wait_for_result(&result_view, |text| {
+                    text.starts_with("# Gene Location Visualize (Basic)")
+                });
+                assert_eq!(
+                    result,
+                    format!(
+                        "# Gene Location Visualize (Basic)\nGenes: 3\nChromosomes: 2\nOutput: {}\n",
+                        default_output.display()
+                    )
+                );
+                assert!(default_output.is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains(&format!("[GeneLocation] Drawing {} ...", table.display())),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains("[GeneLocation] 3 gene(s) on 2 chromosome(s)"),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains(&format!(
+                        "[GeneLocation] Wrote {}",
+                        default_output.display()
+                    )),
+                    "{log:?}"
+                );
+                assert!(log.contains("[GeneLocation] Done."), "{log:?}");
+
+                input_entry.set_text("");
+                log_view.buffer().set_text("");
+                run_button.emit_clicked();
+                assert!(
+                    read_view(&log_view).contains("[GeneLocation] Error: select a gene table."),
+                    "{:?}",
+                    read_view(&log_view)
+                );
+            }
+
+            // Circle Gene View.
+            {
+                let loaded = load_page_in(
+                    &["Graphics", "Show Genes on Chromosome"],
+                    "Circle Gene View",
+                );
+                super::setup(&loaded.builder, &window, "Circle Gene View")
+                    .expect("Circle Gene View setup should find all widgets");
+                let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+                let header_check: gtk::CheckButton = loaded.builder.object("header_check").unwrap();
+                let labels_check: gtk::CheckButton = loaded.builder.object("labels_check").unwrap();
+                let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                assert_eq!(title_entry.text(), "Circle Gene View");
+                assert!(header_check.is_active());
+                assert!(labels_check.is_active());
+
+                input_entry.set_text(&table.to_string_lossy());
+                run_button.emit_clicked();
+                let default_output = work.join("CircleGeneView.png");
+                let result =
+                    wait_for_result(&result_view, |text| text.starts_with("# Circle Gene View"));
+                assert_eq!(
+                    result,
+                    format!(
+                        "# Circle Gene View\nGenes: 3\nChromosomes: 2\nOutput: {}\n",
+                        default_output.display()
+                    )
+                );
+                assert!(default_output.is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[CircleGeneView] 3 gene(s) on 2 chromosome(s)"),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains(&format!(
+                        "[CircleGeneView] Wrote {}",
+                        default_output.display()
+                    )),
+                    "{log:?}"
+                );
+                assert!(log.contains("[CircleGeneView] Done."), "{log:?}");
+            }
+
+            // Gene Location Visualize from GTF/GFF.
+            {
+                let loaded = load_page_in(
+                    &["Graphics", "Show Genes on Chromosome"],
+                    "Gene Location Visualize from GTF/GFF",
+                );
+                super::setup(
+                    &loaded.builder,
+                    &window,
+                    "Gene Location Visualize from GTF/GFF",
+                )
+                .expect("Gene Location GXF setup should find all widgets");
+                let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+                let feature_dropdown: gtk::DropDown =
+                    loaded.builder.object("feature_dropdown").unwrap();
+                let labels_check: gtk::CheckButton = loaded.builder.object("labels_check").unwrap();
+                let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+                let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                assert_eq!(title_entry.text(), "Gene Location");
+                assert!(labels_check.is_active());
+
+                input_entry.set_text(&gff.to_string_lossy());
+                run_button.emit_clicked();
+                let default_output = work.join("GeneLocationGXF.png");
+                let result = wait_for_result(&result_view, |text| {
+                    text.starts_with("# Gene Location Visualize from GTF/GFF")
+                });
+                assert_eq!(
+                    result,
+                    format!(
+                        "# Gene Location Visualize from GTF/GFF\nFeatures: 2\nChromosomes: 2\nOutput: {}\n",
+                        default_output.display()
+                    )
+                );
+                assert!(default_output.is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains(&format!("[GeneLocationGXF] Reading {} ...", gff.display())),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains("[GeneLocationGXF] 2 feature(s) on 2 chromosome(s)"),
+                    "{log:?}"
+                );
+                assert!(log.contains("[GeneLocationGXF] Done."), "{log:?}");
+
+                feature_dropdown.set_selected(2);
+                let custom_output = work.join("custom_gxf");
+                output_entry.set_text(&custom_output.to_string_lossy());
+                result_view.buffer().set_text("");
+                log_view.buffer().set_text("");
+                run_button.emit_clicked();
+                let result = wait_for_result(&result_view, |text| {
+                    text.starts_with("# Gene Location Visualize from GTF/GFF")
+                });
+                assert_eq!(
+                    result,
+                    format!(
+                        "# Gene Location Visualize from GTF/GFF\nFeatures: 4\nChromosomes: 2\nOutput: {}\n",
+                        custom_output.with_extension("png").display()
+                    )
+                );
+                assert!(custom_output.with_extension("png").is_file());
+            }
+
+            // Gene Location Visualize (Advanced).
+            {
+                let loaded = load_page_in(
+                    &["Graphics", "Show Genes on Chromosome"],
+                    "Gene Location Visualize (Advanced)",
+                );
+                super::setup(
+                    &loaded.builder,
+                    &window,
+                    "Gene Location Visualize (Advanced)",
+                )
+                .expect("Gene Location Advanced setup should find all widgets");
+                let table_entry: gtk::Entry = loaded.builder.object("table_entry").unwrap();
+                let length_entry: gtk::Entry = loaded.builder.object("length_entry").unwrap();
+                let color_entry: gtk::Entry = loaded.builder.object("color_entry").unwrap();
+                let link_entry: gtk::Entry = loaded.builder.object("link_entry").unwrap();
+                let heat_entry: gtk::Entry = loaded.builder.object("heat_entry").unwrap();
+                let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                assert_eq!(title_entry.text(), "Gene Location (Advanced)");
+
+                table_entry.set_text(&table.to_string_lossy());
+                length_entry.set_text(&lengths.to_string_lossy());
+                color_entry.set_text(&colors.to_string_lossy());
+                link_entry.set_text(&gene_links.to_string_lossy());
+                heat_entry.set_text(&heat.to_string_lossy());
+                run_button.emit_clicked();
+                let default_output = work.join("GeneLocationAdvanced.png");
+                let result = wait_for_result(&result_view, |text| {
+                    text.starts_with("# Gene Location Visualize (Advanced)")
+                });
+                assert_eq!(
+                    result,
+                    format!(
+                        "# Gene Location Visualize (Advanced)\nChromosomes: 3\nGenes: 3\nLinks: 1\nOutput: {}\n",
+                        default_output.display()
+                    )
+                );
+                assert!(default_output.is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[GeneLocationAdv] 3 chromosome(s), 3 gene(s), 1 link(s)"),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains(&format!(
+                        "[GeneLocationAdv] Wrote {}",
+                        default_output.display()
+                    )),
+                    "{log:?}"
+                );
+                assert!(log.contains("[GeneLocationAdv] Done."), "{log:?}");
+
+                length_entry.set_text(&work.join("missing.tsv").to_string_lossy());
+                log_view.buffer().set_text("");
+                run_button.emit_clicked();
+                assert!(
+                    read_view(&log_view)
+                        .contains("[GeneLocationAdv] Error: chromosome length file not found."),
+                    "{:?}",
+                    read_view(&log_view)
+                );
+            }
+
+            // Basic Circos.
+            {
+                let loaded =
+                    load_page_in(&["Graphics", "Show Genes on Chromosome"], "Basic Circos");
+                super::setup(&loaded.builder, &window, "Basic Circos")
+                    .expect("Basic Circos setup should find all widgets");
+                let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+                let feature_entry: gtk::Entry = loaded.builder.object("feature_entry").unwrap();
+                let link_entry: gtk::Entry = loaded.builder.object("link_entry").unwrap();
+                let gap_spin: gtk::SpinButton = loaded.builder.object("gap_spin").unwrap();
+                let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                assert_eq!(title_entry.text(), "Basic Circos");
+                assert_eq!(gap_spin.value(), 2.0);
+
+                input_entry.set_text(&chromosomes.to_string_lossy());
+                feature_entry.set_text(&features.to_string_lossy());
+                link_entry.set_text(&circos_links.to_string_lossy());
+                run_button.emit_clicked();
+                let default_output = work.join("BasicCircos.png");
+                let result =
+                    wait_for_result(&result_view, |text| text.starts_with("# Basic Circos"));
+                assert_eq!(
+                    result,
+                    format!(
+                        "# Basic Circos\nChromosomes: 3\nFeatures: 2\nLinks: 1\nOutput: {}\n",
+                        default_output.display()
+                    )
+                );
+                assert!(default_output.is_file());
+                let log = read_view(&log_view);
+                assert!(
+                    log.contains("[BasicCircos] 3 chromosome(s), 2 feature(s), 1 link(s)"),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains(&format!("[BasicCircos] Wrote {}", default_output.display())),
+                    "{log:?}"
+                );
+                assert!(log.contains("[BasicCircos] Done."), "{log:?}");
+            }
+
+            // Map Genes on Genome from Sequence Files.
+            {
+                let loaded = load_page_in(
+                    &["Graphics", "Show Genes on Chromosome"],
+                    "Map Genes on Genome from Sequence Files",
+                );
+                super::setup(
+                    &loaded.builder,
+                    &window,
+                    "Map Genes on Genome from Sequence Files",
+                )
+                .expect("Map Genes setup should find all widgets");
+                let genes_entry: gtk::Entry = loaded.builder.object("genes_entry").unwrap();
+                let genome_entry: gtk::Entry = loaded.builder.object("genome_entry").unwrap();
+                let table_entry: gtk::Entry = loaded.builder.object("table_entry").unwrap();
+                let evalue_entry: gtk::Entry = loaded.builder.object("evalue_entry").unwrap();
+                let labels_check: gtk::CheckButton = loaded.builder.object("labels_check").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                assert!(labels_check.is_active());
+
+                let hits_path = work.join("hits.tsv");
+                genes_entry.set_text(&genes_fasta.to_string_lossy());
+                genome_entry.set_text(&genome_fasta.to_string_lossy());
+                table_entry.set_text(&hits_path.to_string_lossy());
+                run_button.emit_clicked();
+                let default_output = work.join("GenesOnGenome.png");
+                let result = wait_for_result(&result_view, |text| {
+                    text.starts_with("# Map Genes on Genome from Sequence Files")
+                });
+                let prefix = format!(
+                    "# Map Genes on Genome from Sequence Files\nGenes mapped: 1\nImage: {}\nTable: {}\n\n",
+                    default_output.display(),
+                    hits_path.display()
+                );
+                assert!(result.starts_with(&prefix), "{result:?}");
+                assert!(result.contains("GeneA\tchr1\t"), "{result:?}");
+                assert!(default_output.is_file());
+                assert!(hits_path.is_file());
+                let log = read_view(&log_view);
+                assert!(log.contains("[MapGenes] Running BLAST ..."), "{log:?}");
+                assert!(log.contains("[MapGenes] 1 gene(s) mapped"), "{log:?}");
+                assert!(
+                    log.contains(&format!("[MapGenes] Wrote {}", hits_path.display())),
+                    "{log:?}"
+                );
+                assert!(
+                    log.contains(&format!("[MapGenes] Wrote {}", default_output.display())),
+                    "{log:?}"
+                );
+                assert!(log.contains("[MapGenes] Done."), "{log:?}");
+
+                evalue_entry.set_text("not-a-number");
+                log_view.buffer().set_text("");
+                run_button.emit_clicked();
+                assert!(
+                    read_view(&log_view).contains("[MapGenes] Error: invalid E-value."),
+                    "{:?}",
+                    read_view(&log_view)
+                );
+            }
+
             let _ = std::fs::remove_dir_all(&work);
         }
 

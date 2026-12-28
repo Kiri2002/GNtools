@@ -618,6 +618,28 @@ environment variables point the relevant pages at non-default installations:
   Optional motif numbers/sequence names, title and max-motif filtering,
   default `MotifPattern.png` output, logs and Result text follow the Python
   page.
+- **Gene Location Visualize (Basic)** is ported end-to-end: chromosome bars,
+  gene ticks, rotated gene labels, optional header and labels, default
+  `GeneLocation.png` output, logs and Result text follow the Python page.
+- **Circle Gene View** draws chromosome wedges and gene ticks on a circular
+  ideogram from the same gene table, with optional labels and title, default
+  `CircleGeneView.png` output, and Python-compatible logs/Result text.
+- **Gene Location Visualize from GTF/GFF** reads gene, mRNA or both feature
+  levels from GFF3/GTF annotations, draws coloured feature intervals and
+  labels, and keeps the `Gene` / `mRNA` / `Both` dropdown, default
+  `GeneLocationGXF.png` output, logs and Result text.
+- **Gene Location Visualize (Advanced)** draws chromosome bars with coloured
+  triangular gene markers, optional chromosome lengths, gene colour maps,
+  curved gene links and chromosome heat strips; it retains the optional-file
+  validation, default `GeneLocationAdvanced.png` output, counts and logs.
+- **Basic Circos** draws circular chromosomes, radial feature marks and
+  optional curved links with adjustable chrome gap, default `BasicCircos.png`
+  output and Python-compatible malformed-line logs/Result text.
+- **Map Genes on Genome from Sequence Files** runs the project's in-process
+  LOSAT `blastn` search, keeps the best hit per query, writes the optional
+  TSV table, and draws the chromosome map with gene labels. Default
+  `GenesOnGenome.png` output, the table preview and Result/Log text follow the
+  Python page.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -887,6 +909,12 @@ requirement for porting.
   Matplotlib, so font metrics, spacing and tick styling can differ. Parsed
   coordinates, domain colours, labels and default output names follow the
   Python pages; Newick ordering uses the project's existing tree parser.
+- The Show Genes on Chromosome pages use Cairo instead of Matplotlib; the
+  circular views use fixed square canvases instead of Matplotlib's tight
+  bounding boxes, so dimensions and outer margins can differ. Map Genes uses
+  LOSAT's in-process `blastn` engine rather than external NCBI BLAST+, so
+  alignment bitscores/e-values can differ while the best-hit table schema and
+  plotting behavior are preserved.
 - eggNOG database inspection reads SQLite metadata via the local `sqlite3` CLI
   when available; database installation and mapper execution run external
   `download_eggnog_data.py` and `emapper.py` processes. KEGG enrichment and map
@@ -923,12 +951,15 @@ Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
 Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
 Heatmap, Prepare TGA Info. Files, eFP Browser, Multiple eFP Browser, Parse MAST
 XML File, Simple PlantCARE Classify, Basic Biosequence View, Simple Tree View,
-Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite)), Visualize Domain
-Pattern (from NCBI Batch-CDD), Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up
-to Any Sets), UpSet Plot (Batch), Venn (Up to Six Sets), Visualize Pfam Result
-(from InterPro Web), Visualize Gene Structure (from GTF/GFF3 File), Gene
-Structure View (Advanced), Simple HMM Search, NCBI Sequence Download (Basic),
-Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
+Gene Location Visualize (Advanced), Gene Location Visualize from GTF/GFF, Map
+Genes on Genome from Sequence Files, Gene Location Visualize (Basic), Circle
+Gene View, Basic Circos, Visualize Motif Pattern (from meme.xml/mast.xml(MEME
+suite)), Visualize Domain Pattern (from NCBI Batch-CDD), Unrooted Tree Viz,
+Newick SubTree, UpSet Plot (Up to Any Sets), UpSet Plot (Batch), Venn (Up to
+Six Sets), Visualize Pfam Result (from InterPro Web), Visualize Gene Structure
+(from GTF/GFF3 File), Gene Structure View (Advanced), Simple HMM Search, NCBI
+Sequence Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart
+Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
 Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
 to Protein, Six Frame Translate, GO Term Parse, GO Level Count, GO Level
