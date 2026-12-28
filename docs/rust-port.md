@@ -877,3 +877,41 @@ and `GFile` values as the standard `text/uri-list` deserializer. Suggested
 output paths use drive-aware basename/dirname/splitext rules, and `~` expands
 from `USERPROFILE` (then `HOMEDRIVE`/`HOMEPATH`) when `HOME` is absent, as when
 Explorer launches the executable.
+
+### Local Windows cross-build
+
+On Linux the Windows artifact can be built without a Windows VM by pairing
+`mingw-w64-gcc` with the same MSYS2 UCRT64 packages that the workflow installs.
+For example, an Arch Linux host can extract the
+`mingw-w64-ucrt-x86_64-*` packages for GTK 4, libadwaita, icon themes,
+librsvg, gsettings-desktop-schemas, shared-mime-info and binutils into an
+ignored prefix under `build/windows-x64-cross/root/ucrt64`, and keep the x64
+MSVC runtime DLLs from Microsoft's VC++ redistributable in
+`build/windows-x64-cross/msvc-runtime`. A Rust toolchain with the
+`x86_64-pc-windows-gnu` target can also live under that build directory.
+
+Point pkg-config at that prefix with target-specific variables, then build and
+package from the repository root:
+
+```bash
+root="$PWD/build/windows-x64-cross/root"
+export PKG_CONFIG_SYSROOT_DIR_x86_64_pc_windows_gnu="$root"
+export PKG_CONFIG_LIBDIR_x86_64_pc_windows_gnu="$root/ucrt64/lib/pkgconfig:$root/ucrt64/share/pkgconfig"
+export CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc
+export CXX_x86_64_pc_windows_gnu=x86_64-w64-mingw32-g++
+export AR_x86_64_pc_windows_gnu=x86_64-w64-mingw32-ar
+export RANLIB_x86_64_pc_windows_gnu=x86_64-w64-mingw32-ranlib
+export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
+
+cargo build --release --target x86_64-pc-windows-gnu
+bash build-aux/fetch-windows-diamond.sh dist/diamond
+MSVC_RUNTIME_DIR="$PWD/build/windows-x64-cross/msvc-runtime" \
+  bash build-aux/package-windows.sh \
+  build/windows-x64-cross/target/x86_64-pc-windows-gnu/release/gntools.exe \
+  dist/gntools-windows-x86_64-portable "$root/ucrt64" \
+  dist/diamond/diamond.exe
+```
+
+When rustup is installed locally, set `RUSTUP_HOME` and `CARGO_HOME` as well.
+On Linux, `package-windows.sh` runs `objdump`, gdk-pixbuf's cache generator and
+`glib-compile-schemas` through Wine, so Wine must be installed.

@@ -88,6 +88,9 @@ Install Rust 1.92+ separately with `rustup` if needed. On other distributions,
 install the equivalent development packages for GTK 4, libadwaita 1.8+ and
 GLib, plus Meson, Ninja, gettext and a C toolchain.
 
+For a local Windows x86_64 cross-build from Linux, see the
+[Windows cross-build notes](docs/rust-port.md#local-windows-cross-build).
+
 The optional validation checks can be run with:
 
 ```bash

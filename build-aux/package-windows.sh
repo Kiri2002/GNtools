@@ -6,6 +6,10 @@
 # The staging directory receives the executable, its complete MinGW DLL
 # dependency closure, gdk-pixbuf loaders plus a relocatable loader cache, and
 # the GTK/GLib/fontconfig data files needed by the portable build.
+#
+# When run on Linux against an extracted MSYS2 UCRT64 prefix, the packaging
+# tools are executed through Wine. Set MSVC_RUNTIME_DIR to a directory holding
+# the Microsoft VC++ runtime DLLs needed by Diamond.
 
 set -euo pipefail
 
@@ -36,6 +40,28 @@ if [[ -n "$diamond_exe" && ! -f "$diamond_exe" ]]; then
     echo "error: Diamond executable not found: $diamond_exe" >&2
     exit 1
 fi
+
+host_os="$(uname -s 2>/dev/null || true)"
+wine_command="${WINE:-wine}"
+run_target_tool() {
+    if [[ "$host_os" == "Linux" ]]; then
+        if ! command -v "$wine_command" >/dev/null 2>&1; then
+            echo "error: Wine is required to run Windows tools on Linux" >&2
+            exit 1
+        fi
+        WINEDEBUG="${WINEDEBUG:--all}" "$wine_command" "$@"
+    else
+        "$@"
+    fi
+}
+
+target_objdump() {
+    if [[ "$host_os" == "Linux" ]] && command -v x86_64-w64-mingw32-objdump >/dev/null 2>&1; then
+        x86_64-w64-mingw32-objdump "$@"
+    else
+        run_target_tool "$prefix/bin/objdump.exe" "$@"
+    fi
+}
 
 rm -rf -- "$stage"
 mkdir -p -- "$stage"
@@ -107,7 +133,7 @@ while ((${#scan_queue[@]} > 0)); do
     current="${scan_queue[0]}"
     scan_queue=("${scan_queue[@]:1}")
     mapfile -t imports < <(
-        "$prefix/bin/objdump.exe" -p "$current" |
+        target_objdump -p "$current" |
             awk '/^[[:space:]]*DLL Name:/ {print $3}'
     )
     for dll in "${imports[@]}"; do
@@ -141,7 +167,11 @@ if [[ -n "$diamond_exe" ]]; then
     for runtime in MSVCP140.dll MSVCP140_1.dll VCRUNTIME140.dll VCRUNTIME140_1.dll; do
         [[ -f "$stage/$runtime" ]] && continue
         source_runtime=""
-        for candidate in "$prefix/bin/$runtime" "$system32/$runtime"; do
+        for candidate in \
+            "$prefix/bin/$runtime" \
+            "${MSVC_RUNTIME_DIR:+$MSVC_RUNTIME_DIR/$runtime}" \
+            "$system32/$runtime"; do
+            [[ -n "$candidate" ]] || continue
             if [[ -f "$candidate" ]]; then
                 source_runtime="$candidate"
                 break
@@ -178,7 +208,7 @@ if [[ -n "$gdk_pixbuf_loaders" ]]; then
         cd -- "$stage"
         GDK_PIXBUF_MODULE_FILE="$cache_relative" \
         GDK_PIXBUF_MODULEDIR="$gdk_pixbuf_loaders" \
-            "$prefix/bin/gdk-pixbuf-query-loaders.exe" --update-cache
+            run_target_tool "$prefix/bin/gdk-pixbuf-query-loaders.exe" --update-cache
     )
     if [[ ! -s "$stage/$cache_relative" ]]; then
         echo "error: gdk-pixbuf loader cache was not generated" >&2
@@ -189,7 +219,7 @@ fi
 if [[ -d "$stage/share/glib-2.0/schemas" ]]; then
     (
         cd -- "$stage"
-        "$prefix/bin/glib-compile-schemas.exe" "share/glib-2.0/schemas"
+        run_target_tool "$prefix/bin/glib-compile-schemas.exe" "share/glib-2.0/schemas"
     )
 fi
 
