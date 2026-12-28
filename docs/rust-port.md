@@ -573,6 +573,12 @@ environment variables point the relevant pages at non-default installations:
   low/mid/high gradient, non-matching pixels remain untouched, and the page
   writes both the recoloured PNG and a Cairo legend as
   `<output>.legend.png`, with the same Result/Log text as Python.
+- **Multiple eFP Browser** is ported end-to-end: optional gene lists skip
+  unknown names, each selected gene gets its own TGA recolouring and
+  `<gene>_eFP.png` file, and a 150-dpi Cairo contact sheet places up to three
+  images per row with per-gene ranges and a shared legend. Default
+  `eFP_Images` output folders, recursive folder creation, logs and Result text follow
+  the Python page.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -833,6 +839,11 @@ requirement for porting.
 - Grouped Distribution Plot uses Cairo and a deterministic LCG for Swarm
   jitter instead of NumPy's PCG64, so Swarm point x-offsets differ. The plot
   types, statistics, figure sizing, colours and logs follow the Python page.
+- The Super HeatMap Browser pages draw colour previews, legends and contact
+  sheets with Cairo instead of Matplotlib, so font metrics, spacing and
+  default tick labels can differ. TGA images are decoded with GdkPixbuf, and
+  the Prepare TGA preview is always written as a PNG regardless of the chosen
+  file extension.
 - eggNOG database inspection reads SQLite metadata via the local `sqlite3` CLI
   when available; database installation and mapper execution run external
   `download_eggnog_data.py` and `emapper.py` processes. KEGG enrichment and map
@@ -867,7 +878,7 @@ Transposition, Trans Value Sum, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
 Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
-Heatmap, Prepare TGA Info. Files, eFP Browser, Simple
+Heatmap, Prepare TGA Info. Files, eFP Browser, Multiple eFP Browser, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID

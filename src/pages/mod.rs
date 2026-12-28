@@ -98,6 +98,7 @@ pub mod kegg_map;
 pub mod layout_heatmap;
 pub mod merge_and_split;
 pub mod msa_viewer;
+pub mod multiple_efp_browser;
 pub mod ncbi_sequence_download_basic;
 pub mod ncbi_smart_mixed_id_fetch;
 pub mod ncbi_utils;
@@ -238,6 +239,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Pretty Table"
             | "Prepare TGA Info. Files"
             | "eFP Browser"
+            | "Multiple eFP Browser"
             | "Primer Check (Simple e-PCR)"
             | "Sequence Manipulate (Rev&Comp)"
             | "SeqLogo"
@@ -365,6 +367,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Pretty Table" => pretty_table::setup(builder, window),
         "Prepare TGA Info. Files" => prepare_tga_info::setup(builder, window),
         "eFP Browser" => efp_browser::setup(builder, window),
+        "Multiple eFP Browser" => multiple_efp_browser::setup(builder, window),
         "Primer Check (Simple e-PCR)" => primer_check::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "SeqLogo" => seqlogo::setup(builder, window),
@@ -11739,6 +11742,115 @@ mod tests {
             run_button.emit_clicked();
             assert!(
                 read_view(&log_view).contains("[eFP] Error: select the TGA image."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Multiple eFP Browser: default all-gene run, gene-list filtering and
+        // missing-input validation.
+        {
+            let work = temp_path("multiple-efp");
+            std::fs::create_dir_all(&work).unwrap();
+            let tga = work.join("samples.tga");
+            super::efp_common::write_test_tga(
+                &tga,
+                2,
+                2,
+                &[[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 0, 0]],
+            );
+            let colors = work.join("colors.tsv");
+            std::fs::write(&colors, "SampleA\t#ff0000\nSampleB\t0,255,0\n").unwrap();
+            let expression = work.join("expression.tsv");
+            std::fs::write(
+                &expression,
+                "gene\tSampleA\tSampleB\nG1\t0\t10\nG2\t10\t0\n",
+            )
+            .unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "HeatMap Illustrator", "Super HeatMap Browser"],
+                "Multiple eFP Browser",
+            );
+            super::setup(&loaded.builder, &window, "Multiple eFP Browser")
+                .expect("Multiple eFP Browser setup should find all widgets");
+            let tga_entry: gtk::Entry = loaded.builder.object("tga_entry").unwrap();
+            let color_entry: gtk::Entry = loaded.builder.object("color_entry").unwrap();
+            let expression_entry: gtk::Entry = loaded.builder.object("expression_entry").unwrap();
+            let genes_entry: gtk::TextView = loaded.builder.object("genes_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            tga_entry.set_text(&tga.to_string_lossy());
+            color_entry.set_text(&colors.to_string_lossy());
+            expression_entry.set_text(&expression.to_string_lossy());
+            run_button.emit_clicked();
+            let default_dir = work.join("eFP_Images");
+            let default_summary = default_dir.join("Multiple_eFP_summary.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Multiple eFP Browser\nImages:")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Multiple eFP Browser\nImages: 2\nFolder: {}\nSummary: {}\n",
+                    default_dir.display(),
+                    default_summary.display()
+                )
+            );
+            assert!(default_dir.join("G1_eFP.png").is_file());
+            assert!(default_dir.join("G2_eFP.png").is_file());
+            assert!(default_summary.is_file());
+            let log = read_view(&log_view);
+            assert!(log.contains("[MultiEFP] Painting genes ..."), "{log:?}");
+            assert!(log.contains("[eFP] 2 sample colour(s)"), "{log:?}");
+            assert!(log.contains("[eFP] 2 gene(s), 2 sample(s)"), "{log:?}");
+            assert!(
+                log.contains(&format!(
+                    "[MultiEFP] G1: 3 pixel(s) -> {}",
+                    default_dir.join("G1_eFP.png").display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[MultiEFP] 2 image(s)"), "{log:?}");
+            assert!(
+                log.contains(&format!("[MultiEFP] Wrote {}", default_summary.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[MultiEFP] Done."), "{log:?}");
+
+            genes_entry.buffer().set_text("G2\nUnknown\n");
+            let filtered_dir = work.join("filtered");
+            output_entry.set_text(&filtered_dir.to_string_lossy());
+            result_view.buffer().set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let filtered_summary = filtered_dir.join("Multiple_eFP_summary.png");
+            let result = wait_for_result(&result_view, |text| text.contains("Images: 1"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Multiple eFP Browser\nImages: 1\nFolder: {}\nSummary: {}\n",
+                    filtered_dir.display(),
+                    filtered_summary.display()
+                )
+            );
+            assert!(!filtered_dir.join("G1_eFP.png").exists());
+            assert!(filtered_dir.join("G2_eFP.png").is_file());
+            assert!(filtered_summary.is_file());
+            assert!(
+                read_view(&log_view).contains("[MultiEFP] Skipped unknown gene(s): Unknown"),
+                "{:?}",
+                read_view(&log_view)
+            );
+
+            tga_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[MultiEFP] Error: select the TGA image."),
                 "{:?}",
                 read_view(&log_view)
             );
