@@ -96,6 +96,7 @@ pub mod json;
 pub mod kegg_enrichment;
 pub mod kegg_map;
 pub mod layout_heatmap;
+pub mod mast_xml;
 pub mod merge_and_split;
 pub mod msa_viewer;
 pub mod multiple_efp_browser;
@@ -105,6 +106,7 @@ pub mod ncbi_utils;
 pub mod newick_subtree;
 pub mod one_step_ml_tree;
 pub mod orf_utils;
+pub mod parse_mast_xml;
 pub mod prepare_tga_info;
 pub mod pretty_table;
 pub mod primer_check;
@@ -238,6 +240,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Simple HMM Search"
             | "Pretty Table"
             | "Prepare TGA Info. Files"
+            | "Parse MAST XML File"
             | "eFP Browser"
             | "Multiple eFP Browser"
             | "Primer Check (Simple e-PCR)"
@@ -366,6 +369,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Simple HMM Search" => simple_hmm_search::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Prepare TGA Info. Files" => prepare_tga_info::setup(builder, window),
+        "Parse MAST XML File" => parse_mast_xml::setup(builder, window),
         "eFP Browser" => efp_browser::setup(builder, window),
         "Multiple eFP Browser" => multiple_efp_browser::setup(builder, window),
         "Primer Check (Simple e-PCR)" => primer_check::setup(builder, window),
@@ -11851,6 +11855,106 @@ mod tests {
             run_button.emit_clicked();
             assert!(
                 read_view(&log_view).contains("[MultiEFP] Error: select the TGA image."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Parse MAST XML File: default stem outputs, directory outputs and
+        // missing-input validation.
+        {
+            let work = temp_path("mast-parse");
+            std::fs::create_dir_all(&work).unwrap();
+            let xml = work.join("result.xml");
+            std::fs::write(
+                &xml,
+                r#"<MAST version="5"><sequences>
+<sequence name="seq1" length="100"><seg from="1" to="100">
+<hit pos="10" idx="1" match="ACGT"/><hit pos="20" idx="2" match="ACGTAC"/>
+</seg></sequence>
+<sequence name="seq2" length="bad"><seg>
+<hit pos="5" idx="3" match="A"/>
+</seg></sequence>
+<sequence name="no_hits" length="50"/>
+</sequences><motifs>
+<motif db="db" id="m1" alt="m1" length="4" nsites="2" evalue="1e-5"/>
+<motif db="db" id="bad" length="x" nsites="1" evalue="0"/>
+</motifs></MAST>"#,
+            )
+            .unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "BioSequence Structure Illustrator"],
+                "Parse MAST XML File",
+            );
+            super::setup(&loaded.builder, &window, "Parse MAST XML File")
+                .expect("Parse MAST XML setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let region_entry: gtk::Entry = loaded.builder.object("region_entry").unwrap();
+            let sequence_entry: gtk::Entry = loaded.builder.object("sequence_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&xml.to_string_lossy());
+            run_button.emit_clicked();
+            let default_region = work.join("result_MotifRegion.tab");
+            let default_sequence = work.join("result_SequenceInfo.tab");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Parse MAST XML File")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Parse MAST XML File\nSequence hits: 3\nMotif regions: 3\nMotifs: 1\nMotif region table: {}\nSequence info table: {}\n",
+                    default_region.display(),
+                    default_sequence.display()
+                )
+            );
+            assert!(default_region.is_file());
+            assert!(default_sequence.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[MastParse] Parsing {} ...", xml.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[MastParse] 3 sequence(s), 1 motif(s), 3 hit(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[MastParse] Wrote {}", default_region.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[MastParse] Wrote {}", default_sequence.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[MastParse] Done."), "{log:?}");
+
+            region_entry.set_text(&work.to_string_lossy());
+            sequence_entry.set_text(&work.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let directory_region = work.join("MastMotifRegion.tab");
+            let directory_sequence = work.join("MastSequenceInfo.tab");
+            let result = wait_for_result(&result_view, |text| text.contains("MastMotifRegion.tab"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Parse MAST XML File\nSequence hits: 3\nMotif regions: 3\nMotifs: 1\nMotif region table: {}\nSequence info table: {}\n",
+                    directory_region.display(),
+                    directory_sequence.display()
+                )
+            );
+            assert!(directory_region.is_file());
+            assert!(directory_sequence.is_file());
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[MastParse] Error: select a MAST XML file."),
                 "{:?}",
                 read_view(&log_view)
             );

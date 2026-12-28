@@ -579,6 +579,11 @@ environment variables point the relevant pages at non-default installations:
   images per row with per-gene ranges and a shared legend. Default
   `eFP_Images` output folders, recursive folder creation, logs and Result text follow
   the Python page.
+- **Parse MAST XML File** is ported end-to-end: MAST XML sequence hits and
+  motif records are read with `roxmltree`, the motif-region and sequence/motif
+  tables use the same headers, column order and `Motif-<idx>` names as Python,
+  and default `<stem>_MotifRegion.tab`/`<stem>_SequenceInfo.tab` outputs,
+  directory handling, root-tag warnings and Result/Log text are preserved.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -878,7 +883,8 @@ Transposition, Trans Value Sum, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
 Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
-Heatmap, Prepare TGA Info. Files, eFP Browser, Multiple eFP Browser, Simple
+Heatmap, Prepare TGA Info. Files, eFP Browser, Multiple eFP Browser, Parse MAST
+XML File, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
