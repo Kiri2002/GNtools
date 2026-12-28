@@ -877,6 +877,24 @@ fn preview_file(path: &str, limit: usize) -> String {
     preview
 }
 
+fn load_selection_file(selection_textview: &gtk::TextView, log_view: &gtk::TextView, path: &Path) {
+    match fs::read_to_string(path) {
+        Ok(content) => {
+            selection_textview.buffer().set_text(&content);
+            append_log(
+                log_view,
+                &format!("[GOEnrich] Loaded selection set: {}", path.display()),
+            );
+        }
+        Err(error) => {
+            append_log(
+                log_view,
+                &format!("[GOEnrich] Cannot read selection file: {error}"),
+            );
+        }
+    }
+}
+
 #[allow(deprecated)]
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String> {
     let obo_entry = widget::<gtk::Entry>(builder, "obo_entry")?;
@@ -921,6 +939,75 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         super::file_chooser::ChooserMode::Folder,
         "Select Output Directory",
     );
+    {
+        let entry = obo_entry.clone();
+        crate::file_drop::attach_file_drop_target(&obo_entry, move |files| {
+            let Some(path) = files.into_iter().next().and_then(|file| file.path()) else {
+                return false;
+            };
+            if path.is_dir() {
+                return false;
+            }
+            entry.set_text(&path.to_string_lossy());
+            true
+        });
+    }
+    {
+        let entry = query2go_entry.clone();
+        crate::file_drop::attach_file_drop_target(&query2go_entry, move |files| {
+            let Some(path) = files.into_iter().next().and_then(|file| file.path()) else {
+                return false;
+            };
+            if path.is_dir() {
+                return false;
+            }
+            entry.set_text(&path.to_string_lossy());
+            true
+        });
+    }
+    {
+        let entry = output_dir_entry.clone();
+        crate::file_drop::attach_file_drop_target(&output_dir_entry, move |files| {
+            let Some(path) = files.into_iter().next().and_then(|file| file.path()) else {
+                return false;
+            };
+            let directory = if path.is_dir() {
+                path
+            } else {
+                path.parent().map(Path::to_path_buf).unwrap_or(path)
+            };
+            entry.set_text(&directory.to_string_lossy());
+            true
+        });
+    }
+    {
+        let selection = selection_textview.clone();
+        let log_view = log_textview.clone();
+        crate::file_drop::attach_file_drop_target(&selection_textview, move |files| {
+            let Some(path) = files.into_iter().next().and_then(|file| file.path()) else {
+                return false;
+            };
+            if !path.is_file() {
+                return false;
+            }
+            load_selection_file(&selection, &log_view, &path);
+            true
+        });
+        let buffer = selection_textview.buffer();
+        let text_target = gtk::DropTarget::new(glib::Type::STRING, gtk::gdk::DragAction::COPY);
+        text_target.connect_drop(move |_target, value, _x, _y| {
+            let Ok(text) = value.get::<String>() else {
+                return false;
+            };
+            let text = text.trim();
+            if text.is_empty() {
+                return false;
+            }
+            buffer.set_text(text);
+            true
+        });
+        selection_textview.add_controller(text_target);
+    }
 
     let default_obo = default_go_basic_path();
     if obo_entry.text().trim().is_empty() && default_obo.is_file() {
@@ -1004,21 +1091,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 let Some(path) = file.path() else {
                     return;
                 };
-                match fs::read_to_string(&path) {
-                    Ok(content) => {
-                        selection_textview.buffer().set_text(&content);
-                        append_log(
-                            &log_view,
-                            &format!("[GOEnrich] Loaded selection set: {}", path.display()),
-                        );
-                    }
-                    Err(error) => {
-                        append_log(
-                            &log_view,
-                            &format!("[GOEnrich] Cannot read selection file: {error}"),
-                        );
-                    }
-                }
+                load_selection_file(&selection_textview, &log_view, &path);
             });
         });
     }

@@ -1,8 +1,12 @@
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+
 use adw::prelude::*;
 use gtk::{gio, glib};
 
 use crate::window::GntoolsWindow;
 
+mod file_drop;
+mod logging;
 mod menu;
 mod page_loader;
 mod pages;
@@ -109,6 +113,7 @@ fn main() -> glib::ExitCode {
         .build();
 
     app.connect_startup(|app| {
+        file_drop::install_cf_hdrop_deserializer();
         glib::set_application_name(APP_NAME);
         gtk::Window::set_default_icon_name(APP_ID);
 
@@ -131,7 +136,7 @@ fn main() -> glib::ExitCode {
 
         let preferences = gio::SimpleAction::new("preferences", None);
         preferences.connect_activate(|_, _| {
-            println!("app.preferences action activated");
+            logging::stdout(format_args!("app.preferences action activated"));
         });
         app.add_action(&preferences);
 
@@ -188,7 +193,10 @@ fn main() -> glib::ExitCode {
         window.build_shell();
         gtk::prelude::GtkWindowExt::set_icon_name(&window, Some(APP_ID));
         gtk::prelude::GtkWindowExt::present(&window);
-        println!("[GNtools-rs] Window ready (pid {}).", std::process::id());
+        logging::stdout(format_args!(
+            "[GNtools-rs] Window ready (pid {}).",
+            std::process::id()
+        ));
     });
 
     app.run()

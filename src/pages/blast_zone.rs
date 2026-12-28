@@ -2667,7 +2667,7 @@ fn open_file_with_default_app(path: &str) {
         Command::new("xdg-open").arg(path).spawn()
     };
     if let Err(error) = result {
-        eprintln!("Failed to open file: {error}");
+        crate::logging::stderr(format_args!("Failed to open file: {error}"));
     }
 }
 

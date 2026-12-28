@@ -861,3 +861,9 @@ plus a relative `loaders.cache`, and license notices into one folder. At
 startup the Windows build points `GTK_DATA_PREFIX`, `XDG_DATA_DIRS`,
 `GSETTINGS_SCHEMA_DIR`, `GDK_PIXBUF_MODULE_FILE` and `FONTCONFIG_FILE` at the
 files shipped beside the executable when present.
+
+The Windows binary uses the GUI subsystem, so it does not open a console
+window. GTK's Win32 backend exposes Explorer file drags through the OLE
+`application/x.windows.CF_HDROP` format instead of `text/uri-list`; the Windows
+build registers a CF_HDROP deserializer that produces the same `GdkFileList`
+and `GFile` values as the standard `text/uri-list` deserializer.

@@ -117,6 +117,34 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
         super::file_chooser::ChooserMode::Folder,
         "Select eggNOG Database Folder",
     );
+    {
+        let entry = input_entry.clone();
+        crate::file_drop::attach_file_drop_target(&input_entry, move |files| {
+            let Some(path) = files.into_iter().next().and_then(|file| file.path()) else {
+                return false;
+            };
+            if path.is_dir() {
+                return false;
+            }
+            entry.set_text(&path.to_string_lossy());
+            true
+        });
+    }
+    {
+        let entry = output_dir_entry.clone();
+        crate::file_drop::attach_file_drop_target(&output_dir_entry, move |files| {
+            let Some(path) = files.into_iter().next().and_then(|file| file.path()) else {
+                return false;
+            };
+            let directory = if path.is_dir() {
+                path
+            } else {
+                path.parent().map(Path::to_path_buf).unwrap_or(path)
+            };
+            entry.set_text(&directory.to_string_lossy());
+            true
+        });
+    }
     stop_button.set_sensitive(false);
     cpu_spin.set_value(max_threads() as f64);
 

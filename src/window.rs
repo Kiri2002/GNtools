@@ -241,7 +241,9 @@ impl GntoolsWindow {
         F: Fn(&GntoolsWindow) + 'static,
     {
         let Some(trigger) = gtk::ShortcutTrigger::parse_string(accelerator) else {
-            eprintln!("[GNtools-rs] Invalid shortcut accelerator: {accelerator}");
+            crate::logging::stderr(format_args!(
+                "[GNtools-rs] Invalid shortcut accelerator: {accelerator}"
+            ));
             return;
         };
         let weak: glib::WeakRef<GntoolsWindow> = self.downgrade();
@@ -441,7 +443,9 @@ impl GntoolsWindow {
                             };
                         }
                         Err(error) => {
-                            eprintln!("[GNtools-rs] Failed to set up '{title}': {error}");
+                            crate::logging::stderr(format_args!(
+                                "[GNtools-rs] Failed to set up '{title}': {error}"
+                            ));
                             return CachedPage {
                                 page: self.placeholder_page(title, path, Some(&error)),
                                 result_notebook: None,
@@ -450,7 +454,9 @@ impl GntoolsWindow {
                     }
                 }
                 Err(error) => {
-                    eprintln!("[GNtools-rs] Failed to load '{title}': {error}");
+                    crate::logging::stderr(format_args!(
+                        "[GNtools-rs] Failed to load '{title}': {error}"
+                    ));
                     return CachedPage {
                         page: self.placeholder_page(title, path, Some(&error)),
                         result_notebook: None,

@@ -113,7 +113,8 @@ cargo test
 - The Windows GitHub Actions artifact (**gntools-windows-x86_64-portable**) is
   a portable folder with the GTK runtime bundled. Extract it and run
   `gntools.exe`; keep the DLL files and the `share/` and `etc/` folders next to
-  the executable.
+  the executable. It is a GUI executable, so no console window opens, and files
+  can be dragged from Explorer onto file input boxes.
 
 ## Configuration
 

@@ -47,7 +47,7 @@ pub fn ui_path(menu_path: &[String], title: &str) -> String {
 pub fn load(menu_path: &[String], title: &str) -> Result<LoadedPage, String> {
     let relative = ui_path(menu_path, title);
     let resource = format!("{PAGES_RESOURCE_PREFIX}/{relative}");
-    println!("[PageLoader] Loading '{title}' <- {resource}");
+    crate::logging::stdout(format_args!("[PageLoader] Loading '{title}' <- {resource}"));
 
     let builder = gtk::Builder::new();
     builder
