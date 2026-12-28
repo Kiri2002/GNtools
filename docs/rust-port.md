@@ -554,6 +554,13 @@ environment variables point the relevant pages at non-default installations:
   to 40 columns, cells are code-point aligned with trailing whitespace trimmed,
   and Previous/Next re-read one page at a time with the same logs and result
   text.
+- **Grouped Distribution Plot** is ported end-to-end: plain or gzipped
+  two-column tables support headers, comments and input/alphabetical group
+  ordering; Bar, Box, Violin and Swarm plots use Python-compatible means,
+  sample SD, SEM, Tukey box statistics and Scott-rule KDEs, with Sem/Sd error
+  bars, matplotlib-like 150-dpi figure sizing, default
+  `GroupedDistribution.png` output, suffix completion and the same logs and
+  result text as Python.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -811,6 +818,9 @@ requirement for porting.
   Cairo and the native Rust engines instead of matplotlib/Pillow; layout and
   font metrics can differ. KEGG map input accepts both `mapXXXXX` and numeric
   `XXXXX` stems while writing `mapXXXXX` output names.
+- Grouped Distribution Plot uses Cairo and a deterministic LCG for Swarm
+  jitter instead of NumPy's PCG64, so Swarm point x-offsets differ. The plot
+  types, statistics, figure sizing, colours and logs follow the Python page.
 - eggNOG database inspection reads SQLite metadata via the local `sqlite3` CLI
   when available; database installation and mapper execution run external
   `download_eggnog_data.py` and `emapper.py` processes. KEGG enrichment and map
@@ -844,7 +854,8 @@ Table Collapse, Table Column selection, Table Row Manipulate, Table
 Transposition, Trans Value Sum, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
-HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
+Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
+Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID

@@ -61,6 +61,7 @@ pub mod go_level_compare;
 pub mod go_level_count;
 pub mod go_regex;
 pub mod go_term_parse;
+pub mod grouped_distribution;
 pub mod gxf_cat;
 pub mod gxf_fix;
 pub mod gxf_gene_density;
@@ -218,6 +219,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "GXF Select"
             | "GXF Sequences Extract"
             | "HeatMap"
+            | "Grouped Distribution Plot"
             | "ID Prefix"
             | "ID Rename"
             | "ID Simplify"
@@ -340,6 +342,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "GXF Select" => gxf_select::setup(builder, window),
         "GXF Sequences Extract" => gxf_sequences_extract::setup(builder, window),
         "HeatMap" => heatmap::setup(builder, window),
+        "Grouped Distribution Plot" => grouped_distribution::setup(builder, window),
         "ID Prefix" => id_prefix::setup(builder, window),
         "ID Rename" => id_rename::setup(builder, window),
         "ID Simplify" => id_simplify::setup(builder, window),
@@ -11462,6 +11465,85 @@ mod tests {
             log_view.buffer().set_text("");
             run_button.emit_clicked();
             assert_eq!(read_view(&log_view), "Error: select an existing file.\n");
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Grouped Distribution Plot: Bar/Box output, option changes and
+        // missing-input validation.
+        {
+            let work = temp_path("grouped-dist");
+            std::fs::create_dir_all(&work).unwrap();
+            let input = work.join("groups.tsv");
+            std::fs::write(
+                &input,
+                "group\tvalue\nA\t1\nA\t2\nA\t3\nB\t2\nB\t3\nB\t4\nC\t5\nC\t6\nC\t7\n",
+            )
+            .unwrap();
+            let loaded = load_page_in(&["Graphics"], "Grouped Distribution Plot");
+            super::setup(&loaded.builder, &window, "Grouped Distribution Plot")
+                .expect("Grouped Distribution setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let header_check: gtk::CheckButton = loaded.builder.object("header_check").unwrap();
+            let order_dropdown: gtk::DropDown = loaded.builder.object("order_dropdown").unwrap();
+            let type_dropdown: gtk::DropDown = loaded.builder.object("type_dropdown").unwrap();
+            let error_dropdown: gtk::DropDown = loaded.builder.object("error_dropdown").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            header_check.set_active(true);
+            run_button.emit_clicked();
+            let default_output = work.join("GroupedDistribution.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Grouped Distribution Plot")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Grouped Distribution Plot\nGroups: 3\nValues: 9\nPlot type: Bar\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[GroupedDist] Plotting {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GroupedDist] 3 group(s), Bar plot"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[GroupedDist] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[GroupedDist] Done."), "{log:?}");
+
+            order_dropdown.set_selected(1);
+            type_dropdown.set_selected(1);
+            error_dropdown.set_selected(1);
+            let custom_output = work.join("box");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Plot type: Box"));
+            let expected_output = custom_output.with_extension("png");
+            assert_eq!(
+                result,
+                format!(
+                    "# Grouped Distribution Plot\nGroups: 3\nValues: 9\nPlot type: Box\nOutput: {}\n",
+                    expected_output.display()
+                )
+            );
+            assert!(expected_output.is_file());
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(read_view(&log_view).contains("[GroupedDist] Error: select a data table."));
             let _ = std::fs::remove_dir_all(&work);
         }
 
