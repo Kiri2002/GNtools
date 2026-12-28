@@ -111,15 +111,17 @@ fn deserialize_cf_hdrop(deserializer: &gdk::ContentDeserializer, _task_data: &mu
         cancellable.as_ref(),
         move |result| {
             if let Err(error) = result {
-                deserializer_for_done.return_error(error);
+                finish_deserializer(deserializer_for_done, Some(error));
                 return;
             }
             let bytes = output_for_done.steal_as_bytes();
             let paths = match parse_cf_hdrop(&bytes) {
                 Ok(paths) => paths,
                 Err(message) => {
-                    deserializer_for_done
-                        .return_error(glib::Error::new(gio::IOErrorEnum::InvalidData, &message));
+                    finish_deserializer(
+                        deserializer_for_done,
+                        Some(glib::Error::new(gio::IOErrorEnum::InvalidData, &message)),
+                    );
                     return;
                 }
             };
@@ -127,10 +129,13 @@ fn deserialize_cf_hdrop(deserializer: &gdk::ContentDeserializer, _task_data: &mu
                 match paths.first() {
                     Some(path) => gio::File::for_path(path).to_value(),
                     None => {
-                        deserializer_for_done.return_error(glib::Error::new(
-                            gio::IOErrorEnum::InvalidData,
-                            "CF_HDROP payload contains no file paths.",
-                        ));
+                        finish_deserializer(
+                            deserializer_for_done,
+                            Some(glib::Error::new(
+                                gio::IOErrorEnum::InvalidData,
+                                "CF_HDROP payload contains no file paths.",
+                            )),
+                        );
                         return;
                     }
                 }
@@ -139,9 +144,27 @@ fn deserialize_cf_hdrop(deserializer: &gdk::ContentDeserializer, _task_data: &mu
                 gdk::FileList::from_array(&files).to_value()
             };
             deserializer_for_done.set_value(value);
-            deserializer_for_done.return_success();
+            finish_deserializer(deserializer_for_done, None);
         },
     );
+}
+
+fn finish_deserializer(deserializer: gdk::ContentDeserializer, error: Option<glib::Error>) {
+    match error {
+        Some(error) => deserializer.return_error(error),
+        None => deserializer.return_success(),
+    }
+    // GTK's deserializer protocol hands the callback reference to the idle
+    // source that emits the completion callback. The gtk-rs registration
+    // wrapper owns and drops one reference itself, so retain this clone for
+    // that idle source instead of dropping it here.
+    std::mem::forget(deserializer);
+}
+
+fn register_cf_hdrop_types() {
+    for type_ in [gdk::FileList::static_type(), gio::File::static_type()] {
+        gdk::content_register_deserializer::<(), _>(CF_HDROP_MIME, type_, deserialize_cf_hdrop);
+    }
 }
 
 pub(crate) fn install_cf_hdrop_deserializer() {
@@ -149,16 +172,15 @@ pub(crate) fn install_cf_hdrop_deserializer() {
         return;
     }
     static ONCE: std::sync::Once = std::sync::Once::new();
-    ONCE.call_once(|| {
-        for type_ in [gdk::FileList::static_type(), gio::File::static_type()] {
-            gdk::content_register_deserializer::<(), _>(CF_HDROP_MIME, type_, deserialize_cf_hdrop);
-        }
-    });
+    ONCE.call_once(register_cf_hdrop_types);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+    use std::time::{Duration, Instant};
 
     fn payload(paths: &[&str], wide: bool, offset: usize) -> Vec<u8> {
         let mut bytes = vec![0u8; offset];
@@ -211,5 +233,54 @@ mod tests {
         let mut invalid = payload(&[], true, 20);
         invalid[0..4].copy_from_slice(&999u32.to_le_bytes());
         assert!(parse_cf_hdrop(&invalid).is_err());
+    }
+
+    #[test]
+    fn registered_deserializer_returns_file_list_and_file() {
+        register_cf_hdrop_types();
+        for (type_, check_file_list) in [
+            (gdk::FileList::static_type(), true),
+            (gio::File::static_type(), false),
+        ] {
+            let path = if cfg!(windows) {
+                r"C:\Users\Kiri\file.fa"
+            } else {
+                "/tmp/gntools-file.fa"
+            };
+            let data = payload(&[path], true, 20);
+            let stream = gio::MemoryInputStream::from_bytes(&glib::Bytes::from_owned(data));
+            let result: Rc<RefCell<Option<Result<glib::Value, glib::Error>>>> =
+                Rc::new(RefCell::new(None));
+            let result_for_done = result.clone();
+            gdk::content_deserialize_async(
+                &stream,
+                CF_HDROP_MIME,
+                type_,
+                glib::Priority::DEFAULT,
+                None::<&gio::Cancellable>,
+                move |deserialized| {
+                    *result_for_done.borrow_mut() = Some(deserialized);
+                },
+            );
+            let context = glib::MainContext::default();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while result.borrow().is_none() && Instant::now() < deadline {
+                while context.iteration(false) {}
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            let value = result
+                .borrow_mut()
+                .take()
+                .expect("deserializer callback should run")
+                .expect("CF_HDROP should deserialize");
+            if check_file_list {
+                let files = value.get::<gdk::FileList>().unwrap().files();
+                assert_eq!(files.len(), 1);
+                assert_eq!(files[0].path().unwrap(), PathBuf::from(path));
+            } else {
+                let file = value.get::<gio::File>().unwrap();
+                assert_eq!(file.path().unwrap(), PathBuf::from(path));
+            }
+        }
     }
 }
