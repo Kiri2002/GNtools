@@ -57,6 +57,8 @@ pub mod genbank_info_extract;
 pub mod genbank_to_fasta;
 pub mod genbank_utils;
 pub mod gene_family_structure;
+pub mod gene_structure_common;
+pub mod gene_structure_gxf;
 pub mod go_annotation;
 pub mod go_bingo;
 pub mod go_charts;
@@ -279,6 +281,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Volcano Plot"
             | "Visualize Domain Pattern (from NCBI Batch-CDD)"
             | "Visualize Pfam Result (from InterPro Web)"
+            | "Visualize Gene Structure (from GTF/GFF3 File)"
             | "Zip Utils"
             | "Zip Utils (split volumes)"
     )
@@ -413,6 +416,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Volcano Plot" => volcano_plot::setup(builder, window),
         "Visualize Domain Pattern (from NCBI Batch-CDD)" => cdd_domain_view::setup(builder, window),
         "Visualize Pfam Result (from InterPro Web)" => interpro_pfam_view::setup(builder, window),
+        "Visualize Gene Structure (from GTF/GFF3 File)" => {
+            gene_structure_gxf::setup(builder, window)
+        }
         "Zip Utils" => zip_utils::setup(builder, window),
         "Zip Utils (split volumes)" => zip_utils::setup_split(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
@@ -12348,6 +12354,109 @@ mod tests {
             run_button.emit_clicked();
             assert!(
                 read_view(&log_view).contains("[PfamView] Error: select the TSV file."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Visualize Gene Structure (GTF/GFF3): default output, gene filtering
+        // and validation.
+        {
+            let work = temp_path("gene-structure");
+            std::fs::create_dir_all(&work).unwrap();
+            let gff = work.join("annotation.gff3");
+            std::fs::write(
+                &gff,
+                concat!(
+                    "##gff-version 3\n",
+                    "chr1\t.\tgene\t100\t900\t.\t+\t.\tID=G1\n",
+                    "chr1\t.\tmRNA\t100\t900\t.\t+\t.\tID=T1;Parent=G1\n",
+                    "chr1\t.\texon\t100\t200\t.\t+\t.\tParent=T1\n",
+                    "chr1\t.\texon\t300\t900\t.\t+\t.\tParent=T1\n",
+                    "chr1\t.\tmRNA\t100\t900\t.\t+\t.\tID=T2;Parent=G1\n",
+                    "chr1\t.\texon\t100\t350\t.\t+\t.\tParent=T2\n",
+                    "chr1\t.\texon\t500\t900\t.\t+\t.\tParent=T2\n",
+                    "chr2\t.\tgene\t50\t400\t.\t-\t.\tID=G2\n",
+                    "chr2\t.\tmRNA\t50\t400\t.\t-\t.\tID=T3;Parent=G2\n",
+                    "chr2\t.\texon\t50\t200\t.\t-\t.\tParent=T3\n",
+                    "chr2\t.\texon\t250\t400\t.\t-\t.\tParent=T3\n",
+                ),
+            )
+            .unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "BioSequence Structure Illustrator"],
+                "Visualize Gene Structure (from GTF/GFF3 File)",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Visualize Gene Structure (from GTF/GFF3 File)",
+            )
+            .expect("Gene Structure GTF/GFF setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let ids_textview: gtk::TextView = loaded.builder.object("ids_textview").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            assert_eq!(title_entry.text(), "Gene Structure");
+
+            input_entry.set_text(&gff.to_string_lossy());
+            run_button.emit_clicked();
+            let default_output = work.join("GeneStructure.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Visualize Gene Structure (from GTF/GFF3 File)")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Visualize Gene Structure (from GTF/GFF3 File)\nGenes: 2\nTranscripts: 3\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[GeneStructure] Reading {} ...", gff.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GeneStructure] 2 gene(s), 3 transcript(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[GeneStructure] Wrote {}",
+                    default_output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[GeneStructure] Done."), "{log:?}");
+
+            ids_textview.buffer().set_text("G2\n");
+            let filtered_output = work.join("filtered");
+            output_entry.set_text(&filtered_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Genes: 1"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Visualize Gene Structure (from GTF/GFF3 File)\nGenes: 1\nTranscripts: 1\nOutput: {}\n",
+                    work.join("filtered.png").display()
+                )
+            );
+            assert!(work.join("filtered.png").is_file());
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[GeneStructure] Error: select a GTF/GFF annotation."),
                 "{:?}",
                 read_view(&log_view)
             );

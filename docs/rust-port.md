@@ -603,6 +603,10 @@ environment variables point the relevant pages at non-default installations:
   InterProScan TSV rows use Python-compatible column/coordinate validation,
   description fallbacks and optional signature filtering, with the shared
   Cairo domain-track renderer and default `InterProPfamPattern.png` output.
+- **Visualize Gene Structure (from GTF/GFF3 File)** is ported end-to-end:
+  GFF3/GTF transcript models, exon records, strand arrows and transcript
+  labels draw as Cairo transcript rows, with gene/transcript filtering,
+  positive max-gene limits and default `GeneStructure.png` output.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -911,6 +915,7 @@ XML File, Simple PlantCARE Classify, Basic Biosequence View, Simple Tree View,
 Visualize Domain Pattern (from NCBI Batch-CDD), Unrooted Tree Viz, Newick
 SubTree, UpSet Plot (Up to Any Sets), UpSet Plot (Batch), Venn (Up to Six Sets),
 Visualize Pfam Result (from InterPro Web),
+Visualize Gene Structure (from GTF/GFF3 File),
 Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
