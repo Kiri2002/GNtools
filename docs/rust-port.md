@@ -607,6 +607,11 @@ environment variables point the relevant pages at non-default installations:
   GFF3/GTF transcript models, exon records, strand arrows and transcript
   labels draw as Cairo transcript rows, with gene/transcript filtering,
   positive max-gene limits and default `GeneStructure.png` output.
+- **Gene Structure View (Advanced)** is ported end-to-end: gene-grouped
+  transcript models include exon numbers, minus-strand intron arrows,
+  remapped protein-domain boxes/labels, renaming maps and Newick gene order.
+  Default `GeneStructureAdvanced.png` output, truncation logs and Result text
+  follow the Python page.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -916,6 +921,7 @@ Visualize Domain Pattern (from NCBI Batch-CDD), Unrooted Tree Viz, Newick
 SubTree, UpSet Plot (Up to Any Sets), UpSet Plot (Batch), Venn (Up to Six Sets),
 Visualize Pfam Result (from InterPro Web),
 Visualize Gene Structure (from GTF/GFF3 File),
+Gene Structure View (Advanced),
 Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF

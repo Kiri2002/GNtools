@@ -57,6 +57,7 @@ pub mod genbank_info_extract;
 pub mod genbank_to_fasta;
 pub mod genbank_utils;
 pub mod gene_family_structure;
+pub mod gene_structure_advanced;
 pub mod gene_structure_common;
 pub mod gene_structure_gxf;
 pub mod go_annotation;
@@ -282,6 +283,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Visualize Domain Pattern (from NCBI Batch-CDD)"
             | "Visualize Pfam Result (from InterPro Web)"
             | "Visualize Gene Structure (from GTF/GFF3 File)"
+            | "Gene Structure View (Advanced)"
             | "Zip Utils"
             | "Zip Utils (split volumes)"
     )
@@ -419,6 +421,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Visualize Gene Structure (from GTF/GFF3 File)" => {
             gene_structure_gxf::setup(builder, window)
         }
+        "Gene Structure View (Advanced)" => gene_structure_advanced::setup(builder, window),
         "Zip Utils" => zip_utils::setup(builder, window),
         "Zip Utils (split volumes)" => zip_utils::setup_split(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
@@ -12457,6 +12460,88 @@ mod tests {
             assert!(
                 read_view(&log_view)
                     .contains("[GeneStructure] Error: select a GTF/GFF annotation."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Gene Structure View (Advanced): domain-track output, option defaults
+        // and validation.
+        {
+            let work = temp_path("gene-advanced");
+            std::fs::create_dir_all(&work).unwrap();
+            let gff = work.join("annotation.gff3");
+            std::fs::write(
+                &gff,
+                concat!(
+                    "##gff-version 3\n",
+                    "chr1\t.\tgene\t1000\t2000\t.\t+\t.\tID=G1\n",
+                    "chr1\t.\tmRNA\t1000\t2000\t.\t+\t.\tID=T1;Parent=G1\n",
+                    "chr1\t.\texon\t1000\t1200\t.\t+\t.\tParent=T1\n",
+                    "chr1\t.\texon\t1401\t1800\t.\t+\t.\tParent=T1\n",
+                ),
+            )
+            .unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "BioSequence Structure Illustrator"],
+                "Gene Structure View (Advanced)",
+            );
+            super::setup(&loaded.builder, &window, "Gene Structure View (Advanced)")
+                .expect("Gene Structure Advanced setup should find all widgets");
+            let gxf_entry: gtk::Entry = loaded.builder.object("gxf_entry").unwrap();
+            let exon_check: gtk::CheckButton = loaded.builder.object("exon_check").unwrap();
+            let strand_check: gtk::CheckButton = loaded.builder.object("strand_check").unwrap();
+            let gradient_check: gtk::CheckButton = loaded.builder.object("gradient_check").unwrap();
+            let domain_textview: gtk::TextView = loaded.builder.object("domain_textview").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            assert_eq!(title_entry.text(), "Gene Structure (Advanced)");
+            assert!(exon_check.is_active());
+            assert!(strand_check.is_active());
+            assert!(gradient_check.is_active());
+
+            gxf_entry.set_text(&gff.to_string_lossy());
+            domain_textview.buffer().set_text("T1 10 50 D1\n");
+            run_button.emit_clicked();
+            let default_output = work.join("GeneStructureAdvanced.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Gene Structure View (Advanced)")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Gene Structure View (Advanced)\nGenes: 1\nDomains: 1\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[GeneStructureAdvanced] Drawing ..."),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[GeneStructureAdvanced] 1 gene(s), 1 domain(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!(
+                    "[GeneStructureAdvanced] Wrote {}",
+                    default_output.display()
+                )),
+                "{log:?}"
+            );
+            assert!(log.contains("[GeneStructureAdvanced] Done."), "{log:?}");
+
+            gxf_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[GeneStructureAdvanced] Error: select an annotation."),
                 "{:?}",
                 read_view(&log_view)
             );
