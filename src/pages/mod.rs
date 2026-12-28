@@ -29,6 +29,7 @@ pub mod degs_dist_plot;
 pub mod diamond;
 pub mod discrete_color_scheme;
 pub mod e_genome_walking;
+pub mod efp_common;
 pub mod eggnog_annotation;
 pub mod eggnog_helper;
 pub mod eggnog_mapper_local;
@@ -102,6 +103,7 @@ pub mod ncbi_utils;
 pub mod newick_subtree;
 pub mod one_step_ml_tree;
 pub mod orf_utils;
+pub mod prepare_tga_info;
 pub mod pretty_table;
 pub mod primer_check;
 pub mod protein_align;
@@ -233,6 +235,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Simple MSA Viewer"
             | "Simple HMM Search"
             | "Pretty Table"
+            | "Prepare TGA Info. Files"
             | "Primer Check (Simple e-PCR)"
             | "Sequence Manipulate (Rev&Comp)"
             | "SeqLogo"
@@ -358,6 +361,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
         "Simple HMM Search" => simple_hmm_search::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
+        "Prepare TGA Info. Files" => prepare_tga_info::setup(builder, window),
         "Primer Check (Simple e-PCR)" => primer_check::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "SeqLogo" => seqlogo::setup(builder, window),
@@ -11544,6 +11548,92 @@ mod tests {
             log_view.buffer().set_text("");
             run_button.emit_clicked();
             assert!(read_view(&log_view).contains("[GroupedDist] Error: select a data table."));
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Prepare TGA Info. Files: default/custom outputs and validation.
+        {
+            let work = temp_path("tga-info");
+            std::fs::create_dir_all(&work).unwrap();
+            let tga = work.join("sample.tga");
+            super::efp_common::write_test_tga(
+                &tga,
+                2,
+                2,
+                &[[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 0, 0]],
+            );
+            let loaded = load_page_in(
+                &["Graphics", "HeatMap Illustrator", "Super HeatMap Browser"],
+                "Prepare TGA Info. Files",
+            );
+            super::setup(&loaded.builder, &window, "Prepare TGA Info. Files")
+                .expect("Prepare TGA Info. Files setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let tab_entry: gtk::Entry = loaded.builder.object("tab_entry").unwrap();
+            let png_entry: gtk::Entry = loaded.builder.object("png_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&tga.to_string_lossy());
+            run_button.emit_clicked();
+            let default_tab = work.join("ColorCode.tab.xls");
+            let default_png = work.join("ColorCode.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Prepare TGA Info. Files")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Prepare TGA Info. Files\nColours: 3\nTable: {}\nPreview: {}\n",
+                    default_tab.display(),
+                    default_png.display()
+                )
+            );
+            assert!(default_tab.is_file());
+            assert!(default_png.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[TGA] Reading colours ...")),
+                "{log:?}"
+            );
+            assert!(log.contains("[TGA] 3 unique colour(s)"), "{log:?}");
+            assert!(
+                log.contains(&format!("[TGA] Wrote {}", default_tab.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[TGA] Wrote {}", default_png.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[TGA] Done."), "{log:?}");
+
+            let custom_tab = work.join("custom.tab");
+            let custom_png = work.join("custom.png");
+            tab_entry.set_text(&custom_tab.to_string_lossy());
+            png_entry.set_text(&custom_png.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("custom.tab"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Prepare TGA Info. Files\nColours: 3\nTable: {}\nPreview: {}\n",
+                    custom_tab.display(),
+                    custom_png.display()
+                )
+            );
+            assert!(custom_tab.is_file());
+            assert!(custom_png.is_file());
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[TGA] Error: select the TGA image."),
+                "{:?}",
+                read_view(&log_view)
+            );
             let _ = std::fs::remove_dir_all(&work);
         }
 
