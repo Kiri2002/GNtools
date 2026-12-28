@@ -23,6 +23,7 @@ pub mod blast_zone;
 pub mod blast_zone_core;
 pub mod browse_matrix;
 pub mod bulk_ncbi_sequence_download_advanced;
+pub mod cdd_domain_view;
 pub mod color_picker;
 pub mod complete_orf_predict_batch_mode;
 pub mod complete_partial_orf_predict_single_mode;
@@ -275,6 +276,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Text Block Extract"
             | "Trans Value Sum"
             | "Volcano Plot"
+            | "Visualize Domain Pattern (from NCBI Batch-CDD)"
             | "Zip Utils"
             | "Zip Utils (split volumes)"
     )
@@ -407,6 +409,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Text Block Extract" => text_block_extract::setup(builder, window),
         "Trans Value Sum" => trans_value_sum::setup(builder, window),
         "Volcano Plot" => volcano_plot::setup(builder, window),
+        "Visualize Domain Pattern (from NCBI Batch-CDD)" => cdd_domain_view::setup(builder, window),
         "Zip Utils" => zip_utils::setup(builder, window),
         "Zip Utils (split volumes)" => zip_utils::setup_split(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
@@ -12139,6 +12142,114 @@ mod tests {
             run_button.emit_clicked();
             assert!(
                 read_view(&log_view).contains("[Bioseq] Error: select a sequence file."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Visualize Domain Pattern (NCBI Batch-CDD): all/filtered output and
+        // validation.
+        {
+            let work = temp_path("cdd-view");
+            std::fs::create_dir_all(&work).unwrap();
+            let fasta = work.join("protein.fa");
+            std::fs::write(
+                &fasta,
+                format!(
+                    ">A first\n{}\n>B\n{}\n>C\n{}\n",
+                    "A".repeat(10),
+                    "B".repeat(20),
+                    "C".repeat(30)
+                ),
+            )
+            .unwrap();
+            let cdd = work.join("hits.txt");
+            std::fs::write(
+                &cdd,
+                concat!(
+                    "Query\tx\n",
+                    "Q#1 - >A\tc1\tc2\t1\t5\tc5\tc6\tc7\tKinase\n",
+                    "Q#2 - >A\tc1\tc2\t6\t9\tc5\tc6\tc7\tKinase\n",
+                    "Q#3 - >B\tc1\tc2\t1\t10\tc5\tc6\tc7\tOther\n",
+                    "bad\n",
+                ),
+            )
+            .unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "BioSequence Structure Illustrator"],
+                "Visualize Domain Pattern (from NCBI Batch-CDD)",
+            );
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Visualize Domain Pattern (from NCBI Batch-CDD)",
+            )
+            .expect("CDD Domain View setup should find all widgets");
+            let fasta_entry: gtk::Entry = loaded.builder.object("fasta_entry").unwrap();
+            let cdd_entry: gtk::Entry = loaded.builder.object("cdd_entry").unwrap();
+            let domain_entry: gtk::Entry = loaded.builder.object("domain_entry").unwrap();
+            let keep_check: gtk::CheckButton = loaded.builder.object("keep_check").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            fasta_entry.set_text(&fasta.to_string_lossy());
+            cdd_entry.set_text(&cdd.to_string_lossy());
+            run_button.emit_clicked();
+            let default_output = work.join("CDDDomainPattern.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Visualize Domain Pattern (from NCBI Batch-CDD)")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# Visualize Domain Pattern (from NCBI Batch-CDD)\nSequences: 3\nDomains: 3\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(log.contains("[CDDView] Drawing ..."), "{log:?}");
+            assert!(log.contains("[CDDView] 3 domain hit(s)"), "{log:?}");
+            assert!(
+                log.contains("[CDDView] 3 sequence(s), 3 domain(s)"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[CDDView] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[CDDView] Done."), "{log:?}");
+
+            domain_entry.set_text("Kinase");
+            keep_check.set_active(false);
+            let filtered_output = work.join("filtered");
+            output_entry.set_text(&filtered_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Sequences: 1"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Visualize Domain Pattern (from NCBI Batch-CDD)\nSequences: 1\nDomains: 2\nOutput: {}\n",
+                    work.join("filtered.png").display()
+                )
+            );
+            assert!(work.join("filtered.png").is_file());
+            assert!(
+                read_view(&log_view).contains("[CDDView] 2 domain hit(s)"),
+                "{:?}",
+                read_view(&log_view)
+            );
+
+            fasta_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[CDDView] Error: select the protein FASTA."),
                 "{:?}",
                 read_view(&log_view)
             );

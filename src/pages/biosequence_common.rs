@@ -116,6 +116,44 @@ pub(crate) fn read_sequences(path: &str) -> Result<Vec<(String, i64)>, String> {
     Ok(sequences)
 }
 
+pub(crate) fn read_fasta_lengths(
+    path: &Path,
+) -> Result<(Vec<String>, HashMap<String, i64>), String> {
+    if !path.is_file() {
+        return Err(format!("FASTA file not found: {}", path.display()));
+    }
+    let content = read_universal_text(path)?;
+    let mut order = Vec::new();
+    let mut lengths = HashMap::new();
+    let mut name: Option<String> = None;
+    let mut length = 0i64;
+    for line in content.lines() {
+        if line.starts_with('>') {
+            if let Some(previous) = name.take() {
+                lengths.insert(previous, length);
+            }
+            let header = line[1..].trim();
+            let name_value = header
+                .split_whitespace()
+                .next()
+                .unwrap_or(header)
+                .to_string();
+            order.push(name_value.clone());
+            name = Some(name_value);
+            length = 0;
+        } else {
+            length += line.trim().chars().count() as i64;
+        }
+    }
+    if let Some(previous) = name {
+        lengths.insert(previous, length);
+    }
+    if lengths.is_empty() {
+        return Err("The FASTA file has no records.".to_string());
+    }
+    Ok((order, lengths))
+}
+
 pub(crate) fn read_renaming(path: &str) -> Result<HashMap<String, String>, String> {
     if path.is_empty() {
         return Ok(HashMap::new());
@@ -242,6 +280,14 @@ pub(crate) fn resolve_png_output(input: &Path, value: &str, default_name: &str) 
         path = PathBuf::from(value);
     }
     path
+}
+
+pub(crate) fn split_filter_text(text: &str) -> Vec<String> {
+    text.split(|character: char| character == ',' || character == ';' || character.is_whitespace())
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+        .map(str::to_string)
+        .collect()
 }
 
 fn hsv_to_rgb(hue: f64, saturation: f64, value: f64) -> (f64, f64, f64) {

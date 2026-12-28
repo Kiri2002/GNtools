@@ -594,6 +594,11 @@ environment variables point the relevant pages at non-default installations:
   with rounded/rectangular domain boxes, optional gradient lines, labels and a
   legend. Default `BiosequenceView.png` output, suffix completion, truncation
   logs and Result text follow the Python page.
+- **Visualize Domain Pattern (from NCBI Batch-CDD)** is ported end-to-end:
+  protein FASTA lengths, Batch-CDD concise hit tables, optional short-name
+  filtering and `Keep All Sequences` control the Cairo domain-track figure.
+  Default `CDDDomainPattern.png` output, sequence/domain counts, logs and
+  Result text match the Python page.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -898,9 +903,10 @@ Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
 Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
 Heatmap, Prepare TGA Info. Files, eFP Browser, Multiple eFP Browser, Parse MAST
-XML File, Simple PlantCARE Classify, Basic Biosequence View, Simple
-Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
-UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
+XML File, Simple PlantCARE Classify, Basic Biosequence View, Simple Tree View,
+Visualize Domain Pattern (from NCBI Batch-CDD), Unrooted Tree Viz, Newick
+SubTree, UpSet Plot (Up to Any Sets), UpSet Plot (Batch), Venn (Up to Six Sets),
+Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
 Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
