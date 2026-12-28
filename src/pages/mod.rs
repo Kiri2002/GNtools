@@ -19,6 +19,7 @@ pub mod blast_xml_plots;
 pub mod blast_xml_to_table;
 pub mod blast_zone;
 pub mod blast_zone_core;
+pub mod browse_matrix;
 pub mod bulk_ncbi_sequence_download_advanced;
 pub mod color_picker;
 pub mod complete_orf_predict_batch_mode;
@@ -156,6 +157,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "BLAST Query vs Subject"
             | "BLASTXML to Table"
             | "Blast Zone"
+            | "Browse Matrix (Design Matrix Explorer)"
             | "DEGs Dist Plot"
             | "Discrete Color Scheme Generator"
             | "Remote BLAST (via Web)"
@@ -278,6 +280,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
         "Blast Zone" => blast_zone::setup(builder, window),
+        "Browse Matrix (Design Matrix Explorer)" => browse_matrix::setup(builder, window),
         "DEGs Dist Plot" => degs_dist_plot::setup(builder, window),
         "Discrete Color Scheme Generator" => discrete_color_scheme::setup(builder, window),
         "Remote BLAST (via Web)" => remote_blast::setup(builder, window),
@@ -11391,6 +11394,74 @@ mod tests {
             assert!(
                 read_view(&log_view).contains("[SeqLogo] Error: select an aligned FASTA file.")
             );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Browse Matrix: aligned pages, paging buttons and invalid input.
+        {
+            let work = temp_path("browse-matrix");
+            std::fs::create_dir_all(&work).unwrap();
+            let input = work.join("matrix.tsv");
+            std::fs::write(
+                &input,
+                "#comment\nname\tvalue\textra\nalpha\t1\nbeta\t22\tx\ngamma\t3\textra-long\n",
+            )
+            .unwrap();
+            let loaded = load_page_in(&["Graphics"], "Browse Matrix (Design Matrix Explorer)");
+            super::setup(
+                &loaded.builder,
+                &window,
+                "Browse Matrix (Design Matrix Explorer)",
+            )
+            .expect("Browse Matrix setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let rows_spin: gtk::SpinButton = loaded.builder.object("rows_spin").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let prev_button: gtk::Button = loaded.builder.object("prev_button").unwrap();
+            let next_button: gtk::Button = loaded.builder.object("next_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            rows_spin.set_value(2.0);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Browse Matrix — page 1")
+            });
+            assert_eq!(
+                result,
+                "# Browse Matrix — page 1\n\nname   value  extra\nalpha  1\nbeta   22     x\n"
+            );
+            assert!(!prev_button.is_sensitive());
+            assert!(next_button.is_sensitive());
+            let log = read_view(&log_view);
+            assert!(log.contains("[BrowseMatrix] Page 1 ..."), "{log:?}");
+            assert!(
+                log.contains("[BrowseMatrix] Page 1 shown (more available)."),
+                "{log:?}"
+            );
+
+            next_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Browse Matrix — page 2")
+            });
+            assert_eq!(
+                result,
+                "# Browse Matrix — page 2\n\nname   value  extra\ngamma  3      extra-long\n"
+            );
+            assert!(prev_button.is_sensitive());
+            assert!(!next_button.is_sensitive());
+
+            prev_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Browse Matrix — page 1")
+            });
+            assert!(result.starts_with("# Browse Matrix — page 1\n\n"));
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert_eq!(read_view(&log_view), "Error: select an existing file.\n");
             let _ = std::fs::remove_dir_all(&work);
         }
 
