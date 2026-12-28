@@ -532,6 +532,15 @@ environment variables point the relevant pages at non-default installations:
   comparison labels, Matplotlib-compatible sticky-zero y limits, variable
   figure sizing, a collision-aware legend, default `DEGsDistPlot.png` output,
   drag-and-drop entries, and the same Result/Log totals as Python.
+- **ColorPicker** is ported end-to-end: a GTK colour dialog updates the HEX,
+  0-255 RGB and 0-1 RGB fields and Result text live, and both Copy buttons
+  write the value to the clipboard and log the copy; the initial colour is
+  black.
+- **Discrete Color Scheme Generator** is ported end-to-end: tab-delimited rows
+  receive a golden-angle HSV palette colour per unique value in the selected
+  column, with universal-newline handling, short-line skip logs, default
+  `<input>_colored.tsv` output, a 100k-character result preview, drag-and-drop
+  entries, and Result/Log tabs.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -821,7 +830,8 @@ Prefix, ID Rename, Merge and Split, Table Column Unique, Table Column Collapse,
 Table Collapse, Table Column selection, Table Row Manipulate, Table
 Transposition, Trans Value Sum, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
-Dist Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
+Dist Plot, ColorPicker, Discrete Color Scheme Generator, HeatMap, Basic PCA
+Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID

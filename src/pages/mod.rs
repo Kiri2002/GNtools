@@ -20,11 +20,13 @@ pub mod blast_xml_to_table;
 pub mod blast_zone;
 pub mod blast_zone_core;
 pub mod bulk_ncbi_sequence_download_advanced;
+pub mod color_picker;
 pub mod complete_orf_predict_batch_mode;
 pub mod complete_partial_orf_predict_single_mode;
 pub mod cubic_heatmap;
 pub mod degs_dist_plot;
 pub mod diamond;
+pub mod discrete_color_scheme;
 pub mod e_genome_walking;
 pub mod eggnog_annotation;
 pub mod eggnog_helper;
@@ -146,6 +148,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Batch Translate CDS to Protein"
             | "Basic PCA Analysis"
             | "Bulk NCBI Sequence Download (Advanced)"
+            | "ColorPicker"
             | "Complete ORF Predict (Batch Mode)"
             | "Complete/Partial ORF Predict (Single Mode)"
             | "Cubic HeatMap"
@@ -153,6 +156,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "BLASTXML to Table"
             | "Blast Zone"
             | "DEGs Dist Plot"
+            | "Discrete Color Scheme Generator"
             | "Remote BLAST (via Web)"
             | "Alignment View"
             | "Dot-plot"
@@ -267,11 +271,13 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Complete/Partial ORF Predict (Single Mode)" => {
             complete_partial_orf_predict_single_mode::setup(builder, window)
         }
+        "ColorPicker" => color_picker::setup(builder, window),
         "Cubic HeatMap" => cubic_heatmap::setup(builder, window),
         "BLAST Query vs Subject" => blast_query_vs_subject::setup(builder, window),
         "BLASTXML to Table" => blast_xml_to_table::setup(builder, window),
         "Blast Zone" => blast_zone::setup(builder, window),
         "DEGs Dist Plot" => degs_dist_plot::setup(builder, window),
+        "Discrete Color Scheme Generator" => discrete_color_scheme::setup(builder, window),
         "Remote BLAST (via Web)" => remote_blast::setup(builder, window),
         "Alignment View" | "Dot-plot" | "Imitate NCBI-Web Plot" | "Pileup Graph" => {
             blast_xml_plots::setup(builder, window, title)
@@ -11190,6 +11196,120 @@ mod tests {
                 let _ = std::fs::remove_dir_all(&home);
             }
 
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Color Palette: ColorPicker live colour conversion and copy logging.
+        {
+            let loaded = load_page_in(&["Graphics", "Color Palette"], "ColorPicker");
+            super::setup(&loaded.builder, &window, "ColorPicker")
+                .expect("ColorPicker setup should find all widgets");
+            let hex_entry: gtk::Entry = loaded.builder.object("hex_entry").unwrap();
+            let rgb_entry: gtk::Entry = loaded.builder.object("rgb_entry").unwrap();
+            let normalised_entry: gtk::Entry = loaded.builder.object("normalised_entry").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let container: gtk::Box = loaded.builder.object("color_container").unwrap();
+            let button = container
+                .first_child()
+                .and_then(|child| child.downcast::<gtk::ColorDialogButton>().ok())
+                .expect("ColorPicker should add a colour button");
+
+            assert_eq!(hex_entry.text(), "#000000");
+            assert_eq!(rgb_entry.text(), "0,0,0");
+            assert_eq!(normalised_entry.text(), "0.0000,0.0000,0.0000");
+            assert_eq!(
+                read_view(&result_view),
+                "# ColorPicker\n\nHEX: #000000\nRGB (0-255): 0,0,0\nRGB (0-1): 0.0000, 0.0000, 0.0000\n"
+            );
+
+            button.set_rgba(&gtk::gdk::RGBA::new(1.0, 0.5, 0.0, 1.0));
+            assert_eq!(hex_entry.text(), "#FF8000");
+            assert_eq!(rgb_entry.text(), "255,128,0");
+            assert_eq!(normalised_entry.text(), "1.0000,0.5000,0.0000");
+            let copy_hex: gtk::Button = loaded.builder.object("copy_hex_btn").unwrap();
+            copy_hex.emit_clicked();
+            let copy_rgb: gtk::Button = loaded.builder.object("copy_rgb_btn").unwrap();
+            copy_rgb.emit_clicked();
+            assert_eq!(
+                read_view(&log_view),
+                "[ColorPicker] Copied #FF8000\n[ColorPicker] Copied 255,128,0\n"
+            );
+        }
+
+        // Color Palette: Discrete Color Scheme Generator output, defaults and
+        // validation.
+        {
+            let work = temp_path("color-scheme");
+            std::fs::create_dir_all(&work).unwrap();
+            let input = work.join("counts.tsv");
+            std::fs::write(&input, "A\tx\n\nB\ty\nA\tx\nshort\n").unwrap();
+            let explicit = work.join("colored.tsv");
+            let loaded = load_page_in(
+                &["Graphics", "Color Palette"],
+                "Discrete Color Scheme Generator",
+            );
+            super::setup(&loaded.builder, &window, "Discrete Color Scheme Generator")
+                .expect("Discrete Color Scheme setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let column_spin: gtk::SpinButton = loaded.builder.object("column_spin").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&explicit.to_string_lossy());
+            column_spin.set_value(1.0);
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Discrete Color Scheme")
+            });
+            let expected = "A\tx\t242,85,85\n\nB\ty\t58,110,234\nA\tx\t242,85,85\nshort\n";
+            assert_eq!(std::fs::read_to_string(&explicit).unwrap(), expected);
+            assert!(
+                result.starts_with(&format!(
+                    "# Discrete Color Scheme\nOutput: {}\n\n",
+                    explicit.display()
+                )),
+                "{result:?}"
+            );
+            assert!(result.contains(expected), "{result:?}");
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[ColorScheme] Annotating {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ColorScheme] Skip short line 5"), "{log:?}");
+            assert!(
+                log.contains(&format!("[ColorScheme] Wrote {}", explicit.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[ColorScheme] 2 unique value(s)"), "{log:?}");
+            assert!(log.contains("[ColorScheme] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            output_entry.set_text("");
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let default_output = work.join("counts_colored.tsv");
+            let result = wait_for_result(&result_view, |text| {
+                text.contains(&default_output.display().to_string())
+            });
+            assert!(
+                result.contains(&format!("Output: {}\n", default_output.display())),
+                "{result:?}"
+            );
+            assert_eq!(std::fs::read_to_string(&default_output).unwrap(), expected);
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let log = read_view(&log_view);
+            assert!(
+                log.contains("[ColorScheme] Error: select a table file."),
+                "{log:?}"
+            );
             let _ = std::fs::remove_dir_all(&work);
         }
 
