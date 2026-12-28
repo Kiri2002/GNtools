@@ -726,20 +726,35 @@ fn wrap_page(root: &gtk::Widget, result_notebook: Option<&gtk::Notebook>) -> gtk
     paned.set_shrink_end_child(false);
     paned.set_start_child(Some(&input_scroller));
     paned.set_end_child(Some(notebook));
-    paned.set_position(320);
+    paned.set_position(600);
 
     let positioned = Rc::new(Cell::new(false));
     paned.connect_map(move |paned| {
         if positioned.replace(true) {
             return;
         }
-        let height = paned.height();
-        if height > 0 {
-            let result_height = (height / 3).clamp(180, 420);
-            paned.set_position((height - result_height).max(0));
-        }
+        apply_initial_result_panel_height(paned, 50);
     });
     paned.upcast()
+}
+
+fn apply_initial_result_panel_height(paned: &gtk::Paned, remaining_attempts: u32) {
+    let height = paned.height();
+    if height <= 0 {
+        if remaining_attempts > 0 {
+            let paned = paned.clone();
+            glib::timeout_add_local_once(std::time::Duration::from_millis(10), move || {
+                apply_initial_result_panel_height(&paned, remaining_attempts - 1);
+            });
+        }
+        return;
+    }
+    let result_height = initial_result_panel_height(height);
+    paned.set_position((height - result_height).max(0));
+}
+
+fn initial_result_panel_height(height: i32) -> i32 {
+    (height / 5).clamp(120, 240)
 }
 
 fn wrap_scrolled(root: &gtk::Widget) -> gtk::Widget {
@@ -770,6 +785,18 @@ fn collect_matches(
                 collect_matches(children, &child_path, query, out);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::initial_result_panel_height;
+
+    #[test]
+    fn initial_result_panel_height_is_compact() {
+        assert_eq!(initial_result_panel_height(761), 152);
+        assert_eq!(initial_result_panel_height(400), 120);
+        assert_eq!(initial_result_panel_height(2000), 240);
     }
 }
 
