@@ -29,6 +29,7 @@ pub mod degs_dist_plot;
 pub mod diamond;
 pub mod discrete_color_scheme;
 pub mod e_genome_walking;
+pub mod efp_browser;
 pub mod efp_common;
 pub mod eggnog_annotation;
 pub mod eggnog_helper;
@@ -236,6 +237,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Simple HMM Search"
             | "Pretty Table"
             | "Prepare TGA Info. Files"
+            | "eFP Browser"
             | "Primer Check (Simple e-PCR)"
             | "Sequence Manipulate (Rev&Comp)"
             | "SeqLogo"
@@ -362,6 +364,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Simple HMM Search" => simple_hmm_search::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Prepare TGA Info. Files" => prepare_tga_info::setup(builder, window),
+        "eFP Browser" => efp_browser::setup(builder, window),
         "Primer Check (Simple e-PCR)" => primer_check::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
         "SeqLogo" => seqlogo::setup(builder, window),
@@ -11631,6 +11634,111 @@ mod tests {
             run_button.emit_clicked();
             assert!(
                 read_view(&log_view).contains("[TGA] Error: select the TGA image."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // eFP Browser: gene listing, default image/legend outputs and validation.
+        {
+            let work = temp_path("efp");
+            std::fs::create_dir_all(&work).unwrap();
+            let tga = work.join("samples.tga");
+            super::efp_common::write_test_tga(
+                &tga,
+                2,
+                2,
+                &[[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0]],
+            );
+            let colors = work.join("colors.tsv");
+            std::fs::write(
+                &colors,
+                "SampleA\t#ff0000\nSampleB\t0,255,0\nSampleC\t255,255,0\n",
+            )
+            .unwrap();
+            let expression = work.join("expression.tsv");
+            std::fs::write(&expression, "gene\tSampleA\tSampleB\tSampleC\nG1\t0\t10\n").unwrap();
+            let loaded = load_page_in(
+                &["Graphics", "HeatMap Illustrator", "Super HeatMap Browser"],
+                "eFP Browser",
+            );
+            super::setup(&loaded.builder, &window, "eFP Browser")
+                .expect("eFP Browser setup should find all widgets");
+            let tga_entry: gtk::Entry = loaded.builder.object("tga_entry").unwrap();
+            let color_entry: gtk::Entry = loaded.builder.object("color_entry").unwrap();
+            let expression_entry: gtk::Entry = loaded.builder.object("expression_entry").unwrap();
+            let gene_entry: gtk::Entry = loaded.builder.object("gene_entry").unwrap();
+            let min_entry: gtk::Entry = loaded.builder.object("min_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let list_button: gtk::Button = loaded.builder.object("list_button").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+
+            expression_entry.set_text(&expression.to_string_lossy());
+            list_button.emit_clicked();
+            let listed = read_view(&result_view);
+            assert_eq!(
+                listed,
+                "# eFP Browser\nGenes: 1\nSamples: SampleA, SampleB, SampleC\n\nG1"
+            );
+
+            tga_entry.set_text(&tga.to_string_lossy());
+            color_entry.set_text(&colors.to_string_lossy());
+            gene_entry.set_text("G1");
+            output_entry.set_text("");
+            result_view.buffer().set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let default_output = work.join("G1_eFP.png");
+            let default_legend = work.join("G1_eFP.png.legend.png");
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# eFP Browser\nGene:")
+            });
+            assert_eq!(
+                result,
+                format!(
+                    "# eFP Browser\nGene: G1\nRecoloured pixels: 2\nLegend range: 0 - 10\nImage: {}\nLegend: {}\n",
+                    default_output.display(),
+                    default_legend.display()
+                )
+            );
+            assert!(default_output.is_file());
+            assert!(default_legend.is_file());
+            let log = read_view(&log_view);
+            assert!(log.contains("[eFP] Painting G1 ..."), "{log:?}");
+            assert!(log.contains("[eFP] 3 sample colour(s)"), "{log:?}");
+            assert!(log.contains("[eFP] 1 gene(s), 3 sample(s)"), "{log:?}");
+            assert!(
+                log.contains("[eFP] 1 pixel(s) had no expression value"),
+                "{log:?}"
+            );
+            assert!(log.contains("[eFP] Recoloured 2 pixel(s)"), "{log:?}");
+            assert!(
+                log.contains(&format!("[eFP] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[eFP] Wrote {}", default_legend.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[eFP] Done."), "{log:?}");
+
+            min_entry.set_text("not-a-number");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[eFP] Error: legend bounds must be numbers."),
+                "{:?}",
+                read_view(&log_view)
+            );
+
+            tga_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[eFP] Error: select the TGA image."),
                 "{:?}",
                 read_view(&log_view)
             );

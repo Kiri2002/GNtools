@@ -567,6 +567,12 @@ environment variables point the relevant pages at non-default installations:
   empty-sample prefix, and a 150-dpi Cairo swatch preview lists each RGB
   value. Default `ColorCode.tab.xls` and `ColorCode.png` outputs, directory
   handling, drag-and-drop entries and Result/Log text match the Python page.
+- **eFP Browser** is ported end-to-end: sample-colour and expression tables
+  use Python-compatible row validation, gene listing, and automatic or
+  explicit legend ranges; matched TGA pixels are recoloured through the
+  low/mid/high gradient, non-matching pixels remain untouched, and the page
+  writes both the recoloured PNG and a Cairo legend as
+  `<output>.legend.png`, with the same Result/Log text as Python.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -861,7 +867,7 @@ Transposition, Trans Value Sum, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
 Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, Browse Matrix,
 Grouped Distribution Plot, HeatMap, Basic PCA Analysis, Cubic HeatMap, Layout
-Heatmap, Prepare TGA Info. Files, Simple
+Heatmap, Prepare TGA Info. Files, eFP Browser, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID
