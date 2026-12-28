@@ -541,6 +541,13 @@ environment variables point the relevant pages at non-default installations:
   column, with universal-newline handling, short-line skip logs, default
   `<input>_colored.tsv` output, a 100k-character result preview, drag-and-drop
   entries, and Result/Log tabs.
+- **SeqLogo** is ported end-to-end: equal-length FASTA alignments are parsed
+  with Python-compatible whitespace and newline handling, DNA is detected from
+  the A/C/G/T/U/N/X alphabet, per-column information content stacks sorted
+  letters with the DNA or protein palette, and a 150-dpi Cairo PNG uses the
+  Matplotlib-compatible figure width, axes, title and Position/Bits labels.
+  Default `SeqLogo.png` output, suffix completion, molecule selection, logs and
+  Result/Log text match the Python page.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -830,8 +837,8 @@ Prefix, ID Rename, Merge and Split, Table Column Unique, Table Column Collapse,
 Table Collapse, Table Column selection, Table Row Manipulate, Table
 Transposition, Trans Value Sum, Pretty Table,
 Batch String Replace, Text Block Extract, Expression Plot, Volcano Plot, DEGs
-Dist Plot, ColorPicker, Discrete Color Scheme Generator, HeatMap, Basic PCA
-Analysis, Cubic HeatMap, Layout Heatmap, Simple
+Dist Plot, ColorPicker, Discrete Color Scheme Generator, SeqLogo, HeatMap,
+Basic PCA Analysis, Cubic HeatMap, Layout Heatmap, Simple
 Tree View, Unrooted Tree Viz, Newick SubTree, UpSet Plot (Up to Any Sets),
 UpSet Plot (Batch), Venn (Up to Six Sets), Simple HMM Search, NCBI Sequence
 Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart Mixed-ID

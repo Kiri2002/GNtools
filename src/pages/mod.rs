@@ -112,6 +112,7 @@ pub mod quick_gene_family;
 pub mod quick_protein_anno;
 pub mod regions_between_two_genomes;
 pub mod remote_blast;
+pub mod seqlogo;
 pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
 pub mod simple_enrich;
@@ -230,6 +231,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Pretty Table"
             | "Primer Check (Simple e-PCR)"
             | "Sequence Manipulate (Rev&Comp)"
+            | "SeqLogo"
             | "Sequence Pattern Locate"
             | "Simple q-PCR Summary"
             | "Simple Tree View"
@@ -352,6 +354,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Pretty Table" => pretty_table::setup(builder, window),
         "Primer Check (Simple e-PCR)" => primer_check::setup(builder, window),
         "Sequence Manipulate (Rev&Comp)" => sequence_manipulate::setup(builder, window),
+        "SeqLogo" => seqlogo::setup(builder, window),
         "Sequence Pattern Locate" => sequence_pattern_locate::setup(builder, window),
         "Basic PCA Analysis" => simple_pca::setup(builder, window),
         "Simple q-PCR Summary" => qpcr_summary::setup(builder, window),
@@ -11309,6 +11312,84 @@ mod tests {
             assert!(
                 log.contains("[ColorScheme] Error: select a table file."),
                 "{log:?}"
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // SeqLogo: default output, molecule selection, custom output suffix
+        // and missing-input validation.
+        {
+            let work = temp_path("seqlogo");
+            std::fs::create_dir_all(&work).unwrap();
+            let input = work.join("aligned.fa");
+            std::fs::write(&input, ">a\nACGT\n>b\nACGA\n>c\nACGC\n>d\nACGG\n").unwrap();
+            let loaded = load_page_in(&["Graphics"], "SeqLogo");
+            super::setup(&loaded.builder, &window, "SeqLogo")
+                .expect("SeqLogo setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let molecule_dropdown: gtk::DropDown =
+                loaded.builder.object("molecule_dropdown").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            assert_eq!(title_entry.text(), "Sequence Logo");
+            assert_eq!(molecule_dropdown.selected(), 0);
+
+            input_entry.set_text(&input.to_string_lossy());
+            run_button.emit_clicked();
+            let default_output = work.join("SeqLogo.png");
+            let result = wait_for_result(&result_view, |text| text.starts_with("# SeqLogo"));
+            assert_eq!(
+                result,
+                format!(
+                    "# SeqLogo\nSequences: 4\nPositions: 4\nMolecule: DNA\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(&format!("[SeqLogo] Drawing {} ...", input.display())),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[SeqLogo] 4 sequence(s) of length 4"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains("[SeqLogo] Molecule: DNA, positions: 4"),
+                "{log:?}"
+            );
+            assert!(
+                log.contains(&format!("[SeqLogo] Wrote {}", default_output.display())),
+                "{log:?}"
+            );
+            assert!(log.contains("[SeqLogo] Done."), "{log:?}");
+            assert!(run_button.is_sensitive());
+
+            molecule_dropdown.set_selected(2);
+            let custom_output = work.join("custom");
+            output_entry.set_text(&custom_output.to_string_lossy());
+            result_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Molecule: Protein"));
+            let expected_output = custom_output.with_extension("png");
+            assert_eq!(
+                result,
+                format!(
+                    "# SeqLogo\nSequences: 4\nPositions: 4\nMolecule: Protein\nOutput: {}\n",
+                    expected_output.display()
+                )
+            );
+            assert!(expected_output.is_file());
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[SeqLogo] Error: select an aligned FASTA file.")
             );
             let _ = std::fs::remove_dir_all(&work);
         }
