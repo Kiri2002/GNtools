@@ -924,6 +924,13 @@ environment variables point the relevant pages at non-default installations:
   free 3' overhangs and draws coloured mismatch/insertion blocks. Both pages
   accept pasted path lists or list files, honour the read limit, write 150-dpi
   Cairo PNGs, and report the same Result/Log summaries.
+- **Tree Annotation** (an empty placeholder in the Python menu) is implemented
+  as a Newick annotator: an optional TSV/CSV table supplies leaf and named
+  internal-node annotation text with optional colours; omitted colours get a
+  deterministic palette, clades get translucent background bands, leaves get
+  colour chips, and node names/support values can be shown. The page supports
+  branch-length or cladogram layouts, ladderization, titles, default
+  `TreeAnnotation.png` output and unknown-label warnings.
 - Shared GO parsing, level computation, annotation propagation, Java hash
   ordering and namespace constants live in `src/pages/go_common.rs`; Cairo
   chart rendering lives in `src/pages/go_charts.rs`.
@@ -1015,6 +1022,10 @@ requirement for porting.
   match/mismatch/gap scores and free 3' overhangs; equal-scoring ties can
   resolve differently. Extremely tall alignment figures are rejected with a
   message instead of attempting a huge allocation.
+- The archived Python menu only had an empty Tree Annotation placeholder. The
+  Rust page introduces a focused Newick + annotation-table workflow rather
+  than TBtools' config-driven TreeTreeTree page; figure metrics and clade
+  styling therefore follow the Rust Cairo renderer.
 - Comparative Genomics and MCScanX plot pages use Cairo instead of Matplotlib.
   Parsed data, colours, default output names, validation messages and
   Result/Log text follow the Python pages, but font metrics and outer margins
@@ -1099,7 +1110,9 @@ Correlation Calc,
 Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
-no display is available. The Advanced Circos and Comparative Genomics batch
+no display is available. The Graphics closeout coverage adds Random
+Item/Figure Select, Multi. Ab1 View, Multi. Ab1 Align and Tree Annotation. The
+Advanced Circos and Comparative Genomics batch
 adds Advanced Circos, PPI Predict, Genome Length Filter, Genome Analysis Init,
 Quick Run MCScanX Wrapper, One Step MCScanX, Dual Systemy Plot for MCscanX,
 Text Merge for MCScanX, Multiple Synteny Plot, Text Transformat for

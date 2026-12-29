@@ -117,6 +117,8 @@ cargo test
   Count, GO Level Compare, GO Enrichment, GO Annotation, the BiNGO formatter,
   the eggNOG-mapper helper and local runner, Simple Enrich, Enrichment Bar Plot,
   KEGG Enrichment Analyse and KEGG Pathway Map Illustrate.
+- All pages in the **Graphics** section are available, including Random
+  Item/Figure Select, Multi. Ab1 View, Multi. Ab1 Align and Tree Annotation.
 - All pages in the **Table/Text File Manipulator** group are available,
   including split-volume archive packing and unpacking.
 - The Windows GitHub Actions artifact (**gntools-windows-x86_64-portable**) is

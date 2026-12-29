@@ -98,6 +98,7 @@ src/ui/pages/graphics/multi_ab1_viz/multi_ab1_view.ui
 src/ui/pages/graphics/omic_data_viz/degs_dist_plot.ui
 src/ui/pages/graphics/omic_data_viz/volcano_plot.ui
 src/ui/pages/graphics/random_item_figure_select.ui
+src/ui/pages/graphics/tree_annotation.ui
 src/ui/pages/graphics/show_genes_on_chromosome/basic_circos.ui
 src/ui/pages/graphics/show_genes_on_chromosome/circle_gene_view.ui
 src/ui/pages/graphics/show_genes_on_chromosome/gene_location_visualize_advanced.ui

@@ -113,7 +113,11 @@ dbus-run-session -- cargo test
   with the About group intentionally omitted; keep it and the page UI tree
   consistent when adding or restoring tools.
 - `src/pages/` — one controller module per ported tool, with shared helpers
-  (for example `fasta_index.rs`, `protein_align.rs`, `python_numeric.rs`).
+  (for example `fasta_index.rs`, `protein_align.rs`, `python_numeric.rs`,
+  `ab1_utils.rs`).
+- The **Graphics** sidebar group is fully implemented and tested, including
+  Random Item/Figure Select, Multi. Ab1 View, Multi. Ab1 Align and Tree
+  Annotation.
 - `src/pages/eggnog_engine.rs`, `eggnog_download.rs` and
   `eggnog_taxonomy.tsv` — the built-in eggNOG annotation engine, database
   downloader and embedded taxonomy. They are derived from eggNOG-mapper

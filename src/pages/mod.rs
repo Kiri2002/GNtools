@@ -187,6 +187,7 @@ pub mod table_transposition;
 pub mod tau_calc;
 pub mod text_block_extract;
 pub mod trans_value_sum;
+pub mod tree_annotation;
 pub mod unrooted_tree_view;
 pub mod upset_plot;
 pub mod upset_plot_batch;
@@ -223,6 +224,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Pileup Graph"
             | "Reciprocal BLAST"
             | "The Best ID Converter"
+            | "Tree Annotation"
             | "Regions Between Two Genomes"
             | "Quick Protein Anno"
             | "Quick Gene Family Identification"
@@ -381,6 +383,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         }
         "Reciprocal BLAST" => blast_reciprocal::setup(builder, window),
         "The Best ID Converter" => best_id_converter::setup(builder, window),
+        "Tree Annotation" => tree_annotation::setup(builder, window),
         "Regions Between Two Genomes" => regions_between_two_genomes::setup(builder, window),
         "Quick Protein Anno" => quick_protein_anno::setup(builder, window),
         "Quick Gene Family Identification" => quick_gene_family::setup(builder, window),
@@ -781,6 +784,42 @@ mod tests {
         ] {
             assert!(super::is_implemented(title), "{title} must be implemented");
         }
+    }
+
+    #[test]
+    fn graphics_menu_titles_are_all_implemented() {
+        fn collect(node: crate::menu::MenuNode, titles: &mut Vec<&'static str>) {
+            match node {
+                crate::menu::MenuNode::Group(_, children) => {
+                    for child in children {
+                        collect(*child, titles);
+                    }
+                }
+                crate::menu::MenuNode::Leaf(title) => titles.push(title),
+            }
+        }
+
+        let graphics = crate::menu::MENU
+            .iter()
+            .find_map(|node| match *node {
+                crate::menu::MenuNode::Group("Graphics", children) => Some(children),
+                _ => None,
+            })
+            .expect("Graphics group should exist");
+        let mut titles = Vec::new();
+        for node in graphics {
+            collect(*node, &mut titles);
+        }
+        assert_eq!(titles.len(), 53);
+        let missing: Vec<_> = titles
+            .iter()
+            .copied()
+            .filter(|title| !super::is_implemented(title))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "Graphics pages still marked unimplemented: {missing:?}"
+        );
     }
 
     #[test]
@@ -13374,6 +13413,47 @@ mod tests {
                 );
                 assert!(run_button.is_sensitive());
             }
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Graphics closeout: Tree Annotation reads a Newick tree and optional
+        // label table, then writes an annotated PNG.
+        {
+            let work = temp_path("tree-annotation");
+            std::fs::create_dir_all(&work).unwrap();
+            let newick = work.join("tree.nwk");
+            let annotations = work.join("annotations.tsv");
+            let output = work.join("tree.png");
+            std::fs::write(&newick, "((A:1,B:2)AB:3,(C:2,D:1):1,E:4);").unwrap();
+            std::fs::write(
+                &annotations,
+                "label\tannotation\tcolour\nA\tGroup A\t#26a269\nB\tGroup A\nC\tGroup B\nAB\tClade AB\t#1c71d8\n",
+            )
+            .unwrap();
+            let loaded = load_page_in(&["Graphics"], "Tree Annotation");
+            super::setup(&loaded.builder, &window, "Tree Annotation")
+                .expect("Tree Annotation setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let annotation_entry: gtk::Entry = loaded.builder.object("annotation_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            input_entry.set_text(&newick.to_string_lossy());
+            annotation_entry.set_text(&annotations.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            run_button.emit_clicked();
+            let result =
+                wait_for_result(&result_view, |text| text.starts_with("# Tree Annotation"));
+            assert!(result.contains("Leaves: 5\n"), "{result:?}");
+            assert!(result.contains("Annotations: 4\n"), "{result:?}");
+            assert!(output.is_file());
+            assert!(
+                read_view(&log_view).contains("[TreeAnnotation] Done."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            assert!(run_button.is_sensitive());
             let _ = std::fs::remove_dir_all(&work);
         }
 
