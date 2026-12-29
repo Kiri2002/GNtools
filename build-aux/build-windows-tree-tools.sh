@@ -137,6 +137,7 @@ cmake -S "$raxml_src" -B "$build_dir/raxml-ng" "${cmake_generator[@]}" "${toolch
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_CXX_FLAGS=-D_GNU_SOURCE \
     -DPORTABLE_BUILD=ON \
+    -DCORAX_BUILD_PORTABLE_ARCH=x86-64 \
     -DUSE_PTHREADS=ON \
     -DUSE_MPI=OFF \
     -DUSE_VCF=OFF \
