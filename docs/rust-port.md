@@ -23,9 +23,10 @@ with tests.
 The optional external programs are looked up on `PATH` by default. These
 environment variables point the relevant pages at non-default installations:
 
-- `GNTOOLS_DIAMOND` — `diamond` executable for the BLAST pages and Gene Family
-  Gene Structure Error Detect. `GNTOOLS_GENE_FAMILY_DIAMOND` is still accepted
-  as a fallback. The Windows portable artifact ships `diamond.exe` beside
+- `GNTOOLS_DIAMOND` — `diamond` executable for GO Annotation,
+  eggNOG-mapper (local), the BLAST pages and Gene Family Gene Structure Error
+  Detect. `GNTOOLS_GENE_FAMILY_DIAMOND` is still accepted as a fallback. The
+  Windows portable artifact ships `diamond.exe` beside
   `gntools.exe`; the app checks that adjacent copy before falling back to
   `PATH`. External-tool lookup and Windows console suppression live in
   `src/pages/external_tools.rs`; Diamond invocation lives in
@@ -884,16 +885,23 @@ environment variables point the relevant pages at non-default installations:
   tables and the merged final table, selection-file input, clean-temporary
   behavior and the full Result/Log UI.
 - **GO Annotation** is ported end-to-end: FASTA/annotation output naming,
-  TSV/GFF/query2GO-background output selection, mapper discovery and version
-  checks, eggNOG database inspection and installation with cancellation, and
-  background annotation runs that report the selected outputs.
+  TSV/GFF/query2GO-background output selection, bundled-SQLite database
+  inspection, a built-in cancellable downloader for the eggNOG 5.0.2 core
+  files, and background annotation runs that report the selected outputs. The
+  built-in Rust engine runs DIAMOND and implements the protein-input
+  eggNOG-mapper pipeline: embedded taxonomy/auto-scope selection, co-ortholog
+  aggregation, GO evidence filtering, Preferred_name/Pfam thresholds and the
+  21-column `.emapper.annotations` format. The nucleotide/CDS translation
+  preprocessing is retained. `go-basic.obo` is not an eggNOG database file and
+  is no longer required here.
 - **Prepare GO Annotation for BiNGO in Cytoscape** writes the TBtools-compatible
   `GOanotationForBinGO.txt` directly from `query2GO.tsv`.
 - **eggNOG-mapper Helper** parses the 21-column emapper annotations table and
   writes the description, GO, EC, KEGG KO, KEGG pathway and Pfam helper tables.
-- **eggNOG-mapper (local)** shares the eggNOG engine and database controls,
-  runs `emapper.py` with configurable CPU count, E-value and output prefix, can
-  convert annotations to the helper tables, and supports cancellation.
+- **eggNOG-mapper (local)** shares the built-in eggNOG engine and database
+  controls, runs DIAMOND with configurable CPU count, E-value and output
+  prefix, can convert annotations to the helper tables, and supports
+  cancellation.
 - **Simple Enrich** ports the count-table hypergeometric enrichment and
   Benjamini-Hochberg adjustment using the TBtools/Commons Math p-value path.
 - **Enrichment Bar Plot** writes a 150-dpi Cairo horizontal `-log10(P)` bar
@@ -928,6 +936,8 @@ environment variables point the relevant pages at non-default installations:
   preview, and Result/Log tabs.
 - App menu has Quit, Keyboard Shortcuts, Preferences (stdout stub) and About.
 - The Python runtime is not used or required by the Rust binary.
+- The built-in eggNOG engine and database downloader do not use Python,
+  `emapper.py`, `download_eggnog_data.py`, or a local `sqlite3` CLI.
 
 ## Known differences from the Python app
 
@@ -1004,11 +1014,21 @@ requirement for porting.
   are intentionally not included.
 - Advanced Circos is a new Rust page without a Python counterpart, so its
   input tables, layout and rendering are Rust-defined rather than a port.
-- eggNOG database inspection reads SQLite metadata via the local `sqlite3` CLI
-  when available; database installation and mapper execution run external
-  `download_eggnog_data.py` and `emapper.py` processes. KEGG enrichment and map
-  downloads use curl. Without network access or the external tools, the
-  affected pages report an error in the Log panel.
+- The eggNOG annotation runtime is built into GNtools as a focused Rust port of
+  the protein-input DIAMOND → eggNOG annotation path from eggNOG-mapper
+  v2.1.14. No Python, `emapper.py`, `download_eggnog_data.py` or local
+  `sqlite3` CLI is required. It targets eggNOG DB 5.0.2 and the default `auto`
+  tax scope with `inner_narrowest` selection. HMMER, MMseqs2,
+  genome/metagenome gene prediction, Pfam realignment, GFF decoration,
+  ortholog reports, cache/resume modes and the eggNOG-mapper 3/DB 7 feature set
+  are intentionally not included. The downloader fetches only the three
+  eggNOG 5.0.2 core archives (four extracted files); `go-basic.obo` is no
+  longer treated as an eggNOG database requirement. The old
+  `EGGNOG_MAPPER_BIN` and `EGGNOG_DOWNLOADER_BIN` overrides are no longer
+  used. The eggNOG-derived engine, downloader and taxonomy data retain upstream
+  license terms; see `LICENSES/eggNOG-mapper-NOTICE.md`. KEGG enrichment and map
+  downloads use curl. Without network access or DIAMOND, the affected pages
+  report an error in the Log panel.
 
 ## Tests
 
@@ -1052,8 +1072,9 @@ Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
 Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
 to Protein, Six Frame Translate, GO Term Parse, GO Level Count, GO Level
-Compare, GO Enrichment, GO Annotation, the BiNGO formatter, eggNOG-mapper
-Helper, eggNOG-mapper (local), Simple Enrich, Enrichment Bar Plot, KEGG
+Compare, GO Enrichment, GO Annotation, the BiNGO formatter, the built-in
+eggNOG engine, eggNOG-mapper Helper, eggNOG-mapper (local), Simple Enrich,
+Enrichment Bar Plot, KEGG
 Enrichment Analyse, KEGG Pathway Map Illustrate, Gene Family Gene Structure
 Error Detect,
 One Step Build a ML Tree, Expression Calculate (RPKM/FPKM/TPM), Expression
@@ -1115,6 +1136,9 @@ plus a relative `loaders.cache`, and license notices into one folder. At
 startup the Windows build points `GTK_DATA_PREFIX`, `XDG_DATA_DIRS`,
 `GSETTINGS_SCHEMA_DIR`, `GDK_PIXBUF_MODULE_FILE` and `FONTCONFIG_FILE` at the
 files shipped beside the executable when present.
+The package also stores GNtools' `COPYING` and the eggNOG-mapper
+attribution/license notice under `share/licenses/gntools` and
+`share/licenses/eggNOG-mapper`.
 
 Network downloads use the native `curl.exe` included with Windows 10 and
 Windows 11; no curl executable is bundled.
@@ -1144,8 +1168,8 @@ BSD-2-Clause license notices. The packaging step adds the executable beside
 Only the main engine is bundled; the release's separate GFF3 converter is not
 needed because the wrappers prepare simplified GFF tables themselves.
 
-The only external toolchain still not supplied by the Windows artifact is
-eggNOG-mapper's scripts and database.
+The only eggNOG component still not supplied by the Windows artifact is the
+eggNOG database; the annotation engine and downloader are built in.
 
 The Windows binary uses the GUI subsystem, so it does not open a console
 window. GTK's Win32 backend exposes Explorer file drags through the OLE

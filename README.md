@@ -29,9 +29,8 @@ GNtools is a native Rust/GTK4 application; Python is not required.
 
 | Program | Used by |
 |---|---|
-| `diamond` | BLAST pages (optional DIAMOND searches) and Gene Family Gene Structure Error Detect (bundled in the Windows portable artifact) |
+| `diamond` | GO Annotation, eggNOG-mapper (local), BLAST pages (optional DIAMOND searches) and Gene Family Gene Structure Error Detect (bundled in the Windows portable artifact) |
 | `mcscanx-rs` | Quick Run MCScanX Wrapper and One Step MCScanX (bundled in the Windows portable artifact as `mcscanx-rs.exe`) |
-| `emapper.py` and `download_eggnog_data.py` | GO Annotation, eggNOG-mapper (local), eggNOG-mapper Helper |
 | `trimal`, `iqtree` | One Step Build a ML Tree (bundled in the Windows portable artifact as `trimal.exe` and `iqtree3.exe`) |
 | `modeltest-ng`, `raxml-ng` | Blast Zone tree pipeline (bundled in the Windows portable artifact as `modeltest-ng.exe` and `raxml-ng.exe`) |
 | `xdg-open` | Opening generated images on Linux |
@@ -44,10 +43,14 @@ The external programs are looked up on `PATH`, except where the Windows
 portable artifact supplies an adjacent `.exe`. Non-default locations can be
 configured with environment variables, documented under
 [external tool overrides](docs/rust-port.md#external-tool-overrides).
-eggNOG-mapper's database (about 45 GB) is not bundled; the GO Annotation and
-eggNOG-mapper (local) pages check for it and can install it into a folder you
-choose. KEGG enrichment and pathway-map features use the KEGG REST service and
-downloaded map archives, so they need network access.
+eggNOG annotation and database installation are implemented in Rust: the GO
+Annotation and eggNOG-mapper (local) pages use the built-in eggNOG engine
+(compatible with eggNOG-mapper v2.1.14) and its downloader, and need only
+`diamond` from the table above. No Python eggNOG scripts are used. The eggNOG
+5.0.2 database (about 45 GB) is not bundled; the pages check for it and can
+download its core files into a folder you choose. KEGG enrichment and
+pathway-map features use the KEGG REST service and downloaded map archives, so
+they need network access.
 
 ### Build dependencies
 
@@ -127,8 +130,9 @@ cargo test
   Quick Run MCScanX Wrapper and One Step MCScanX. ModelTest-NG and RAxML-NG
   have no official Windows releases, so those two executables are built from
   pinned upstream sources by `build-aux/build-windows-tree-tools.sh`. Network
-  downloads use Windows' native `curl.exe`. eggNOG-mapper scripts and its
-  database are not bundled. Derived output names follow Windows path rules.
+  downloads use Windows' native `curl.exe`. The built-in eggNOG engine and
+  downloader are included; the eggNOG 5.0.2 database is not bundled. Derived
+  output names follow Windows path rules.
 
 ## Configuration
 
@@ -158,6 +162,17 @@ GNtools is developed by Kiri <kiri@vern.cc> and William Goodspeed
 <goodspeed@posteo.net>. See [AUTHORS](AUTHORS).
 
 It is licensed under GPL-3.0-or-later. See [COPYING](COPYING).
+
+GNtools' built-in eggNOG engine, database downloader and embedded taxonomy
+table are derived from [eggNOG-mapper](https://github.com/eggnogdb/eggnog-mapper)
+v2.1.14. Upstream's license statements differ (its `LICENSE.txt` is AGPLv3,
+`setup.cfg` declares GPLv3 and some source files say GPL v2); those components
+retain the upstream terms. See
+[LICENSES/eggNOG-mapper-NOTICE.md](LICENSES/eggNOG-mapper-NOTICE.md) and
+[LICENSES/eggNOG-mapper-LICENSE.txt](LICENSES/eggNOG-mapper-LICENSE.txt).
+GNtools itself remains GPL-3.0-or-later. The eggNOG database is not bundled.
+Installed and portable builds place these notices under
+`share/licenses/gntools` and `share/licenses/eggNOG-mapper`.
 
 GNtools is inspired by [TBtools](https://github.com/CJ-Chen/TBtools-II), the
 bioinformatics toolkit developed by Chengjie Chen (CJ-Chen) and contributors.

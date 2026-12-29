@@ -15,6 +15,9 @@
 
 set -euo pipefail
 
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd -- "$script_dir/.." && pwd)"
+
 if [[ $# -lt 2 || $# -gt 5 ]]; then
     echo "usage: $0 <gntools.exe> <staging-directory> [mingw-prefix] [diamond.exe] [external-tools-directory]" >&2
     exit 2
@@ -261,6 +264,22 @@ if [[ -d "$stage/share/glib-2.0/schemas" ]]; then
     )
 fi
 
+for license_file in \
+    "COPYING" \
+    "LICENSES/eggNOG-mapper-NOTICE.md" \
+    "LICENSES/eggNOG-mapper-LICENSE.txt"; do
+    if [[ ! -f "$repo_root/$license_file" ]]; then
+        echo "error: required license file not found: $repo_root/$license_file" >&2
+        exit 1
+    fi
+done
+mkdir -p -- "$stage/share/licenses/gntools" "$stage/share/licenses/eggNOG-mapper"
+cp -- "$repo_root/COPYING" "$stage/share/licenses/gntools/COPYING"
+cp -- "$repo_root/LICENSES/eggNOG-mapper-NOTICE.md" \
+    "$stage/share/licenses/eggNOG-mapper/NOTICE.md"
+cp -- "$repo_root/LICENSES/eggNOG-mapper-LICENSE.txt" \
+    "$stage/share/licenses/eggNOG-mapper/eggNOG-mapper-LICENSE.txt"
+
 cat > "$stage/README-Windows.txt" <<'EOF'
 GNtools for Windows (x86_64, MSYS2 UCRT64)
 
@@ -274,8 +293,15 @@ components come from MSYS2 UCRT64. Their license notices are stored under
 share/licenses.
 
 diamond.exe is the official Windows build from the Diamond project
-(https://github.com/bbuchfink/diamond, GPL-3.0) used by the Gene Family
-Gene Structure Error Detect page.EOF
+(https://github.com/bbuchfink/diamond, GPL-3.0) used by GO Annotation,
+eggNOG-mapper (local) and Gene Family Gene Structure Error Detect.
+
+GNtools itself is licensed under GPL-3.0-or-later; its license text is stored
+under share/licenses/gntools. The built-in eggNOG annotation engine, database
+downloader and embedded taxonomy data are derived from eggNOG-mapper v2.1.14.
+Their upstream license statements differ and are recorded under
+share/licenses/eggNOG-mapper. The eggNOG database is not bundled.
+EOF
 
 if [[ -n "$external_tools_dir" ]]; then
     cat >> "$stage/README-Windows.txt" <<'EOF'

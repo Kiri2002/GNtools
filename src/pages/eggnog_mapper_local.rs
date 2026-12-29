@@ -11,8 +11,8 @@ use gtk::prelude::*;
 use super::RunState;
 use super::blast_defaults::max_threads;
 use super::eggnog_annotation::{
-    AnnotationRunStats, EggnogStatusUi, config_db_dir, default_emapper_path_display,
-    find_emapper_executable, normalize_path, persist_db_dir, run_eggnog_annotation,
+    AnnotationRunStats, EggnogStatusUi, config_db_dir, normalize_path, persist_db_dir,
+    run_eggnog_annotation,
 };
 use super::eggnog_helper::{EggnogHelperStats, eggnog_helper};
 use super::go_annotation::wire_db_controls;
@@ -300,16 +300,6 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 );
                 return;
             }
-            let Some(emapper_bin) = find_emapper_executable() else {
-                append_log(
-                    &log_view,
-                    &format!(
-                        "{PREFIX} Error: eggNOG-mapper was not found. Expected {} or emapper.py on PATH.",
-                        default_emapper_path_display()
-                    ),
-                );
-                return;
-            };
             let auto_parse = auto_parse_check.is_active();
             if let Err(error) = fs::create_dir_all(&out_dir) {
                 append_log(
@@ -343,7 +333,6 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
             let output_base_for_worker = output_base.to_string_lossy().into_owned();
             let out_dir_for_worker = out_dir.clone();
             let db_for_worker = db_dir.clone();
-            let emapper_for_worker = emapper_bin.clone();
             let log_for_update = log_textview.clone();
             let log_for_done = log_textview.clone();
             let result_view = result_textview.clone();
@@ -369,7 +358,6 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                             &output_base_for_worker,
                             &["tsv".to_string()],
                             &db_for_worker,
-                            &emapper_for_worker,
                             Some(&cancel),
                             &mut emit,
                             Some(cpu),
@@ -417,7 +405,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                                 ),
                             );
                             let mut lines = vec![
-                                "# eggNOG-mapper (local)".to_string(),
+                                "# eggNOG-mapper (local, built-in engine)".to_string(),
                                 format!("Input: {input_for_done}"),
                                 format!("Input type: {}", mapper.input_type),
                                 format!("CPU threads: {cpu}"),
@@ -480,7 +468,9 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                             append_log(&log_for_done, &format!("{PREFIX} Error: {error}"));
                             set_result(
                                 &result_view,
-                                &format!("# eggNOG-mapper (local)\n\nError:\n{error}\n"),
+                                &format!(
+                                    "# eggNOG-mapper (local, built-in engine)\n\nError:\n{error}\n"
+                                ),
                             );
                         }
                     }

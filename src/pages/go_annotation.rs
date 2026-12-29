@@ -11,10 +11,10 @@ use gtk::prelude::*;
 use super::RunState;
 use super::eggnog_annotation::{
     AnnotationRunStats, EggnogStatusUi, OUTPUT_SUFFIXES, RECOGNIZED_SUFFIXES, config_db_dir,
-    default_emapper_path_display, expand_tilde_path, find_downloader_executable,
-    find_emapper_executable, input_output_base, inspect_database, install_eggnog_database,
+    expand_tilde_path, input_output_base, inspect_database, install_eggnog_database,
     normalize_path, persist_db_dir, run_eggnog_annotation,
 };
+use super::eggnog_engine::EGGNOG_DB_VERSION;
 use super::python_stem::{python_basename, python_splitext};
 
 const PREFIX: &str = "[GOAnno]";
@@ -355,18 +355,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                 return;
             }
             let db_dir = normalize_path(&db_dir_entry.text().trim()).to_string_lossy().into_owned();
-            let emapper_bin = find_emapper_executable();
-            let Some(emapper_bin) = emapper_bin else {
-                append_log(
-                    &log_view,
-                    &format!(
-                        "{PREFIX} Error: eggNOG-mapper was not found. Expected {} or emapper.py on PATH.",
-                        default_emapper_path_display()
-                    ),
-                );
-                return;
-            };
-            let db_info = inspect_database(&db_dir, None);
+            let db_info = inspect_database(&db_dir, Some(EGGNOG_DB_VERSION));
             if db_info.status != "installed" {
                 let missing = if db_info.missing.is_empty() {
                     "required files".to_string()
@@ -411,7 +400,6 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
             let base_for_worker = base.clone();
             let formats_for_worker = formats.clone();
             let db_for_worker = db_dir.clone();
-            let emapper_for_worker = emapper_bin.clone();
             let log_for_update = log_textview.clone();
             let log_for_done = log_textview.clone();
             let result_view = result_view.clone();
@@ -430,7 +418,6 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
                         &base_for_worker,
                         &formats_for_worker,
                         &db_for_worker,
-                        &emapper_for_worker,
                         Some(&cancel),
                         &mut emit,
                         None,
@@ -484,7 +471,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window) -> Result<(), String>
 
 fn format_annotation_result(input_path: &str, stats: &AnnotationRunStats) -> String {
     let mut lines = vec![
-        "# GO Annotation (eggNOG-mapper)".to_string(),
+        "# GO Annotation (built-in eggNOG engine)".to_string(),
         format!("Input: {input_path}"),
         format!("Input type: {}", stats.input_type),
     ];
@@ -576,25 +563,6 @@ pub(crate) fn wire_db_controls(
         let db_dir = normalize_path(&db_dir_entry.text().trim())
             .to_string_lossy()
             .into_owned();
-        let Some(emapper_bin) = find_emapper_executable() else {
-            append_log(
-                &log_view,
-                &format!(
-                    "{PREFIX} Error: eggNOG-mapper was not found. Expected {} or emapper.py on PATH.",
-                    default_emapper_path_display()
-                ),
-            );
-            return;
-        };
-        if find_downloader_executable(Some(&emapper_bin)).is_none() {
-            append_log(
-                &log_view,
-                &format!(
-                    "{PREFIX} Error: download_eggnog_data.py was not found next to eggNOG-mapper or on PATH."
-                ),
-            );
-            return;
-        }
         if let Err(error) = persist_db_dir(&db_dir) {
             append_log(
                 &log_view,
@@ -605,7 +573,7 @@ pub(crate) fn wire_db_controls(
         append_log(
             &log_view,
             &format!(
-                "{PREFIX} Warning: annotation is RAM-heavy. The ~22 GB eggnog.db annotcache/annotation phase can run out of memory even without --dbmem; 16 GB RAM is not sufficient for large runs."
+                "{PREFIX} Installing eggNOG {EGGNOG_DB_VERSION} core data (about 45 GB on disk). Completed files are skipped if the download is retried."
             ),
         );
         install_btn.set_sensitive(false);
@@ -614,7 +582,6 @@ pub(crate) fn wire_db_controls(
         *cancel_slot.borrow_mut() = Some(cancel.clone());
         stop_button.set_sensitive(true);
         let db_for_worker = db_dir.clone();
-        let emapper_for_worker = emapper_bin.clone();
         let log_for_update = log_view.clone();
         let log_for_done = log_view.clone();
         let result_view = result_view.clone();
@@ -630,7 +597,6 @@ pub(crate) fn wire_db_controls(
                 };
                 install_eggnog_database(
                     &db_for_worker,
-                    Some(&emapper_for_worker),
                     Some(&cancel),
                     &mut emit,
                 )

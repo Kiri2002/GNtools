@@ -22,7 +22,7 @@
         </child>
         <child>
           <object class="GtkLabel" id="page_description">
-            <property name="label">Annotates a protein FASTA with a local eggNOG-mapper v3 installation (eggNOG 7). Writes the standard .emapper.annotations table and optionally a GFF from the same run.</property>
+            <property name="label">Annotates a protein FASTA with the built-in Rust eggNOG engine (compatible with eggNOG-mapper v2.1.14 and eggNOG DB 5.0.2). Writes the standard .emapper.annotations table and optionally a GFF from the same run.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <style><class name="dim-label"/></style>
@@ -50,7 +50,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">The eggNOG 7 database is ~45 GB: about 22 GB annotation database (functional annotation for ~59 million proteins, including GO, KEGG and EC), ~23 GB DIAMOND search database, and &lt;0.4 GB taxonomy + GO OBO + prebuilt cache. The real constraint is RAM, not compute power. The --dbmem option loads the whole ~22 GB eggnog.db into memory and needs 44–48 GB RAM; a 16 GB machine is far from sufficient and will run out of memory. Even without --dbmem, the annotation phase reads the SQLite database from disk; real tests with 5,000 proteins, 8 cores and 32 GB RAM still ran out of memory during annotation, so 16 GB is even more constrained. The search phase (DIAMOND) uses less memory, but annotation is the bottleneck. If you do not have enough disk space and RAM, give up on this tool.</property>
+                <property name="label">The eggNOG 5.0.2 core database is large (about 45 GB on disk). The built-in engine reads eggnog.db directly from disk with bundled SQLite and uses DIAMOND for the protein search, so it does not need to load the whole database into RAM. Make sure you have enough free disk space. The downloader fetches eggnog.db, eggnog_proteins.dmnd and the taxonomy files; completed files are skipped when you retry.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -139,7 +139,7 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="db_dir_entry">
-                    <property name="placeholder-text">Folder for the eggNOG 7 database</property>
+                    <property name="placeholder-text">Folder for the eggNOG 5.0.2 database</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
@@ -158,20 +158,20 @@
                 <child>
                   <object class="GtkButton" id="install_db_button">
                     <property name="label">Install Database (~45 GB)</property>
-                    <property name="tooltip-text">Download the eggNOG 7 annotation database, DIAMOND database, taxonomy, GO OBO and prebuilt cache into the database folder.</property>
+                    <property name="tooltip-text">Download the eggNOG 5.0.2 annotation database, DIAMOND database and taxonomy files into the database folder.</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="check_status_button">
                     <property name="label">Check Status</property>
-                    <property name="tooltip-text">Check the installed database version and the latest upstream eggNOG-mapper release.</property>
+                    <property name="tooltip-text">Check the installed database version and compare the built-in engine target with upstream main.</property>
                   </object>
                 </child>
               </object>
             </child>
             <child>
               <object class="GtkLabel" id="mapper_status_label">
-                <property name="label">Checking eggNOG-mapper…</property>
+                <property name="label">Built-in eggNOG engine (v2.1.14-compatible)</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -195,7 +195,7 @@
             </child>
             <child>
               <object class="GtkLabel" id="latest_label">
-                <property name="label">Latest upstream: checking…</property>
+                <property name="label">Upstream main: checking…</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -280,7 +280,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Enter only the base file name — the selected suffixes are added automatically. If you type a recognized suffix, it will be stripped. Checking TSV, GFF and/or Background still runs eggNOG-mapper once; the GFF and background table are converted from the generated .emapper.annotations table.</property>
+                <property name="label">Enter only the base file name — the selected suffixes are added automatically. If you type a recognized suffix, it will be stripped. Checking TSV, GFF and/or Background still runs the built-in engine once; the GFF and background table are converted from the generated .emapper.annotations table.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>

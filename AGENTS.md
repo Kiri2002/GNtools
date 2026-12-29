@@ -74,8 +74,9 @@ without Meson load the resource embedded by `build.rs`; installed builds load
 `PKGDATADIR/gntools.gresource`.
 
 The Windows portable artifact uses the native Windows `curl.exe` and bundles
-MCScanX-rs via `build-aux/fetch-windows-mcscanx-rs.sh`; eggNOG-mapper scripts
-and database remain unbundled.
+MCScanX-rs via `build-aux/fetch-windows-mcscanx-rs.sh`; the built-in eggNOG
+engine and downloader are part of the application, while the eggNOG database
+remains unbundled.
 
 For fast development and tests:
 
@@ -113,6 +114,12 @@ dbus-run-session -- cargo test
   consistent when adding or restoring tools.
 - `src/pages/` — one controller module per ported tool, with shared helpers
   (for example `fasta_index.rs`, `protein_align.rs`, `python_numeric.rs`).
+- `src/pages/eggnog_engine.rs`, `eggnog_download.rs` and
+  `eggnog_taxonomy.tsv` — the built-in eggNOG annotation engine, database
+  downloader and embedded taxonomy. They are derived from eggNOG-mapper
+  v2.1.14 and retain the upstream terms described in
+  `LICENSES/eggNOG-mapper-NOTICE.md`; GNtools itself remains
+  GPL-3.0-or-later.
 - `src/gntools.gresource.xml` — static manifest covering `window.ui`,
   `shortcuts-dialog.ui`, `style.css` and every `.ui` page. When adding a page,
   add its entry to this manifest. The resource prefix is

@@ -31,7 +31,7 @@
         </child>
         <child>
           <object class="GtkLabel">
-            <property name="label">Run the local eggNOG-mapper v3 with DIAMOND against the full eggNOG 7 database, with optional Helper table generation.</property>
+            <property name="label">Run the built-in Rust eggNOG engine (compatible with eggNOG-mapper v2.1.14) with DIAMOND against the eggNOG 5.0.2 database, with optional Helper table generation.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <style><class name="dim-label"/></style>
@@ -70,7 +70,7 @@
                 <property name="spacing">8</property>
                 <child>
                   <object class="GtkEntry" id="db_dir_entry">
-                    <property name="placeholder-text">Folder for the eggNOG 7 database</property>
+                    <property name="placeholder-text">Folder for the eggNOG 5.0.2 database</property>
                     <property name="hexpand">true</property>
                   </object>
                 </child>
@@ -89,20 +89,20 @@
                 <child>
                   <object class="GtkButton" id="install_db_button">
                     <property name="label">Install Database (~45 GB)</property>
-                    <property name="tooltip-text">Download the eggNOG 7 annotation database, DIAMOND database, taxonomy, GO OBO and prebuilt cache into the database folder.</property>
+                    <property name="tooltip-text">Download the eggNOG 5.0.2 annotation database, DIAMOND database and taxonomy files into the database folder.</property>
                   </object>
                 </child>
                 <child>
                   <object class="GtkButton" id="check_status_button">
                     <property name="label">Check Status</property>
-                    <property name="tooltip-text">Check the installed database version and the latest upstream eggNOG-mapper release.</property>
+                    <property name="tooltip-text">Check the installed database version and compare the built-in engine target with upstream main.</property>
                   </object>
                 </child>
               </object>
             </child>
             <child>
               <object class="GtkLabel" id="mapper_status_label">
-                <property name="label">Checking eggNOG-mapper…</property>
+                <property name="label">Built-in eggNOG engine (v2.1.14-compatible)</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>
@@ -126,7 +126,7 @@
             </child>
             <child>
               <object class="GtkLabel" id="latest_label">
-                <property name="label">Latest upstream: checking…</property>
+                <property name="label">Upstream main: checking…</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <property name="selectable">true</property>

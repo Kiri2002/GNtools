@@ -1,0 +1,382 @@
+# eggNOG-mapper v2.1.14 tax scope data (LEVEL_NAMES, LEVEL_DEPTH and the default auto/all scope).
+# Derived from eggnogmapper/annotation/tax_scopes/vars.py and all; see LICENSES/eggNOG-mapper-LICENSE.txt.
+# Columns: taxid <TAB> depth <TAB> default_auto_scope <TAB> name
+1	1	1	root
+2	3	1	Bacteria
+10	8	0	Cellvibrio
+29	7	0	Myxococcales
+237	10	0	Flavobacterium
+265	8	0	Paracoccus
+468	7	0	Moraxellaceae
+506	7	0	Alcaligenaceae
+544	8	0	Citrobacter
+547	8	0	Enterobacter
+551	8	0	Erwinia
+561	8	0	Escherichia
+583	8	0	Proteus
+586	8	0	Providencia
+590	8	0	Salmonella
+613	8	0	Serratia
+629	8	0	Yersinia
+766	6	1	Rickettsiales
+772	7	0	Bartonellaceae
+815	9	0	Bacteroidaceae
+830	9	0	Butyrivibrio
+976	6	1	Bacteroidetes
+1016	10	0	Capnocytophaga
+1060	8	0	Rhodobacter
+1090	6	1	Chlorobi
+1117	6	1	Cyanobacteria
+1129	9	0	Synechococcus
+1142	9	0	Synechocystis
+1150	8	0	Oscillatoriales
+1161	7	0	Nostocales
+1189	8	0	Stigonemataceae
+1212	8	0	Prochloraceae
+1224	4	1	Proteobacteria
+1236	5	1	Gammaproteobacteria
+1239	5	1	Firmicutes
+1268	8	0	Micrococcaceae
+1297	5	1	Deinococcus-Thermus
+1303	10	0	Streptococcus oralis
+1305	10	0	Streptococcus sanguinis
+1307	10	0	Streptococcus suis
+1313	10	0	Streptococcus pneumoniae
+1357	9	0	Lactococcus
+1386	9	0	Bacillus
+1653	8	0	Corynebacteriaceae
+1762	8	0	Mycobacteriaceae
+2063	9	0	Kitasatospora
+2157	3	1	Archaea
+2323	4	0	unclassified Bacteria
+2433	8	0	Roseobacter
+2759	3	1	Eukaryota
+2836	5	1	Bacillariophyta
+3041	5	1	Chlorophyta
+3699	18	0	Brassicales
+4447	13	0	Liliopsida
+4751	5	1	Fungi
+4776	6	1	Peronosporales
+4890	7	0	Ascomycota
+4891	10	0	Saccharomycetes
+4893	12	0	Saccharomycetaceae
+5042	13	0	Eurotiales
+5125	14	0	Hypocreales
+5129	15	0	Hypocreaceae
+5139	14	0	Sordariales
+5148	15	0	Sordariaceae
+5151	14	0	Ophiostomatales
+5204	7	0	Basidiomycota
+5234	10	0	Tremellales
+5338	11	0	Agaricales
+5653	5	1	Kinetoplastida
+5794	5	1	Apicomplexa
+5796	7	0	Coccidia
+5809	10	0	Sarcocystidae
+5819	7	0	Haemosporida
+5863	7	0	Piroplasmida
+5878	5	1	Ciliophora
+6231	10	0	Nematoda
+6236	12	0	Rhabditida
+6656	11	0	Arthropoda
+7088	21	0	Lepidoptera
+7147	20	0	Diptera
+7148	21	0	Nematocera
+7214	28	0	Drosophilidae
+7399	20	0	Hymenoptera
+7711	9	0	Chordata
+7742	11	0	Vertebrata
+7898	15	0	Actinopterygii
+8459	22	0	Testudines
+8782	27	0	Aves
+9263	21	0	Metatheria
+9397	24	0	Chiroptera
+9443	24	0	Primates
+9604	29	0	Hominidae
+9989	25	0	Rodentia
+10239	2	1	Viruses
+10404	4	1	Hepadnaviridae
+10474	4	1	Fuselloviridae
+10477	5	1	Lipothrixviridae
+10656	4	1	Tectiviridae
+10662	5	1	Myoviridae
+10699	5	1	Siphoviridae
+10744	5	1	Podoviridae
+10841	4	1	Microviridae
+10860	4	1	Inoviridae
+11157	5	1	Mononegavirales
+11632	4	1	Retroviridae
+11989	5	1	Leviviridae
+28037	10	0	Streptococcus mitis
+28211	5	1	Alphaproteobacteria
+28216	5	1	Betaproteobacteria
+28221	6	1	Deltaproteobacteria
+28883	4	1	Caudovirales
+28889	5	1	Crenarchaeota
+28890	4	1	Euryarchaeota
+29000	8	0	Pucciniomycotina
+29258	3	0	ssDNA viruses
+29547	6	1	Epsilonproteobacteria
+31979	8	0	Clostridiaceae
+31993	7	0	Methylocystaceae
+32003	6	0	Nitrosomonadales
+32061	6	1	Chloroflexia
+32066	4	1	Fusobacteria
+32199	8	0	Buchnera
+33090	4	1	Viridiplantae
+33154	4	1	Opisthokonta
+33183	13	0	Onygenales
+33208	5	1	Metazoa
+33213	7	0	Bilateria
+33342	19	0	Paraneoptera
+33554	24	0	Carnivora
+33867	5	0	unclassified Euryarchaeota
+33958	8	0	Lactobacillaceae
+34008	8	0	Rhodovulum
+34037	8	0	Rahnella
+34383	14	0	Onygenales incertae sedis
+34384	14	0	Arthrodermataceae
+34397	15	0	Clavicipitaceae
+35237	3	0	dsDNA viruses, no RNA stage
+35268	3	0	Retro-transcribing viruses
+35278	4	0	ssRNA positive-strand viruses, no DNA stage
+35301	4	0	ssRNA negative-strand viruses
+35325	3	0	dsRNA viruses
+35493	5	1	Streptophyta
+35718	15	0	Chaetomiaceae
+38820	16	0	Poales
+39782	9	0	Blattabacteriaceae
+40117	4	1	Nitrospirae
+40674	19	0	Mammalia
+41294	7	0	Bradyrhizobiaceae
+43988	10	0	Cyanothece
+45401	7	0	Hyphomicrobiaceae
+45404	7	0	Beijerinckiaceae
+45667	9	0	Halobacillus
+46205	9	0	Pseudobutyrivibrio
+50557	15	0	Insecta
+52018	7	0	unclassified Actinobacteria (class)
+52604	7	0	Pleurocapsales
+52959	10	0	Polaribacter
+53335	8	0	Pantoea
+53433	7	0	Halanaerobiales
+57723	4	1	Acidobacteria
+58840	8	0	unclassified Rhodobacteraceae
+59732	10	0	Chryseobacterium
+60136	8	0	Sulfitobacter
+61432	10	0	unclassified Flavobacteriaceae
+68295	7	0	Thermoanaerobacterales
+68298	8	0	Syntrophomonadaceae
+68525	5	0	delta/epsilon subdivisions
+68892	10	0	Streptococcus infantis
+69277	7	0	Phyllobacteriaceae
+69541	7	0	Desulfuromonadales
+69657	7	0	Hyphomonadaceae
+71274	16	0	asterids
+72273	6	1	Thiotrichales
+72275	7	0	Alteromonadaceae
+74030	8	0	Roseovarius
+74201	5	1	Verrucomicrobia
+74385	9	0	Gracilibacillus
+75682	7	0	Oxalobacteraceae
+76804	5	1	Nidovirales
+76831	10	0	Myroides
+80864	7	0	Comamonadaceae
+81850	8	0	Leuconostocaceae
+81852	8	0	Enterococcaceae
+82115	7	0	Rhizobiaceae
+82117	6	0	unclassified Alphaproteobacteria
+82986	8	0	Tatumella
+83612	10	0	Psychroflexus
+84406	9	0	Virgibacillus
+84992	6	1	Acidimicrobiia
+84995	6	1	Rubrobacteria
+84998	6	1	Coriobacteriia
+85004	7	0	Bifidobacteriales
+85005	7	0	Actinomycetales
+85008	7	0	Micromonosporales
+85009	7	0	Propionibacteriales
+85010	7	0	Pseudonocardiales
+85012	7	0	Streptosporangiales
+85013	7	0	Frankiales
+85014	7	0	Glycomycetales
+85016	8	0	Cellulomonadaceae
+85017	8	0	Promicromonosporaceae
+85018	8	0	Dermatophilaceae
+85019	8	0	Brevibacteriaceae
+85020	8	0	Dermabacteraceae
+85021	8	0	Intrasporangiaceae
+85023	8	0	Microbacteriaceae
+85025	8	0	Nocardiaceae
+85026	8	0	Gordoniaceae
+90964	8	0	Staphylococcaceae
+91061	6	1	Bacilli
+91561	24	0	Cetartiodactyla
+91835	17	0	fabids
+92860	14	0	Pleosporales
+93682	8	0	Roseivivax
+97050	8	0	Ruegeria
+104264	10	0	Cellulophaga
+110618	15	0	Nectriaceae
+112252	6	0	Fungi incertae sedis
+117743	7	0	Flavobacteriia
+117747	7	0	Sphingobacteriia
+118882	7	0	Brucellaceae
+118884	6	0	unclassified Gammaproteobacteria
+118969	6	1	Legionellales
+119043	7	0	Rhodobiaceae
+119045	7	0	Methylobacteriaceae
+119060	7	0	Burkholderiaceae
+119065	7	0	unclassified Burkholderiales
+119066	6	0	unclassified Betaproteobacteria
+119069	6	1	Hydrogenophilales
+119089	11	0	Chromadorea
+119603	10	0	Streptococcus dysgalactiae group
+121069	6	1	Pythiales
+122277	8	0	Pectobacterium
+129337	9	0	Geobacillus
+135613	6	1	Chromatiales
+135614	6	1	Xanthomonadales
+135618	6	1	Methylococcales
+135619	6	1	Oceanospirillales
+135623	6	1	Vibrionales
+135624	6	1	Aeromonadales
+135625	6	1	Pasteurellales
+136841	9	0	Pseudomonas aeruginosa group
+136843	9	0	Pseudomonas fluorescens group
+136845	9	0	Pseudomonas putida group
+136846	9	0	Pseudomonas stutzeri group
+136849	9	0	Pseudomonas syringae group
+142182	5	1	Gemmatimonadetes
+145357	8	0	Dermacoccaceae
+147541	12	0	Dothideomycetes
+147545	11	0	Eurotiomycetes
+147548	12	0	Leotiomycetes
+147550	12	0	Sordariomycetes
+150247	9	0	Anoxybacillus
+155619	9	0	Agaricomycetes
+157897	5	1	Rudiviridae
+167375	9	0	Cyanobium
+171550	9	0	Rikenellaceae
+171551	9	0	Porphyromonadaceae
+178469	10	0	Arenibacter
+182709	9	0	Oceanobacillus
+183925	5	1	Methanobacteria
+183939	5	1	Methanococci
+183963	5	1	Halobacteria
+183967	5	1	Thermoplasmata
+183968	5	1	Thermococci
+183980	5	1	Archaeoglobi
+186801	6	1	Clostridia
+186804	8	0	Peptostreptococcaceae
+186806	8	0	Eubacteriaceae
+186807	8	0	Peptococcaceae
+186813	8	0	unclassified Clostridiales
+186818	8	0	Planococcaceae
+186820	8	0	Listeriaceae
+186821	8	0	Sporolactobacillaceae
+186822	8	0	Paenibacillaceae
+186823	8	0	Alicyclobacillaceae
+186824	8	0	Thermoactinomycetaceae
+186827	8	0	Aerococcaceae
+186828	8	0	Carnobacteriaceae
+186928	9	0	unclassified Lachnospiraceae
+189330	9	0	Dorea
+189775	6	1	Thermomicrobia
+191028	8	0	Leisingera
+191675	8	0	unclassified Enterobacteriaceae
+200643	7	0	Bacteroidia
+200783	4	1	Aquificae
+200795	5	1	Chloroflexi
+200918	4	1	Thermotogae
+200930	4	1	Deferribacteres
+200940	4	1	Thermodesulfobacteria
+201174	5	1	Actinobacteria
+203494	6	1	Verrucomicrobiae
+203682	5	1	Planctomycetes
+203691	4	1	Spirochaetes
+204037	8	0	Dickeya
+204428	5	1	Chlamydiae
+204432	5	1	Acidobacteriia
+204441	6	1	Rhodospirillales
+204457	6	1	Sphingomonadales
+204458	6	1	Caulobacterales
+206350	6	1	Nitrosomonadales
+206351	6	1	Neisseriales
+206389	6	1	Rhodocyclales
+213113	7	0	Desulfurellales
+213115	7	0	Desulfovibrionales
+213118	7	0	Desulfobacterales
+213462	7	0	Syntrophobacterales
+213481	6	1	Bdellovibrionales
+216572	8	0	Oscillospiraceae
+224756	5	1	Methanomicrobia
+225057	6	1	Acidithiobacillales
+228398	9	0	Streptacidiphilus
+244698	10	0	Gillisia
+245186	8	0	Loktanella
+246874	9	0	Cryomorphaceae
+252301	8	0	Oceanicola
+252356	10	0	Maribacter
+255475	7	0	Aurantimonadaceae
+256005	7	0	Alteromonadales genera incertae sedis
+265975	9	0	Oribacterium
+267888	7	0	Pseudoalteromonadaceae
+267889	7	0	Colwelliaceae
+267890	7	0	Shewanellaceae
+267893	7	0	Idiomarinaceae
+267894	7	0	Psychromonadaceae
+283735	10	0	Leeuwenhoekiella
+285107	8	0	Thioclava
+289201	9	0	Pontibacillus
+290174	10	0	Aquimarina
+301297	6	1	Dehalococcoidia
+302485	8	0	Phaeobacter
+308865	10	0	Elizabethkingia
+311790	22	0	Afrotheria
+314146	23	0	Euarchontoglires
+314294	28	0	Cercopithecoidea
+326319	10	0	Dokdonia
+326457	6	0	unclassified Verrucomicrobia
+335928	7	0	Xanthobacteraceae
+355688	10	0	Agaricomycetes incertae sedis
+358033	10	0	Chryseobacterium
+363408	10	0	Nonlabens
+400634	9	0	Lysinibacillus
+414999	6	1	Opitutae
+422676	6	1	Aconoidasida
+423358	4	1	Bicaudaviridae
+439488	3	0	ssRNA viruses
+451866	8	0	Taphrinomycotina
+451867	13	0	Dothideomycetidae
+451870	12	0	Chaetothyriomycetidae
+452284	8	0	Ustilaginomycotina
+464095	5	1	Picornavirales
+508458	4	1	Synergistetes
+526524	6	1	Erysipelotrichia
+538999	8	0	Clostridiales incertae sedis
+539002	8	0	Bacillales incertae sedis
+541000	8	0	Ruminococcaceae
+544448	5	1	Tenericutes
+548681	4	1	Herpesvirales
+554915	4	1	Amoebozoa
+558415	9	0	Marinilabiliaceae
+572511	9	0	Blautia
+622450	7	0	Actinopolysporales
+629295	10	0	Streptomyces griseus group
+639021	14	0	Magnaporthales
+651137	5	1	Thaumarchaeota
+671232	10	0	Streptococcus anginosus group
+675063	5	1	Tymovirales
+713636	6	0	Nitrosomonadales
+766764	12	0	Debaryomycetaceae
+768503	7	0	Cytophagia
+909932	6	1	Negativicutes
+995019	7	0	Sutterellaceae
+1028384	14	0	Glomerellales
+1100069	7	0	Bacteroidetes Order II. Incertae sedis
+1164882	9	0	Lachnoanaerobaculum
+1283313	10	0	Alloprevotella
+1506553	9	0	Lachnoclostridium
+1511857	4	1	Ligamenvirales
+1570339	8	0	Peptoniphilaceae

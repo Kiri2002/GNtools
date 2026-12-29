@@ -40,8 +40,11 @@ pub mod e_genome_walking;
 pub mod efp_browser;
 pub mod efp_common;
 pub mod eggnog_annotation;
+pub mod eggnog_download;
+pub mod eggnog_engine;
 pub mod eggnog_helper;
 pub mod eggnog_mapper_local;
+pub mod eggnog_process;
 pub mod enrichment_bar_plot;
 pub mod expression_calculate;
 pub mod expression_correlation;
@@ -11166,8 +11169,8 @@ mod tests {
                 assert!(run_button.is_sensitive());
             }
 
-            // Setup and validation for pages that call an external eggNOG
-            // mapper or the KEGG REST service.
+            // Setup and validation for pages that use the built-in eggNOG
+            // engine or the KEGG REST service.
             {
                 let empty_db = work.join("empty-eggnog-db");
                 std::fs::create_dir_all(&empty_db).unwrap();
@@ -11225,7 +11228,6 @@ mod tests {
                     "eggnog_proteins.dmnd",
                     "eggnog.taxa.db",
                     "eggnog.taxa.db.traverse.pkl",
-                    "go-basic.obo",
                 ] {
                     std::fs::write(db.join(name), "").unwrap();
                 }

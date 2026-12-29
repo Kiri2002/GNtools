@@ -12,6 +12,16 @@ subdir('data')
 subdir('src')
 subdir('po')
 
+install_data(
+  'COPYING',
+  install_dir: get_option('datadir') / 'licenses' / meson.project_name(),
+)
+install_data(
+  'LICENSES/eggNOG-mapper-NOTICE.md',
+  'LICENSES/eggNOG-mapper-LICENSE.txt',
+  install_dir: get_option('datadir') / 'licenses' / 'eggNOG-mapper',
+)
+
 gnome.post_install(
      glib_compile_schemas: true,
     gtk_update_icon_cache: true,
