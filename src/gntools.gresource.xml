@@ -104,7 +104,7 @@
     <file alias="pages/graphics/multi_ab1_viz/multi_ab1_view.ui">ui/pages/graphics/multi_ab1_viz/multi_ab1_view.ui</file>
     <file alias="pages/graphics/omic_data_viz/degs_dist_plot.ui">ui/pages/graphics/omic_data_viz/degs_dist_plot.ui</file>
     <file alias="pages/graphics/omic_data_viz/volcano_plot.ui">ui/pages/graphics/omic_data_viz/volcano_plot.ui</file>
-    <file alias="pages/graphics/random_item_figure_select/random_item_figure_select.ui">ui/pages/graphics/random_item_figure_select/random_item_figure_select.ui</file>
+    <file alias="pages/graphics/random_item_figure_select.ui">ui/pages/graphics/random_item_figure_select.ui</file>
     <file alias="pages/graphics/seqlogo.ui">ui/pages/graphics/seqlogo.ui</file>
     <file alias="pages/graphics/advanced_circos.ui">ui/pages/graphics/advanced_circos.ui</file>
     <file alias="pages/graphics/show_genes_on_chromosome/basic_circos.ui">ui/pages/graphics/show_genes_on_chromosome/basic_circos.ui</file>

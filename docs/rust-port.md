@@ -913,6 +913,10 @@ environment variables point the relevant pages at non-default installations:
 - **KEGG Pathway Map Illustrate** parses downloaded KEGG map HTML/PNG pairs,
   paints gene values or explicit RGB colours with Cairo, and writes the
   annotated map HTML, PNGs and the Path2Gene/Gene2Path summary pages.
+- **Random Item/Figure Select** is ported end-to-end: trimmed non-empty item
+  lines, an 18-step animated draw, optional removal of the selected text
+  (matching Python's list comprehension, so duplicate lines with the same
+  text are removed together), Result/Log updates, and the existing page UI.
 - Shared GO parsing, level computation, annotation propagation, Java hash
   ordering and namespace constants live in `src/pages/go_common.rs`; Cairo
   chart rendering lives in `src/pages/go_charts.rs`.

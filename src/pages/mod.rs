@@ -156,6 +156,7 @@ pub mod qpcr_summary;
 pub mod quick_gene_family;
 pub mod quick_protein_anno;
 pub mod quick_run_mcscanx_wrapper;
+pub mod random_item_select;
 pub mod regions_between_two_genomes;
 pub mod remote_blast;
 pub mod seqlogo;
@@ -325,6 +326,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Gene Location Visualize (Basic)"
             | "Map Genes on Genome from Sequence Files"
             | "Quick Run MCScanX Wrapper"
+            | "Random Item/Figure Select"
             | "One Step MCScanX"
             | "PPI Predict"
             | "Genome Length Filter"
@@ -481,6 +483,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Trans Value Sum" => trans_value_sum::setup(builder, window),
         "Volcano Plot" => volcano_plot::setup(builder, window),
         "Quick Run MCScanX Wrapper" => quick_run_mcscanx_wrapper::setup(builder, window),
+        "Random Item/Figure Select" => random_item_select::setup(builder, window),
         "One Step MCScanX" => one_step_mcscanx::setup(builder, window),
         "Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))" => {
             motif_pattern::setup(builder, window)
@@ -13274,6 +13277,37 @@ mod tests {
                     read_view(&log_view)
                 );
             }
+        }
+
+        // Graphics closeout: Random Item/Figure Select performs its short
+        // animated draw and writes the selected item to the Result tab.
+        {
+            let loaded = load_page_in(&["Graphics"], "Random Item/Figure Select");
+            super::setup(&loaded.builder, &window, "Random Item/Figure Select")
+                .expect("Random Item/Figure Select setup should find all widgets");
+            let items_view: gtk::TextView = loaded.builder.object("items_textview").unwrap();
+            let result_label: gtk::Label = loaded.builder.object("result_label").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            let select_button: gtk::Button = loaded.builder.object("select_btn").unwrap();
+            items_view.buffer().set_text("alpha\nbeta\n");
+            select_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Random Item Select")
+            });
+            assert!(result.starts_with("# Random Item Select\n\n"), "{result:?}");
+            let chosen = result_label.label().to_string();
+            assert!(
+                matches!(chosen.as_str(), "alpha" | "beta"),
+                "unexpected selection {chosen:?}"
+            );
+            assert!(result.contains(&chosen), "{result:?}");
+            assert!(
+                read_view(&log_view).contains(&format!("[Random] Selected: {chosen}")),
+                "{:?}",
+                read_view(&log_view)
+            );
+            assert!(select_button.is_sensitive());
         }
 
         crate::window::test_main_window_shell();

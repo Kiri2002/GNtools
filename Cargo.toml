@@ -24,6 +24,7 @@ num-bigint = "0.4"
 num-traits = "0.2"
 # crates.io 5.3.0 is yanked; Cargo.lock pins the exact release.
 muscle = "=5.3.0"
+rand = "0.8"
 regex = "1"
 rusqlite = { version = "0.44", features = ["bundled"] }
 roxmltree = "0.21"
