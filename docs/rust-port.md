@@ -917,6 +917,13 @@ environment variables point the relevant pages at non-default installations:
   lines, an 18-step animated draw, optional removal of the selected text
   (matching Python's list comprehension, so duplicate lines with the same
   text are removed together), Result/Log updates, and the existing page UI.
+- **Multi. Ab1 View** and **Multi. Ab1 Align** are ported end-to-end: a shared
+  ABIF reader extracts DATA9-DATA12 traces, PLOC2 base positions, PBAS2 base
+  calls and the SMPL1 sample name; the view stacks four-colour traces and
+  called bases, while the aligner performs affine-gap global alignments with
+  free 3' overhangs and draws coloured mismatch/insertion blocks. Both pages
+  accept pasted path lists or list files, honour the read limit, write 150-dpi
+  Cairo PNGs, and report the same Result/Log summaries.
 - Shared GO parsing, level computation, annotation propagation, Java hash
   ordering and namespace constants live in `src/pages/go_common.rs`; Cairo
   chart rendering lives in `src/pages/go_charts.rs`.
@@ -1002,6 +1009,12 @@ requirement for porting.
   LOSAT's in-process `blastn` engine rather than external NCBI BLAST+, so
   alignment bitscores/e-values can differ while the best-hit table schema and
   plotting behavior are preserved.
+- The Multi. Ab1 pages read ABIF files directly and render with Cairo instead
+  of Biopython/Matplotlib, so font metrics, spacing and figure dimensions can
+  differ. Alignment uses a Rust affine-gap dynamic program with the same
+  match/mismatch/gap scores and free 3' overhangs; equal-scoring ties can
+  resolve differently. Extremely tall alignment figures are rejected with a
+  message instead of attempting a huge allocation.
 - Comparative Genomics and MCScanX plot pages use Cairo instead of Matplotlib.
   Parsed data, colours, default output names, validation messages and
   Result/Log text follow the Python pages, but font metrics and outer margins

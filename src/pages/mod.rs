@@ -7,6 +7,9 @@ use std::time::Duration;
 use gtk::glib;
 use gtk::prelude::*;
 
+pub mod ab1_align;
+pub mod ab1_utils;
+pub mod ab1_view;
 pub mod advanced_circos;
 pub mod basic_biosequence_view;
 pub mod basic_circos;
@@ -278,6 +281,8 @@ pub fn is_implemented(title: &str) -> bool {
             | "Invalid Char Clean"
             | "Layout Heatmap"
             | "Merge and Split"
+            | "Multi. Ab1 Align"
+            | "Multi. Ab1 View"
             | "NCBI Sequence Download (Basic)"
             | "NCBI Smart Mixed-ID Fetch (Detect+Convert)"
             | "Newick SubTree"
@@ -434,6 +439,8 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Invalid Char Clean" => invalid_char_clean::setup(builder, window),
         "Layout Heatmap" => layout_heatmap::setup(builder, window),
         "Merge and Split" => merge_and_split::setup(builder, window),
+        "Multi. Ab1 Align" => ab1_align::setup(builder, window),
+        "Multi. Ab1 View" => ab1_view::setup(builder, window),
         "NCBI Sequence Download (Basic)" => ncbi_sequence_download_basic::setup(builder, window),
         "NCBI Smart Mixed-ID Fetch (Detect+Convert)" => {
             ncbi_smart_mixed_id_fetch::setup(builder, window)
@@ -13308,6 +13315,66 @@ mod tests {
                 read_view(&log_view)
             );
             assert!(select_button.is_sensitive());
+        }
+
+        // Graphics closeout: both AB1 pages read the fixture traces and write
+        // PNG figures through the shared ABIF reader.
+        {
+            let fixture_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ab1");
+            let read1 = fixture_dir.join("read1.ab1");
+            let read2 = fixture_dir.join("read2.ab1");
+            let work = temp_path("ab1-pages");
+            std::fs::create_dir_all(&work).unwrap();
+            let paths = format!("{}\n{}\n", read1.display(), read2.display());
+
+            {
+                let loaded = load_page_in(&["Graphics", "Multi. Ab1 Viz"], "Multi. Ab1 View");
+                super::setup(&loaded.builder, &window, "Multi. Ab1 View")
+                    .expect("Multi. Ab1 View setup should find all widgets");
+                let files_view: gtk::TextView = loaded.builder.object("files_textview").unwrap();
+                let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                files_view.buffer().set_text(&paths);
+                output_entry.set_text(&work.join("Ab1View.png").to_string_lossy());
+                run_button.emit_clicked();
+                let result =
+                    wait_for_result(&result_view, |text| text.starts_with("# Multi. Ab1 View"));
+                assert!(result.contains("Reads: 2\n"), "{result:?}");
+                assert!(work.join("Ab1View.png").is_file());
+                assert!(
+                    read_view(&log_view).contains("[Ab1View] Done."),
+                    "{:?}",
+                    read_view(&log_view)
+                );
+                assert!(run_button.is_sensitive());
+            }
+            {
+                let loaded = load_page_in(&["Graphics", "Multi. Ab1 Viz"], "Multi. Ab1 Align");
+                super::setup(&loaded.builder, &window, "Multi. Ab1 Align")
+                    .expect("Multi. Ab1 Align setup should find all widgets");
+                let files_view: gtk::TextView = loaded.builder.object("files_textview").unwrap();
+                let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+                let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                files_view.buffer().set_text(&paths);
+                output_entry.set_text(&work.join("Ab1Align.png").to_string_lossy());
+                run_button.emit_clicked();
+                let result =
+                    wait_for_result(&result_view, |text| text.starts_with("# Multi. Ab1 Align"));
+                assert!(result.contains("Reads: 2\n"), "{result:?}");
+                assert!(result.contains("Columns: 13\n"), "{result:?}");
+                assert!(work.join("Ab1Align.png").is_file());
+                assert!(
+                    read_view(&log_view).contains("[Ab1Align] Done."),
+                    "{:?}",
+                    read_view(&log_view)
+                );
+                assert!(run_button.is_sensitive());
+            }
+            let _ = std::fs::remove_dir_all(&work);
         }
 
         crate::window::test_main_window_shell();

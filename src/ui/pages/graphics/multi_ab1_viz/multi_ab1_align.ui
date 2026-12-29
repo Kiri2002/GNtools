@@ -68,7 +68,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">Reads are aligned globally to the first read with a match 1 / mismatch -1 scoring and gap penalties, free 3' overhangs; 5' gaps are penalised so the reference starts at column 1. Matched bases keep their base colour, substitutions are red, insertions relative to the reference are blue, gaps are grey dashes. Long alignments are split into blocks of the chosen width.</property>
+                <property name="label">Reads are aligned globally to the first read with a match 1 / mismatch -1 scoring and gap penalties; leading gaps are penalised while trailing 3' overhangs are free. Matched bases keep their base colour, substitutions are red, insertions relative to the reference are blue, gaps are grey dashes. Long alignments are split into blocks of the chosen width.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <style><class name="dim-label"/></style>
