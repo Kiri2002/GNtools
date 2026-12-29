@@ -1,0 +1,36 @@
+name: Release from run
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful build run ID
+        required: true
+      tag:
+        description: Release tag, e.g. v0.1.0
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ inputs.run_id }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Download, pack and release
+        run: |
+          gh run download "$RUN_ID" -D artifacts
+          cd artifacts
+          zip -r ../gntools-windows-x86_64.zip gntools-windows-x86_64-portable
+          chmod +x gntools-linux-x86_64-build/gntools gntools-macos-arm64-build/gntools
+          tar -czf ../gntools-linux-x86_64.tar.gz -C gntools-linux-x86_64-build gntools
+          tar -czf ../gntools-macos-arm64.tar.gz -C gntools-macos-arm64-build gntools
+          cd ..
+          sha=$(gh run view "$RUN_ID" --json headSha -q .headSha)
+          gh release create "$TAG" *.zip *.tar.gz --target "$sha" --title "GNtools $TAG" --generate-notes --draft
