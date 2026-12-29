@@ -54,8 +54,7 @@ struct CurlHttp;
 
 impl RemoteHttp for CurlHttp {
     fn get(&mut self, url: &str) -> Result<String, String> {
-        let executable = std::env::var_os("GNTOOLS_REMOTE_BLAST_CURL")
-            .unwrap_or_else(|| std::ffi::OsString::from("curl"));
+        let executable = super::external_tools::curl_executable("GNTOOLS_REMOTE_BLAST_CURL");
         let output = Command::new(executable)
             .arg("--silent")
             .arg("--show-error")

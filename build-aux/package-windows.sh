@@ -111,12 +111,18 @@ if [[ -n "$external_tools_dir" ]]; then
         esac
     done
     shopt -u nullglob
-    for required_tool in trimal.exe iqtree3.exe libiomp5md.dll modeltest-ng.exe raxml-ng.exe; do
+    for required_tool in \
+        trimal.exe iqtree3.exe libiomp5md.dll modeltest-ng.exe raxml-ng.exe mcscanx-rs.exe; do
         if [[ ! -f "$stage/$required_tool" ]]; then
             echo "error: external tool was not found: $required_tool" >&2
             exit 1
         fi
     done
+    if [[ -d "$external_tools_dir/mcscanx-rs-licenses" ]]; then
+        mkdir -p -- "$stage/share/licenses/MCScanX-rs"
+        cp -R -- "$external_tools_dir/mcscanx-rs-licenses/." \
+            "$stage/share/licenses/MCScanX-rs/"
+    fi
 fi
 
 copy_module_directory() {
@@ -181,10 +187,10 @@ while ((${#scan_queue[@]} > 0)); do
     done
 done
 
-if [[ -n "$diamond_exe" ]]; then
-    # The official Diamond Windows build is linked against the MSVC runtime.
-    # Include the redistributable runtime DLLs so it also runs on a clean
-    # Windows install. The GitHub Windows runner has them in System32.
+if [[ -n "$diamond_exe" || -f "$stage/mcscanx-rs.exe" ]]; then
+    # Diamond and MCScanX-rs are linked against the MSVC runtime. Include the
+    # redistributable runtime DLLs so they also run on a clean Windows install.
+    # The GitHub Windows runner has them in System32.
     system32="/c/Windows/System32"
     if [[ -n "${SYSTEMROOT:-}" ]] && command -v cygpath >/dev/null 2>&1; then
         system32="$(cygpath -u "$SYSTEMROOT")/System32"
@@ -261,14 +267,15 @@ GNtools for Windows (x86_64, MSYS2 UCRT64)
 Run gntools.exe. Keep gntools.exe together with the DLL files and the
 share/ and etc/ folders in this directory.
 
+Network downloads use the curl.exe included with Windows 10 and Windows 11.
+
 The bundled GTK, GLib, Cairo, fontconfig, gdk-pixbuf and libadwaita
 components come from MSYS2 UCRT64. Their license notices are stored under
 share/licenses.
 
 diamond.exe is the official Windows build from the Diamond project
 (https://github.com/bbuchfink/diamond, GPL-3.0) used by the Gene Family
-Gene Structure Error Detect page.
-EOF
+Gene Structure Error Detect page.EOF
 
 if [[ -n "$external_tools_dir" ]]; then
     cat >> "$stage/README-Windows.txt" <<'EOF'
@@ -288,6 +295,11 @@ pll-modules and libpll revisions.
 raxml-ng.exe is RAxML-NG 2.0.4 (https://github.com/amkozlov/raxml-ng,
 AGPL-3.0), also used by the Blast Zone tree pipeline. It was compiled from the
 pinned upstream source.
+
+mcscanx-rs.exe is MCScanX-rs 0.4.0
+(https://github.com/EdeZi/MCScanX-rs, BSD-2-Clause), used by Quick Run
+MCScanX Wrapper and One Step MCScanX. Its license notices are in
+share/licenses/MCScanX-rs.
 EOF
 fi
 

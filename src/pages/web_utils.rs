@@ -1,11 +1,8 @@
-use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-fn curl_executable(env_name: &str) -> OsString {
-    std::env::var_os(env_name).unwrap_or_else(|| OsString::from("curl"))
-}
+use super::external_tools::curl_executable;
 
 struct CurlRequest<'a> {
     timeout_secs: u64,

@@ -36,7 +36,16 @@ environment variables point the relevant pages at non-default installations:
 - `GNTOOLS_ZONE_TREE_TOOL_DIR` — directory containing `modeltest-ng` and
   `raxml-ng`. The Windows portable artifact ships both tools beside
   `gntools.exe`, compiled from pinned upstream sources.
-- `GNTOOLS_NCBI_CURL` and `GNTOOLS_REMOTE_BLAST_CURL` — `curl` executable
+- `GNTOOLS_MCSCANX` — external MCScanX-compatible executable for Quick Run
+  MCScanX Wrapper and One Step MCScanX. The Windows portable artifact ships
+  MCScanX-rs 0.4.0 as `mcscanx-rs.exe` beside `gntools.exe`. Lookup checks
+  the override, then an adjacent Windows `mcscanx-rs.exe` or `MCScanX.exe`,
+  then `MCScanX` and `mcscanx-rs` on `PATH`.
+- `GNTOOLS_NCBI_CURL`, `GNTOOLS_REMOTE_BLAST_CURL`, `GNTOOLS_KEGG_CURL`,
+  `GNTOOLS_EGGNOG_CURL` and `GNTOOLS_GO_CURL` — `curl` executable overrides
+  for the corresponding download pages. On Windows, when no override is set,
+  the app prefers the native `%SystemRoot%\System32\curl.exe` before falling
+  back to `PATH`.
 - `GNTOOLS_BLAST_DB_DIR` — BLAST database directory
 
 ## Current state
@@ -46,8 +55,8 @@ environment variables point the relevant pages at non-default installations:
   `/io/github/Kiri2002/GNtools/pages/`, through a compiled GResource. Meson
   installs the bundle from `src/gntools.gresource.xml`; `build.rs` compiles the
   same manifest into the binary as a fallback for direct Cargo runs and tests.
-- Builds the full sidebar tree from `src/menu.rs`, which mirrors the archived
-  Python menu definition.
+- Builds the sidebar tree from `src/menu.rs`, based on the archived Python menu
+  definition with the About group intentionally omitted.
 - Sidebar search and tool tabs work.
 - Restores the Python shell shortcuts (`Ctrl+W` close tab, `Ctrl+Shift+T`
   restore the last closed tab, `Ctrl+B` sidebar, `Ctrl+J` Result/Log panel,
@@ -657,17 +666,14 @@ environment variables point the relevant pages at non-default installations:
   annotation into prefixed genome, CDS and protein FASTA files plus a
   representative GFF3, with optional ID prefixing and Python-compatible
   output naming and logs.
-- **Quick Run MCScanX Wrapper** and **Quick MCScanX (Pure Java)** run MCScanX
-  on a merged BLAST table and merged simplified GFF and copy the generated
-  `.collinearity` (and HTML) outputs to the chosen output directory. The
-  external wrapper uses `GNTOOLS_MCSCANX` or `MCScanX` on PATH; the pure-Java
-  wrapper uses `GNTOOLS_JAVA`/`java` and a TBtools jar selected through
-  `GNTOOLS_MCSCANX_JAR`, `MCSCANX_JAR`, `TBTOOLS_JAR` or a local `tb_tools`
-  folder.
-- **One Step MCScanX** and **OneStep MCScanX (Pure Java)** extract prefixed
-  genome, CDS, protein FASTA and simplified GFF files for two species, run
-  BLASTP, then invoke the selected MCScanX engine. Both share the same
-  validation, default output directory, logs and Result/Log text.
+- **Quick Run MCScanX Wrapper** runs MCScanX on a merged BLAST table and
+  merged simplified GFF and copies the generated `.collinearity` (and HTML)
+  outputs to the chosen output directory. It uses `GNTOOLS_MCSCANX`, the
+  bundled Windows MCScanX-rs copy, or `MCScanX`/`mcscanx-rs` on PATH.
+- **One Step MCScanX** extracts prefixed genome, CDS, protein FASTA and
+  simplified GFF files for two species, runs BLASTP, then invokes the external
+  MCScanX engine (`GNTOOLS_MCSCANX`, the bundled Windows MCScanX-rs copy, or
+  `MCScanX`/`mcscanx-rs` on PATH).
 - **Dual Systemy Plot for MCscanX** draws two genome layouts with chromosome
   blocks and collinear arcs, optional gene labels and highlights, and default
   `DualSynteny.png` output.
@@ -930,6 +936,8 @@ prioritizes correct, usable behavior over exact Python/TBtools output. Byte-leve
 fixtures remain useful diagnostics where convenient, but they are not a hard
 requirement for porting.
 
+- The top-level About sidebar group from the Python menu is intentionally
+  removed. The app-menu About GNtools dialog remains available.
 - User regex fields use a shared Python-compatible wrapper: the Rust `regex`
   fast path covers common patterns and `fancy-regex` supplies look-around,
   backreferences, conditionals and CPython `\Z`; Fasta Extract translates
@@ -986,13 +994,14 @@ requirement for porting.
   can differ; many PNG/figure dimensions are covered by tests. The Pseudo
   Synteny page uses the in-process LOSAT `blastn` engine rather than external
   NCBI BLAST+.
-- The four MCScanX wrapper pages have no Python controller reference. The
-  external engine runs as `MCScanX <input-stem>` in a temporary directory,
-  while the pure-Java engine runs `org.mcscanx.MCScanX --gff ... --blast ...
-  --output ...` from a TBtools jar; discovered tool overrides are
-  `GNTOOLS_MCSCANX`, `GNTOOLS_JAVA`, `GNTOOLS_MCSCANX_JAR`, `MCSCANX_JAR` and
-  `TBTOOLS_JAR`. One Step uses the in-process LOSAT BLASTP engine instead of
-  external BLAST+, so hits and resulting blocks can differ from Python.
+- The two MCScanX wrapper pages have no Python controller reference and use
+  an external executable, which runs as `MCScanX <input-stem>` in a temporary
+  directory; `GNTOOLS_MCSCANX` overrides the executable. On Windows the
+  portable artifact supplies MCScanX-rs as `mcscanx-rs.exe`; otherwise
+  `MCScanX` and then `mcscanx-rs` are resolved from PATH. One Step uses the
+  in-process LOSAT BLASTP engine instead of external BLAST+, so hits and
+  resulting blocks can differ from Python. The pure-Java MCScanX menu variants
+  are intentionally not included.
 - Advanced Circos is a new Rust page without a Python counterpart, so its
   input tables, layout and rendering are Rust-defined rather than a port.
 - eggNOG database inspection reads SQLite metadata via the local `sqlite3` CLI
@@ -1054,12 +1063,12 @@ Extract behaviour, plus menu-path mapping. It also loads all embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
 no display is available. The Advanced Circos and Comparative Genomics batch
 adds Advanced Circos, PPI Predict, Genome Length Filter, Genome Analysis Init,
-Quick Run MCScanX Wrapper, Quick MCScanX (Pure Java), One Step MCScanX,
-OneStep MCScanX (Pure Java), Dual Systemy Plot for MCscanX, Text Merge for
-MCScanX, Multiple Synteny Plot, Text Transformat for Micro-Synteny View,
-Multiple Micro-synteny View, Unlimited Synteny Plot for MCScanX, Find Gene
-Block Evolutionary Path by Gene Pairs, Pseudo Synteny Gene Block, Genome Gene
-Dotplot, PAF Viz, PAF Ref. Cov Calc and GFA Viz. For a session bus, use:
+Quick Run MCScanX Wrapper, One Step MCScanX, Dual Systemy Plot for MCscanX,
+Text Merge for MCScanX, Multiple Synteny Plot, Text Transformat for
+Micro-Synteny View, Multiple Micro-synteny View, Unlimited Synteny Plot for
+MCScanX, Find Gene Block Evolutionary Path by Gene Pairs, Pseudo Synteny Gene
+Block, Genome Gene Dotplot, PAF Viz, PAF Ref. Cov Calc and GFA Viz. For a
+session bus, use:
 
 ```bash
 dbus-run-session -- cargo test
@@ -1107,6 +1116,9 @@ startup the Windows build points `GTK_DATA_PREFIX`, `XDG_DATA_DIRS`,
 `GSETTINGS_SCHEMA_DIR`, `GDK_PIXBUF_MODULE_FILE` and `FONTCONFIG_FILE` at the
 files shipped beside the executable when present.
 
+Network downloads use the native `curl.exe` included with Windows 10 and
+Windows 11; no curl executable is bundled.
+
 `build-aux/fetch-windows-diamond.sh` downloads the current
 `diamond-windows.zip` asset from the official Diamond releases, and the
 packaging step adds `diamond.exe` plus the MSVC runtime DLLs it requires.
@@ -1123,7 +1135,17 @@ Windows/MinGW fixes in `build-aux/patches/`, and builds `modeltest-ng.exe` and
 `raxml-ng.exe` with the UCRT64 toolchain. The fixes cover MinGW TLS exports,
 Windows memory/CPU APIs, `getopt`/`hsearch` fallbacks, parser prototypes, and
 the 32-bit `RAND_MAX` shuffle bug that caused out-of-bounds writes on Windows.
-The packaging step requires all five tools.
+The packaging step requires all bundled tool files.
+
+`build-aux/fetch-windows-mcscanx-rs.sh` downloads the checksum-pinned
+MCScanX-rs 0.4.0 Windows archive and extracts `mcscanx-rs.exe` plus its
+BSD-2-Clause license notices. The packaging step adds the executable beside
+`gntools.exe` and copies the notices to `share/licenses/MCScanX-rs`.
+Only the main engine is bundled; the release's separate GFF3 converter is not
+needed because the wrappers prepare simplified GFF tables themselves.
+
+The only external toolchain still not supplied by the Windows artifact is
+eggNOG-mapper's scripts and database.
 
 The Windows binary uses the GUI subsystem, so it does not open a console
 window. GTK's Win32 backend exposes Explorer file drags through the OLE
@@ -1164,6 +1186,7 @@ export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
 cargo build --release --target x86_64-pc-windows-gnu
 bash build-aux/fetch-windows-diamond.sh dist/diamond
 bash build-aux/fetch-windows-external-tools.sh dist/windows-tools
+bash build-aux/fetch-windows-mcscanx-rs.sh dist/windows-tools
 MINGW_PREFIX="$root/ucrt64" bash build-aux/build-windows-tree-tools.sh dist/windows-tools
 MSVC_RUNTIME_DIR="$PWD/build/windows-x64-cross/msvc-runtime" \
   bash build-aux/package-windows.sh \

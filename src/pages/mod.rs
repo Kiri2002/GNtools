@@ -134,7 +134,6 @@ pub mod ncbi_utils;
 pub mod newick_subtree;
 pub mod one_step_mcscanx;
 pub mod one_step_ml_tree;
-pub mod onestep_mcscanx_pure_java;
 pub mod orf_utils;
 pub mod paf_ref_cov;
 pub mod paf_viz;
@@ -152,7 +151,6 @@ pub mod python_stem;
 pub mod python_unicode;
 pub mod qpcr_summary;
 pub mod quick_gene_family;
-pub mod quick_mcscanx_pure_java;
 pub mod quick_protein_anno;
 pub mod quick_run_mcscanx_wrapper;
 pub mod regions_between_two_genomes;
@@ -324,9 +322,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Gene Location Visualize (Basic)"
             | "Map Genes on Genome from Sequence Files"
             | "Quick Run MCScanX Wrapper"
-            | "Quick MCScanX (Pure Java)"
             | "One Step MCScanX"
-            | "OneStep MCScanX (Pure Java)"
             | "PPI Predict"
             | "Genome Length Filter"
             | "Genome Analysis Init"
@@ -482,9 +478,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Trans Value Sum" => trans_value_sum::setup(builder, window),
         "Volcano Plot" => volcano_plot::setup(builder, window),
         "Quick Run MCScanX Wrapper" => quick_run_mcscanx_wrapper::setup(builder, window),
-        "Quick MCScanX (Pure Java)" => quick_mcscanx_pure_java::setup(builder, window),
         "One Step MCScanX" => one_step_mcscanx::setup(builder, window),
-        "OneStep MCScanX (Pure Java)" => onestep_mcscanx_pure_java::setup(builder, window),
         "Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))" => {
             motif_pattern::setup(builder, window)
         }
@@ -13229,9 +13223,7 @@ mod tests {
                 "Genome Length Filter",
                 "Genome Analysis Init",
                 "Quick Run MCScanX Wrapper",
-                "Quick MCScanX (Pure Java)",
                 "One Step MCScanX",
-                "OneStep MCScanX (Pure Java)",
                 "Dual Systemy Plot for MCscanX",
                 "Text Merge for MCScanX",
                 "Multiple Synteny Plot",
@@ -13251,28 +13243,22 @@ mod tests {
                     .unwrap_or_else(|error| panic!("{title} setup failed: {error}"));
             }
 
-            for (title, expected) in [
-                (
-                    "Quick Run MCScanX Wrapper",
-                    "[MCScanX] Error: select the merged BLAST table.",
-                ),
-                (
-                    "Quick MCScanX (Pure Java)",
-                    "[MCScanX] Error: select the merged BLAST table.",
-                ),
-            ] {
+            let title = "Quick Run MCScanX Wrapper";
+            {
                 let loaded = load_page_in(&["Graphics", "Comparative Genomics"], title);
                 super::setup(&loaded.builder, &window, title).unwrap();
                 let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
                 let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
                 run_button.emit_clicked();
                 assert!(
-                    read_view(&log_view).contains(expected),
+                    read_view(&log_view)
+                        .contains("[MCScanX] Error: select the merged BLAST table."),
                     "{title}: {:?}",
                     read_view(&log_view)
                 );
             }
-            for title in ["One Step MCScanX", "OneStep MCScanX (Pure Java)"] {
+            let title = "One Step MCScanX";
+            {
                 let loaded = load_page_in(&["Graphics", "Comparative Genomics"], title);
                 super::setup(&loaded.builder, &window, title).unwrap();
                 let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();

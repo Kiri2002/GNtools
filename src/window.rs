@@ -387,13 +387,6 @@ impl GntoolsWindow {
     }
 
     fn open_tool(&self, title: &str, path: &[String]) {
-        if title == "Exit GNtools" {
-            if let Some(app) = self.application() {
-                app.quit();
-            }
-            return;
-        }
-
         let key = ToolKey::new(path, title);
         if let Some(tab) = self.open_tab(&key) {
             if let Some(index) = self.imp().notebook.page_num(&tab.page) {

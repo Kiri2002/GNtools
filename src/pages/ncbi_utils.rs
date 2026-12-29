@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -31,8 +30,7 @@ pub(crate) struct CurlNcbiHttp;
 
 impl NcbiHttp for CurlNcbiHttp {
     fn post(&mut self, url: &str, params: &[(String, String)]) -> Result<String, NcbiHttpError> {
-        let executable =
-            std::env::var_os("GNTOOLS_NCBI_CURL").unwrap_or_else(|| OsString::from("curl"));
+        let executable = super::external_tools::curl_executable("GNTOOLS_NCBI_CURL");
         let mut command = Command::new(executable);
         command
             .arg("--silent")

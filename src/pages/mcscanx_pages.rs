@@ -6,9 +6,7 @@ use gtk::prelude::*;
 
 use super::RunState;
 use super::blast_defaults::{apply_blast_defaults, parse_evalue};
-use super::mcscanx_common::{
-    Engine, McscanxRun, OneStepResult, one_step_mcscanx, quick_run_mcscanx,
-};
+use super::mcscanx_common::{McscanxRun, OneStepResult, one_step_mcscanx, quick_run_mcscanx};
 
 fn widget<T: IsA<glib::Object>>(builder: &gtk::Builder, name: &str) -> Result<T, String> {
     builder
@@ -53,7 +51,6 @@ pub(crate) fn setup_quick(
     builder: &gtk::Builder,
     window: &gtk::Window,
     title: &'static str,
-    engine: Engine,
 ) -> Result<(), String> {
     let blast_entry = widget::<gtk::Entry>(builder, "blast_entry")?;
     let blast_btn = widget::<gtk::Button>(builder, "blast_btn")?;
@@ -125,13 +122,7 @@ pub(crate) fn setup_quick(
                 let mut emit = |message: &str| {
                     let _ = logs.send(message.to_string());
                 };
-                quick_run_mcscanx(
-                    Path::new(&blast),
-                    Path::new(&gff),
-                    &output_dir,
-                    engine,
-                    &mut emit,
-                )
+                quick_run_mcscanx(Path::new(&blast), Path::new(&gff), &output_dir, &mut emit)
             },
             move |message| append_log(&log_for_update, &message),
             move |outcome: Result<McscanxRun, String>| match outcome {
@@ -159,7 +150,6 @@ pub(crate) fn setup_one_step(
     builder: &gtk::Builder,
     window: &gtk::Window,
     title: &'static str,
-    engine: Engine,
 ) -> Result<(), String> {
     let genome_1_entry = widget::<gtk::Entry>(builder, "genome_1_entry")?;
     let genome_1_btn = widget::<gtk::Button>(builder, "genome_1_btn")?;
@@ -301,7 +291,6 @@ pub(crate) fn setup_one_step(
                     evalue,
                     threads,
                     hits,
-                    engine,
                     &mut emit,
                 )
             },

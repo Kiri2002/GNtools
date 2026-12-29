@@ -1,4 +1,5 @@
-// Generated from src/menu_structure.py (keep in sync with the Python tree).
+// Based on src/menu_structure.py; the About sidebar group is intentionally
+// omitted from the Rust menu.
 
 #[derive(Clone, Copy)]
 #[rustfmt::skip]
@@ -154,9 +155,7 @@ pub static MENU: &[MenuNode] = &[
             MenuNode::Leaf("Genome Length Filter"),
             MenuNode::Leaf("Genome Analysis Init"),
             MenuNode::Leaf("Quick Run MCScanX Wrapper"),
-            MenuNode::Leaf("Quick MCScanX (Pure Java)"),
             MenuNode::Leaf("One Step MCScanX"),
-            MenuNode::Leaf("OneStep MCScanX (Pure Java)"),
             MenuNode::Leaf("Dual Systemy Plot for MCscanX"),
             MenuNode::Leaf("Text Merge for MCScanX"),
             MenuNode::Leaf("Multiple Synteny Plot"),
@@ -273,58 +272,5 @@ pub static MENU: &[MenuNode] = &[
             MenuNode::Leaf("Manage Plugins"),
         ]),
         MenuNode::Leaf("Workflow Editor..."),
-    ]),
-    MenuNode::Group("About", &[
-        MenuNode::Leaf("About GNtools"),
-        MenuNode::Leaf("Config"),
-        MenuNode::Group("Utilities", &[
-            MenuNode::Leaf("To Do List"),
-            MenuNode::Leaf("Quick Input Window"),
-            MenuNode::Leaf("Markdown Browser"),
-            MenuNode::Leaf("Send Email (SMTP)"),
-        ]),
-        MenuNode::Group("Local AI", &[
-            MenuNode::Group("CPA Tools", &[
-                MenuNode::Leaf("CPA JSON Proxy URL"),
-                MenuNode::Leaf("Codex Auth to CPA Format"),
-                MenuNode::Leaf("Sub2Api Auth to CPA Format"),
-            ]),
-            MenuNode::Leaf("Local LLM Chat"),
-            MenuNode::Leaf("Feature Recommendation"),
-        ]),
-        MenuNode::Leaf("Login/Supporting Plan"),
-        MenuNode::Leaf("Logout"),
-        MenuNode::Group("Maintenance", &[
-            MenuNode::Leaf("Manual Update"),
-            MenuNode::Leaf("Check Dependency"),
-            MenuNode::Leaf("ENV Launch"),
-            MenuNode::Leaf("Computer Identity"),
-            MenuNode::Leaf("International"),
-            MenuNode::Leaf("Resize JVM Memory"),
-            MenuNode::Leaf("Debug Dialog"),
-            MenuNode::Leaf("Get UI Scale"),
-            MenuNode::Leaf("Fetch the Latest Version"),
-            MenuNode::Leaf("Feijipan Download"),
-        ]),
-        MenuNode::Group("Games", &[
-            MenuNode::Leaf("Greedy Snake"),
-            MenuNode::Leaf("Tetris Blocks"),
-            MenuNode::Leaf("Lian Lian Kan"),
-            MenuNode::Leaf("Funny Codon"),
-            MenuNode::Leaf("Five In a Row"),
-            MenuNode::Leaf("Simple WebBrowser"),
-            MenuNode::Leaf("Word to HTML (Wechat)"),
-        ]),
-        MenuNode::Group("书籍插图 / Book Figures", &[
-            MenuNode::Leaf("保存全部窗口 (300 DPI JPEG + 矢量) Ctrl+Shift-F12"),
-            MenuNode::Leaf("保存指定窗口..."),
-            MenuNode::Leaf("选择输出目录..."),
-            MenuNode::Leaf("记录指定窗口内容尺寸..."),
-            MenuNode::Leaf("删除指定窗口尺寸记录..."),
-            MenuNode::Leaf("导出尺寸与外观配置..."),
-            MenuNode::Leaf("导入尺寸与外观配置..."),
-            MenuNode::Leaf("书籍插图模式设置..."),
-        ]),
-        MenuNode::Leaf("Exit GNtools"),
     ]),
 ];

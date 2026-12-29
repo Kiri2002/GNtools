@@ -34,7 +34,7 @@
         </child>
         <child>
           <object class="GtkLabel" id="page_description">
-            <property name="label">Extract CDS and proteins from two genomes and annotations, run BLASTP, then call an external MCScanX executable.</property>
+            <property name="label">Extract CDS and proteins from two genomes and annotations, run BLASTP, then call MCScanX or MCScanX-rs.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <style><class name="dim-label"/></style>
@@ -122,7 +122,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">The pipeline writes prefixed genome/CDS/PEP FASTA and simplified GFF files, a combined BLASTP table, and MCScanX collinearity output. The external MCScanX program is found through GNTOOLS_MCSCANX or PATH.</property>
+                <property name="label">The pipeline writes prefixed genome/CDS/PEP FASTA and simplified GFF files, a combined BLASTP table, and MCScanX collinearity output. The external program is found through GNTOOLS_MCSCANX, on PATH, or beside gntools.exe in the Windows portable build.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <style><class name="dim-label"/></style>

@@ -83,12 +83,10 @@
     <file alias="pages/graphics/comparative_genomics/multiple_micro_synteny_view.ui">ui/pages/graphics/comparative_genomics/multiple_micro_synteny_view.ui</file>
     <file alias="pages/graphics/comparative_genomics/multiple_synteny_plot.ui">ui/pages/graphics/comparative_genomics/multiple_synteny_plot.ui</file>
     <file alias="pages/graphics/comparative_genomics/one_step_mcscanx.ui">ui/pages/graphics/comparative_genomics/one_step_mcscanx.ui</file>
-    <file alias="pages/graphics/comparative_genomics/onestep_mcscanx_pure_java.ui">ui/pages/graphics/comparative_genomics/onestep_mcscanx_pure_java.ui</file>
     <file alias="pages/graphics/comparative_genomics/paf_ref_cov_calc.ui">ui/pages/graphics/comparative_genomics/paf_ref_cov_calc.ui</file>
     <file alias="pages/graphics/comparative_genomics/paf_viz.ui">ui/pages/graphics/comparative_genomics/paf_viz.ui</file>
     <file alias="pages/graphics/comparative_genomics/ppi_predict.ui">ui/pages/graphics/comparative_genomics/ppi_predict.ui</file>
     <file alias="pages/graphics/comparative_genomics/pseudo_synteny_gene_block.ui">ui/pages/graphics/comparative_genomics/pseudo_synteny_gene_block.ui</file>
-    <file alias="pages/graphics/comparative_genomics/quick_mcscanx_pure_java.ui">ui/pages/graphics/comparative_genomics/quick_mcscanx_pure_java.ui</file>
     <file alias="pages/graphics/comparative_genomics/quick_run_mcscanx_wrapper.ui">ui/pages/graphics/comparative_genomics/quick_run_mcscanx_wrapper.ui</file>
     <file alias="pages/graphics/comparative_genomics/text_merge_for_mcscanx.ui">ui/pages/graphics/comparative_genomics/text_merge_for_mcscanx.ui</file>
     <file alias="pages/graphics/comparative_genomics/text_transformat_for_micro_synteny_view.ui">ui/pages/graphics/comparative_genomics/text_transformat_for_micro_synteny_view.ui</file>

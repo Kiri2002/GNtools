@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -8,6 +9,28 @@ pub(crate) fn configured_path(names: &[&str]) -> Option<PathBuf> {
             .filter(|value| !value.is_empty())
             .map(PathBuf::from)
     })
+}
+
+/// Resolve the curl executable. An explicit environment override wins; on
+/// Windows the native System32 copy is preferred over PATH so the portable
+/// build uses the operating-system curl.
+pub(crate) fn curl_executable(env_name: &str) -> OsString {
+    if let Some(value) = std::env::var_os(env_name) {
+        return value;
+    }
+    if let Some(path) = native_windows_curl() {
+        return path.into_os_string();
+    }
+    OsString::from("curl")
+}
+
+fn native_windows_curl() -> Option<PathBuf> {
+    if !cfg!(target_os = "windows") {
+        return None;
+    }
+    let root = std::env::var_os("SystemRoot")?;
+    let candidate = PathBuf::from(root).join("System32").join("curl.exe");
+    candidate.is_file().then_some(candidate)
 }
 
 /// Look for a Windows executable (or an extensionless copy on other hosts)

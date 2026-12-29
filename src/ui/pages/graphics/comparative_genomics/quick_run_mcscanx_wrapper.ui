@@ -22,7 +22,7 @@
         </child>
         <child>
           <object class="GtkLabel" id="page_description">
-            <property name="label">Run an external MCScanX executable on a merged BLAST table and a merged simplified GFF.</property>
+            <property name="label">Run MCScanX or MCScanX-rs on a merged BLAST table and a merged simplified GFF.</property>
             <property name="xalign">0</property>
             <property name="wrap">true</property>
             <style><class name="dim-label"/></style>
@@ -96,7 +96,7 @@
             </child>
             <child>
               <object class="GtkLabel">
-                <property name="label">The external program is found through GNTOOLS_MCSCANX or PATH. Inputs are staged in a temporary directory; the generated .collinearity and .html outputs are copied to the output directory.</property>
+                <property name="label">The external program is found through GNTOOLS_MCSCANX, on PATH, or beside gntools.exe in the Windows portable build. Inputs are staged in a temporary directory; the generated .collinearity and .html outputs are copied to the output directory.</property>
                 <property name="xalign">0</property>
                 <property name="wrap">true</property>
                 <style><class name="dim-label"/></style>

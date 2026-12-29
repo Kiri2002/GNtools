@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::Output;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use losat::api::{Inputs, Program, Role, read_fasta, run_collect, run_makeblastdb, validate};
@@ -14,22 +14,8 @@ use super::orf_utils::{reverse_complement, translate_sequence};
 use super::python_numeric::parse_python_float;
 
 const MCSCANX_LABEL: &str = "[MCScanX]";
+const EXTERNAL_ENGINE: &str = "external MCScanX";
 static NEXT_ID: AtomicU64 = AtomicU64::new(0);
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Engine {
-    External,
-    Java,
-}
-
-impl Engine {
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Self::External => "external MCScanX",
-            Self::Java => "Java MCScanX",
-        }
-    }
-}
 
 #[derive(Debug, Clone)]
 pub(crate) struct McscanxRun {
@@ -110,17 +96,6 @@ impl Drop for BlastdbGuard {
     }
 }
 
-fn executable_on_path(name: &str) -> Option<PathBuf> {
-    let path = std::env::var_os("PATH")?;
-    for directory in std::env::split_paths(&path) {
-        let candidate = directory.join(name);
-        if candidate.is_file() {
-            return Some(candidate);
-        }
-    }
-    None
-}
-
 fn env_file(variable: &str) -> Result<Option<PathBuf>, String> {
     let Some(value) = std::env::var_os(variable) else {
         return Ok(None);
@@ -139,61 +114,19 @@ fn external_mcscanx_program() -> Result<PathBuf, String> {
     if let Some(path) = env_file("GNTOOLS_MCSCANX")? {
         return Ok(path);
     }
-    executable_on_path("MCScanX").ok_or_else(|| {
-        "MCScanX was not found on PATH. Install MCScanX or set GNTOOLS_MCSCANX.".to_string()
-    })
-}
-
-fn java_program() -> Result<PathBuf, String> {
-    if let Some(path) = env_file("GNTOOLS_JAVA")? {
+    // The Windows portable artifact bundles MCScanX-rs beside gntools.exe.
+    if let Some(path) = super::external_tools::bundled_on_windows_among(&["mcscanx-rs", "MCScanX"])
+    {
         return Ok(path);
     }
-    executable_on_path("java")
-        .ok_or_else(|| "java was not found on PATH. Install Java or set GNTOOLS_JAVA.".to_string())
-}
-
-fn find_jar_in_tools_dir(directory: &Path) -> Option<PathBuf> {
-    if directory.join("TBtools_JRE1.6.jar").is_file() {
-        return Some(directory.join("TBtools_JRE1.6.jar"));
+    if let Some(path) = super::external_tools::find_in_path("MCScanX") {
+        return Ok(path);
     }
-    let entries = fs::read_dir(directory).ok()?;
-    let mut candidates: Vec<PathBuf> = entries
-        .flatten()
-        .map(|entry| entry.path())
-        .filter(|path| path.is_dir())
-        .collect();
-    candidates.sort();
-    for candidate in candidates {
-        let jar = candidate.join("TBtools_JRE1.6.jar");
-        if jar.is_file() {
-            return Some(jar);
-        }
-    }
-    None
-}
-
-fn mcscanx_jar() -> Result<PathBuf, String> {
-    for variable in ["GNTOOLS_MCSCANX_JAR", "MCSCANX_JAR", "TBTOOLS_JAR"] {
-        if let Some(path) = env_file(variable)? {
-            return Ok(path);
-        }
-    }
-    let mut directories = Vec::new();
-    if let Ok(current) = std::env::current_dir() {
-        directories.push(current.join("tb_tools"));
-    }
-    if let Some(home) = std::env::var_os("HOME") {
-        let home = PathBuf::from(home);
-        directories.push(home.join("tb_tools"));
-        directories.push(home.join("TBtools"));
-    }
-    for directory in directories {
-        if let Some(path) = find_jar_in_tools_dir(&directory) {
-            return Ok(path);
-        }
+    if let Some(path) = super::external_tools::find_in_path("mcscanx-rs") {
+        return Ok(path);
     }
     Err(
-        "MCScanX jar not found. Set GNTOOLS_MCSCANX_JAR to a TBtools jar containing org.mcscanx.MCScanX."
+        "MCScanX was not found on PATH. Install MCScanX or MCScanX-rs, or set GNTOOLS_MCSCANX."
             .to_string(),
     )
 }
@@ -203,7 +136,7 @@ fn command_output(
     arguments: &[String],
     cwd: Option<&Path>,
 ) -> Result<Output, String> {
-    let mut command = Command::new(program);
+    let mut command = super::external_tools::command(program);
     command.args(arguments);
     if let Some(cwd) = cwd {
         command.current_dir(cwd);
@@ -242,7 +175,6 @@ fn run_engine(
     blast_path: &Path,
     out_dir: &Path,
     stem: &str,
-    engine: Engine,
     log: &mut dyn FnMut(&str),
 ) -> Result<McscanxRun, String> {
     if !gff_path.is_file() {
@@ -264,70 +196,36 @@ fn run_engine(
         stem.trim()
     };
     let collinearity = out_dir.join(format!("{safe_stem}.collinearity"));
-    match engine {
-        Engine::External => {
-            let program = external_mcscanx_program()?;
-            let workspace = TempWorkspace::new("mcscanx")?;
-            let local_gff = workspace.path().join(format!("{safe_stem}.gff"));
-            let local_blast = workspace.path().join(format!("{safe_stem}.blast"));
-            fs::copy(gff_path, &local_gff).map_err(|error| error.to_string())?;
-            fs::copy(blast_path, &local_blast).map_err(|error| error.to_string())?;
-            log(&format!("{MCSCANX_LABEL} Running {} ...", engine.label()));
-            let output =
-                command_output(&program, &[safe_stem.to_string()], Some(workspace.path()))?;
-            if !output.status.success() {
-                return Err(command_failed("MCScanX", &output));
-            }
-            let local_collinearity = workspace.path().join(format!("{safe_stem}.collinearity"));
-            if !local_collinearity.is_file() {
-                return Err(format!(
-                    "MCScanX did not create {}",
-                    local_collinearity.display()
-                ));
-            }
-            for entry in fs::read_dir(workspace.path()).map_err(|error| error.to_string())? {
-                let entry = entry.map_err(|error| error.to_string())?;
-                let name = entry.file_name();
-                let name_text = name.to_string_lossy();
-                if name_text == format!("{safe_stem}.gff")
-                    || name_text == format!("{safe_stem}.blast")
-                {
-                    continue;
-                }
-                copy_recursive(&entry.path(), &out_dir.join(name))?;
-            }
+    let program = external_mcscanx_program()?;
+    let workspace = TempWorkspace::new("mcscanx")?;
+    let local_gff = workspace.path().join(format!("{safe_stem}.gff"));
+    let local_blast = workspace.path().join(format!("{safe_stem}.blast"));
+    fs::copy(gff_path, &local_gff).map_err(|error| error.to_string())?;
+    fs::copy(blast_path, &local_blast).map_err(|error| error.to_string())?;
+    log(&format!("{MCSCANX_LABEL} Running {EXTERNAL_ENGINE} ..."));
+    let output = command_output(&program, &[safe_stem.to_string()], Some(workspace.path()))?;
+    if !output.status.success() {
+        return Err(command_failed("MCScanX", &output));
+    }
+    let local_collinearity = workspace.path().join(format!("{safe_stem}.collinearity"));
+    if !local_collinearity.is_file() {
+        return Err(format!(
+            "MCScanX did not create {}",
+            local_collinearity.display()
+        ));
+    }
+    for entry in fs::read_dir(workspace.path()).map_err(|error| error.to_string())? {
+        let entry = entry.map_err(|error| error.to_string())?;
+        let name = entry.file_name();
+        let name_text = name.to_string_lossy();
+        if name_text == format!("{safe_stem}.gff") || name_text == format!("{safe_stem}.blast") {
+            continue;
         }
-        Engine::Java => {
-            let java = java_program()?;
-            let jar = mcscanx_jar()?;
-            let _ = fs::remove_file(&collinearity);
-            log(&format!("{MCSCANX_LABEL} Running {} ...", engine.label()));
-            let arguments = vec![
-                "-cp".to_string(),
-                jar.to_string_lossy().into_owned(),
-                "org.mcscanx.MCScanX".to_string(),
-                "--gff".to_string(),
-                gff_path.to_string_lossy().into_owned(),
-                "--blast".to_string(),
-                blast_path.to_string_lossy().into_owned(),
-                "--output".to_string(),
-                collinearity.to_string_lossy().into_owned(),
-            ];
-            let output = command_output(&java, &arguments, None)?;
-            if !output.status.success() {
-                return Err(command_failed("MCScanX Java", &output));
-            }
-            if !collinearity.is_file() {
-                return Err(format!(
-                    "MCScanX Java did not create {}",
-                    collinearity.display()
-                ));
-            }
-        }
+        copy_recursive(&entry.path(), &out_dir.join(name))?;
     }
     log(&format!("{MCSCANX_LABEL} Wrote {}", collinearity.display()));
     Ok(McscanxRun {
-        engine: engine.label(),
+        engine: EXTERNAL_ENGINE,
         output_dir: out_dir.display().to_string(),
         collinearity: collinearity.display().to_string(),
     })
@@ -337,14 +235,13 @@ pub(crate) fn quick_run_mcscanx(
     blast_path: &Path,
     gff_path: &Path,
     out_dir: &Path,
-    engine: Engine,
     log: &mut dyn FnMut(&str),
 ) -> Result<McscanxRun, String> {
     let stem = gff_path
         .file_stem()
         .map(|stem| stem.to_string_lossy().into_owned())
         .unwrap_or_else(|| "mcscanx".to_string());
-    run_engine(gff_path, blast_path, out_dir, &stem, engine, log)
+    run_engine(gff_path, blast_path, out_dir, &stem, log)
 }
 
 #[derive(Debug)]
@@ -642,7 +539,6 @@ pub(crate) fn one_step_mcscanx(
     evalue: f64,
     threads: usize,
     max_hits: usize,
-    engine: Engine,
     log: &mut dyn FnMut(&str),
 ) -> Result<OneStepResult, String> {
     if prefix1.trim().is_empty() || prefix2.trim().is_empty() {
@@ -703,7 +599,6 @@ pub(crate) fn one_step_mcscanx(
         &combined_blast_path,
         out_dir,
         "combined",
-        engine,
         log,
     )?;
     log(&format!(
@@ -836,7 +731,7 @@ mod tests {
     }
 
     #[test]
-    fn runs_external_and_java_quick_engines() {
+    fn runs_external_quick_engine() {
         let _lock = ENV_LOCK
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -857,7 +752,7 @@ mod tests {
         let _external = EnvGuard::set("GNTOOLS_MCSCANX", &external_script);
         let out_dir = work.join("external-out");
         let mut logs = Vec::new();
-        let run = quick_run_mcscanx(&blast, &gff, &out_dir, Engine::External, &mut |message| {
+        let run = quick_run_mcscanx(&blast, &gff, &out_dir, &mut |message| {
             logs.push(message.to_string())
         })
         .unwrap();
@@ -869,20 +764,6 @@ mod tests {
                 .any(|line| line.contains("Running external MCScanX"))
         );
         drop(_external);
-
-        let java_script = work.join("fake-java");
-        write_script(
-            &java_script,
-            "#!/bin/sh\nout=''\nprev=''\nfor arg in \"$@\"; do\n  if [ \"$prev\" = '--output' ]; then out=\"$arg\"; fi\n  prev=\"$arg\"\ndone\n[ -n \"$out\" ] || exit 1\nprintf '0-0\\tg1\\tg2\\n' > \"$out\"\n",
-        );
-        let jar = work.join("TBtools_JRE1.6.jar");
-        fs::write(&jar, "dummy").unwrap();
-        let _java = EnvGuard::set("GNTOOLS_JAVA", &java_script);
-        let _jar = EnvGuard::set("GNTOOLS_MCSCANX_JAR", &jar);
-        let java_out = work.join("java-out");
-        let run = quick_run_mcscanx(&blast, &gff, &java_out, Engine::Java, &mut |_| {}).unwrap();
-        assert_eq!(run.engine, "Java MCScanX");
-        assert!(java_out.join("merged.collinearity").is_file());
         let _ = fs::remove_dir_all(work);
     }
 
@@ -914,7 +795,6 @@ mod tests {
             1e-5,
             1,
             5,
-            Engine::External,
             &mut |message| logs.push(message.to_string()),
         )
         .unwrap();
@@ -950,8 +830,7 @@ mod tests {
         fs::write(&blast, "x").unwrap();
         let mut log = |_message: &str| {};
         assert_eq!(
-            quick_run_mcscanx(&blast, &missing, &work.join("out"), Engine::Java, &mut log)
-                .unwrap_err(),
+            quick_run_mcscanx(&blast, &missing, &work.join("out"), &mut log).unwrap_err(),
             format!("GFF file not found: {}", missing.display())
         );
         let previous = std::env::var_os("GNTOOLS_MCSCANX");
@@ -961,7 +840,7 @@ mod tests {
         let gff = work.join("genes.gff");
         fs::write(&gff, "chr1\tg1\t1\t100\n").unwrap();
         assert!(
-            quick_run_mcscanx(&blast, &gff, &work.join("out"), Engine::External, &mut log)
+            quick_run_mcscanx(&blast, &gff, &work.join("out"), &mut log)
                 .unwrap_err()
                 .starts_with("GNTOOLS_MCSCANX does not point to a file:")
         );

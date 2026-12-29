@@ -23,12 +23,14 @@ GNtools is a native Rust/GTK4 application; Python is not required.
 ### Runtime
 
 - A Linux desktop with GTK 4.10+ and libadwaita 1.8+
-- `curl` for NCBI downloads and Remote BLAST
+- `curl` for NCBI downloads, Remote BLAST and other network lookups (Windows
+  10/11 use the built-in `curl.exe`)
 - Optional external programs, used only by the pages that call them:
 
 | Program | Used by |
 |---|---|
 | `diamond` | BLAST pages (optional DIAMOND searches) and Gene Family Gene Structure Error Detect (bundled in the Windows portable artifact) |
+| `mcscanx-rs` | Quick Run MCScanX Wrapper and One Step MCScanX (bundled in the Windows portable artifact as `mcscanx-rs.exe`) |
 | `emapper.py` and `download_eggnog_data.py` | GO Annotation, eggNOG-mapper (local), eggNOG-mapper Helper |
 | `trimal`, `iqtree` | One Step Build a ML Tree (bundled in the Windows portable artifact as `trimal.exe` and `iqtree3.exe`) |
 | `modeltest-ng`, `raxml-ng` | Blast Zone tree pipeline (bundled in the Windows portable artifact as `modeltest-ng.exe` and `raxml-ng.exe`) |
@@ -38,7 +40,8 @@ BLAST searches, seqkit-style FASTA extraction, MAFFT alignment, MUSCLE
 alignment and HMM searches are built into the application. You do not need to
 install BLAST+, seqkit, MAFFT, MUSCLE or HMMER separately.
 
-The external programs are found on `PATH`. Non-default locations can be
+The external programs are looked up on `PATH`, except where the Windows
+portable artifact supplies an adjacent `.exe`. Non-default locations can be
 configured with environment variables, documented under
 [external tool overrides](docs/rust-port.md#external-tool-overrides).
 eggNOG-mapper's database (about 45 GB) is not bundled; the GO Annotation and
@@ -120,10 +123,12 @@ cargo test
   can be dragged from Explorer onto file input boxes. The folder also includes
   `diamond.exe`, the Visual C++ runtime needed by Diamond, `trimal.exe` and
   `iqtree3.exe` for One Step Build a ML Tree, and `modeltest-ng.exe` and
-  `raxml-ng.exe` for the Blast Zone tree pipeline. ModelTest-NG and RAxML-NG
+  `raxml-ng.exe` for the Blast Zone tree pipeline, plus `mcscanx-rs.exe` for
+  Quick Run MCScanX Wrapper and One Step MCScanX. ModelTest-NG and RAxML-NG
   have no official Windows releases, so those two executables are built from
-  pinned upstream sources by `build-aux/build-windows-tree-tools.sh`. Derived
-  output names follow Windows path rules.
+  pinned upstream sources by `build-aux/build-windows-tree-tools.sh`. Network
+  downloads use Windows' native `curl.exe`. eggNOG-mapper scripts and its
+  database are not bundled. Derived output names follow Windows path rules.
 
 ## Configuration
 

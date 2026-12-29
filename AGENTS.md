@@ -73,6 +73,10 @@ runs Cargo into `build/src/` with `CARGO_HOME=build/cargo-home`. Rust builds
 without Meson load the resource embedded by `build.rs`; installed builds load
 `PKGDATADIR/gntools.gresource`.
 
+The Windows portable artifact uses the native Windows `curl.exe` and bundles
+MCScanX-rs via `build-aux/fetch-windows-mcscanx-rs.sh`; eggNOG-mapper scripts
+and database remain unbundled.
+
 For fast development and tests:
 
 ```bash
@@ -104,8 +108,9 @@ dbus-run-session -- cargo test
   paths under `src/ui/pages/`, loads pages from the GResource prefix
   `/io/github/Kiri2002/GNtools/pages/`, sets titles/descriptions and makes
   labels/read-only text views selectable.
-- `src/menu.rs` — sidebar tree. It mirrors the archived Python menu definition;
-  keep it and the page UI tree consistent when adding or restoring tools.
+- `src/menu.rs` — sidebar tree based on the archived Python menu definition,
+  with the About group intentionally omitted; keep it and the page UI tree
+  consistent when adding or restoring tools.
 - `src/pages/` — one controller module per ported tool, with shared helpers
   (for example `fasta_index.rs`, `protein_align.rs`, `python_numeric.rs`).
 - `src/gntools.gresource.xml` — static manifest covering `window.ui`,
