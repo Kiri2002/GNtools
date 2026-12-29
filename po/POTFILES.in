@@ -72,6 +72,7 @@ src/ui/pages/graphics/biosequence_structure_illustrator/visualize_motif_pattern_
 src/ui/pages/graphics/biosequence_structure_illustrator/visualize_pfam_result_from_interpro_web.ui
 src/ui/pages/graphics/color_palette/colorpicker.ui
 src/ui/pages/graphics/color_palette/discrete_color_scheme_generator.ui
+src/ui/pages/graphics/advanced_circos.ui
 src/ui/pages/graphics/comparative_genomics/dual_systemy_plot_for_mcscanx.ui
 src/ui/pages/graphics/comparative_genomics/find_gene_block_evolutionary_path_by_gene_pairs.ui
 src/ui/pages/graphics/comparative_genomics/genome_analysis_init.ui

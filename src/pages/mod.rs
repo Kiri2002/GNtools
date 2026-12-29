@@ -7,6 +7,7 @@ use std::time::Duration;
 use gtk::glib;
 use gtk::prelude::*;
 
+pub mod advanced_circos;
 pub mod basic_biosequence_view;
 pub mod basic_circos;
 pub mod batch_string_replace;
@@ -34,6 +35,7 @@ pub mod cubic_heatmap;
 pub mod degs_dist_plot;
 pub mod diamond;
 pub mod discrete_color_scheme;
+pub mod dual_synteny_plot;
 pub mod e_genome_walking;
 pub mod efp_browser;
 pub mod efp_common;
@@ -59,6 +61,7 @@ pub mod file_md5sum;
 pub mod genbank_info_extract;
 pub mod genbank_to_fasta;
 pub mod genbank_utils;
+pub mod gene_dotplot;
 pub mod gene_family_structure;
 pub mod gene_location_advanced;
 pub mod gene_location_basic;
@@ -66,6 +69,9 @@ pub mod gene_location_gxf;
 pub mod gene_structure_advanced;
 pub mod gene_structure_common;
 pub mod gene_structure_gxf;
+pub mod genome_analysis_init;
+pub mod genome_length_filter;
+pub mod gfa_viz;
 pub mod go_annotation;
 pub mod go_bingo;
 pub mod go_charts;
@@ -111,29 +117,44 @@ pub mod kegg_map;
 pub mod layout_heatmap;
 pub mod map_genes_on_genome;
 pub mod mast_xml;
+pub mod mcscanx_common;
+pub mod mcscanx_pages;
+pub mod mcscanx_text_merge;
 pub mod merge_and_split;
+pub mod micro_synteny_format;
+pub mod micro_synteny_plot;
+pub mod micro_synteny_view;
 pub mod motif_pattern;
 pub mod msa_viewer;
 pub mod multiple_efp_browser;
+pub mod multiple_synteny_plot;
 pub mod ncbi_sequence_download_basic;
 pub mod ncbi_smart_mixed_id_fetch;
 pub mod ncbi_utils;
 pub mod newick_subtree;
+pub mod one_step_mcscanx;
 pub mod one_step_ml_tree;
+pub mod onestep_mcscanx_pure_java;
 pub mod orf_utils;
+pub mod paf_ref_cov;
+pub mod paf_viz;
 pub mod parse_mast_xml;
 pub mod plantcare_classes;
+pub mod ppi_predict;
 pub mod prepare_tga_info;
 pub mod pretty_table;
 pub mod primer_check;
 pub mod protein_align;
+pub mod pseudo_synteny_block;
 pub mod python_numeric;
 pub mod python_regex;
 pub mod python_stem;
 pub mod python_unicode;
 pub mod qpcr_summary;
 pub mod quick_gene_family;
+pub mod quick_mcscanx_pure_java;
 pub mod quick_protein_anno;
+pub mod quick_run_mcscanx_wrapper;
 pub mod regions_between_two_genomes;
 pub mod remote_blast;
 pub mod seqlogo;
@@ -146,6 +167,8 @@ pub mod simple_plantcare_classify;
 pub mod simple_tree_view;
 pub mod six_frame_translate;
 pub mod ssrminer;
+pub mod synteny_common;
+pub mod synteny_path;
 pub mod table_append;
 pub mod table_cast;
 pub mod table_collapse;
@@ -170,7 +193,8 @@ pub mod zip_utils;
 pub fn is_implemented(title: &str) -> bool {
     matches!(
         title,
-        "Batch String Replace"
+        "Advanced Circos"
+            | "Batch String Replace"
             | "Batch Translate CDS to Protein"
             | "Basic PCA Analysis"
             | "Basic Biosequence View"
@@ -299,6 +323,25 @@ pub fn is_implemented(title: &str) -> bool {
             | "Gene Location Visualize from GTF/GFF"
             | "Gene Location Visualize (Basic)"
             | "Map Genes on Genome from Sequence Files"
+            | "Quick Run MCScanX Wrapper"
+            | "Quick MCScanX (Pure Java)"
+            | "One Step MCScanX"
+            | "OneStep MCScanX (Pure Java)"
+            | "PPI Predict"
+            | "Genome Length Filter"
+            | "Genome Analysis Init"
+            | "Dual Systemy Plot for MCscanX"
+            | "Text Merge for MCScanX"
+            | "Multiple Synteny Plot"
+            | "Text Transformat for Micro-Synteny View"
+            | "Multiple Micro-synteny View"
+            | "Unlimited Synteny Plot for MCScanX"
+            | "Find Gene Block Evolutionary Path by Gene Pairs"
+            | "Pseudo Synteny Gene Block"
+            | "Genome Gene Dotplot"
+            | "PAF Viz"
+            | "PAF Ref. Cov Calc"
+            | "GFA Viz"
             | "Zip Utils"
             | "Zip Utils (split volumes)"
     )
@@ -306,6 +349,7 @@ pub fn is_implemented(title: &str) -> bool {
 
 pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Result<(), String> {
     match title {
+        "Advanced Circos" => advanced_circos::setup(builder, window),
         "Batch String Replace" => batch_string_replace::setup(builder, window),
         "Batch Translate CDS to Protein" => batch_translate_cds_to_protein::setup(builder, window),
         "Bulk NCBI Sequence Download (Advanced)" => {
@@ -437,6 +481,10 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Text Block Extract" => text_block_extract::setup(builder, window),
         "Trans Value Sum" => trans_value_sum::setup(builder, window),
         "Volcano Plot" => volcano_plot::setup(builder, window),
+        "Quick Run MCScanX Wrapper" => quick_run_mcscanx_wrapper::setup(builder, window),
+        "Quick MCScanX (Pure Java)" => quick_mcscanx_pure_java::setup(builder, window),
+        "One Step MCScanX" => one_step_mcscanx::setup(builder, window),
+        "OneStep MCScanX (Pure Java)" => onestep_mcscanx_pure_java::setup(builder, window),
         "Visualize Motif Pattern (from meme.xml/mast.xml(MEME suite))" => {
             motif_pattern::setup(builder, window)
         }
@@ -446,6 +494,21 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
             gene_structure_gxf::setup(builder, window)
         }
         "Gene Structure View (Advanced)" => gene_structure_advanced::setup(builder, window),
+        "PPI Predict" => ppi_predict::setup(builder, window),
+        "Genome Length Filter" => genome_length_filter::setup(builder, window),
+        "Genome Analysis Init" => genome_analysis_init::setup(builder, window),
+        "Dual Systemy Plot for MCscanX" => dual_synteny_plot::setup(builder, window),
+        "Text Merge for MCScanX" => mcscanx_text_merge::setup(builder, window),
+        "Multiple Synteny Plot" => multiple_synteny_plot::setup(builder, window),
+        "Text Transformat for Micro-Synteny View" => micro_synteny_format::setup(builder, window),
+        "Multiple Micro-synteny View" => micro_synteny_view::setup(builder, window),
+        "Unlimited Synteny Plot for MCScanX" => micro_synteny_plot::setup(builder, window),
+        "Find Gene Block Evolutionary Path by Gene Pairs" => synteny_path::setup(builder, window),
+        "Pseudo Synteny Gene Block" => pseudo_synteny_block::setup(builder, window),
+        "Genome Gene Dotplot" => gene_dotplot::setup(builder, window),
+        "PAF Viz" => paf_viz::setup(builder, window),
+        "PAF Ref. Cov Calc" => paf_ref_cov::setup(builder, window),
+        "GFA Viz" => gfa_viz::setup(builder, window),
         "Zip Utils" => zip_utils::setup(builder, window),
         "Zip Utils (split volumes)" => zip_utils::setup_split(builder, window),
         _ => Err(format!("No Rust controller registered for '{title}'")),
@@ -13094,6 +13157,135 @@ mod tests {
             }
 
             let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Advanced Circos: new page rendering with tracks, features and links.
+        {
+            let work = temp_path("advanced-circos");
+            std::fs::create_dir_all(&work).unwrap();
+            let chromosomes = work.join("chromosomes.tsv");
+            std::fs::write(&chromosomes, "chr1\t5000\nchr2\t3000\n").unwrap();
+            let track = work.join("track.tsv");
+            std::fs::write(&track, "chr1\t100\t500\t0.2\n").unwrap();
+            let features = work.join("features.tsv");
+            std::fs::write(&features, "chr1\tGeneA\t100\t500\t255,0,0\n").unwrap();
+            let links = work.join("links.tsv");
+            std::fs::write(&links, "chr1\t200\t400\tchr2\t800\t1200\n").unwrap();
+            let loaded = load_page_in(&["Graphics"], "Advanced Circos");
+            super::setup(&loaded.builder, &window, "Advanced Circos")
+                .expect("Advanced Circos setup should find all widgets");
+            let chr_entry: gtk::Entry = loaded.builder.object("chr_entry").unwrap();
+            let track_textview: gtk::TextView = loaded.builder.object("track_textview").unwrap();
+            let feature_entry: gtk::Entry = loaded.builder.object("feature_entry").unwrap();
+            let link_entry: gtk::Entry = loaded.builder.object("link_entry").unwrap();
+            let title_entry: gtk::Entry = loaded.builder.object("title_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            assert_eq!(title_entry.text(), "Advanced Circos");
+
+            chr_entry.set_text(&chromosomes.to_string_lossy());
+            track_textview.buffer().set_text(&track.to_string_lossy());
+            feature_entry.set_text(&features.to_string_lossy());
+            link_entry.set_text(&links.to_string_lossy());
+            run_button.emit_clicked();
+            let default_output = work.join("AdvancedCircos.png");
+            let result =
+                wait_for_result(&result_view, |text| text.starts_with("# Advanced Circos"));
+            assert_eq!(
+                result,
+                format!(
+                    "# Advanced Circos\nChromosomes: 2\nTracks: 1\nFeatures: 1\nLinks: 1\nOutput: {}\n",
+                    default_output.display()
+                )
+            );
+            assert!(default_output.is_file());
+            let log = read_view(&log_view);
+            assert!(
+                log.contains(
+                    "[AdvancedCircos] 2 chromosome(s), 1 track(s), 1 feature(s), 1 link(s)"
+                ),
+                "{log:?}"
+            );
+            assert!(log.contains("[AdvancedCircos] Done."), "{log:?}");
+
+            chr_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view)
+                    .contains("[AdvancedCircos] Error: select a chromosome length table."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Comparative Genomics + MCScanX: every new page loads its UI and
+        // wires its controller.
+        {
+            for title in [
+                "PPI Predict",
+                "Genome Length Filter",
+                "Genome Analysis Init",
+                "Quick Run MCScanX Wrapper",
+                "Quick MCScanX (Pure Java)",
+                "One Step MCScanX",
+                "OneStep MCScanX (Pure Java)",
+                "Dual Systemy Plot for MCscanX",
+                "Text Merge for MCScanX",
+                "Multiple Synteny Plot",
+                "Text Transformat for Micro-Synteny View",
+                "Multiple Micro-synteny View",
+                "Unlimited Synteny Plot for MCScanX",
+                "Find Gene Block Evolutionary Path by Gene Pairs",
+                "Pseudo Synteny Gene Block",
+                "Genome Gene Dotplot",
+                "PAF Viz",
+                "PAF Ref. Cov Calc",
+                "GFA Viz",
+            ] {
+                assert!(super::is_implemented(title), "{title} must be implemented");
+                let loaded = load_page_in(&["Graphics", "Comparative Genomics"], title);
+                super::setup(&loaded.builder, &window, title)
+                    .unwrap_or_else(|error| panic!("{title} setup failed: {error}"));
+            }
+
+            for (title, expected) in [
+                (
+                    "Quick Run MCScanX Wrapper",
+                    "[MCScanX] Error: select the merged BLAST table.",
+                ),
+                (
+                    "Quick MCScanX (Pure Java)",
+                    "[MCScanX] Error: select the merged BLAST table.",
+                ),
+            ] {
+                let loaded = load_page_in(&["Graphics", "Comparative Genomics"], title);
+                super::setup(&loaded.builder, &window, title).unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                run_button.emit_clicked();
+                assert!(
+                    read_view(&log_view).contains(expected),
+                    "{title}: {:?}",
+                    read_view(&log_view)
+                );
+            }
+            for title in ["One Step MCScanX", "OneStep MCScanX (Pure Java)"] {
+                let loaded = load_page_in(&["Graphics", "Comparative Genomics"], title);
+                super::setup(&loaded.builder, &window, title).unwrap();
+                let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+                let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+                run_button.emit_clicked();
+                assert!(
+                    read_view(&log_view).contains(
+                        "[MCScanX] Error: select the two genome FASTA files and the two GFF3/GTF annotations."
+                    ),
+                    "{title}: {:?}",
+                    read_view(&log_view)
+                );
+            }
         }
 
         crate::window::test_main_window_shell();

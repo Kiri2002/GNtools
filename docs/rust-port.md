@@ -640,6 +640,71 @@ environment variables point the relevant pages at non-default installations:
   TSV table, and draws the chromosome map with gene labels. Default
   `GenesOnGenome.png` output, the table preview and Result/Log text follow the
   Python page.
+- **Advanced Circos** is a new page with no Python reference: chromosome
+  lengths from a table, optional numeric tracks from a file or pasted TSV,
+  feature intervals, interior links, adjustable gap, optional feature labels
+  and title, and 150-dpi Cairo rendering with default `AdvancedCircos.png`
+  output.
+- **PPI Predict** transfers a protein interaction network through reciprocal
+  BLAST, confidence tiers and prediction pairing. Default
+  `out.PPI.prediction.tab` output, per-step logs and Result/Log text follow
+  the Python page.
+- **Genome Length Filter** reads FASTA from a file or pasted text, lists and
+  logs sequence lengths, filters at the minimum length, and can write a
+  filtered GXF beside the filtered FASTA. Default `LengthFiltered.fasta`
+  output and Result/Log text follow the Python page.
+- **Genome Analysis Init** standardises a genome FASTA and GFF3/GTF
+  annotation into prefixed genome, CDS and protein FASTA files plus a
+  representative GFF3, with optional ID prefixing and Python-compatible
+  output naming and logs.
+- **Quick Run MCScanX Wrapper** and **Quick MCScanX (Pure Java)** run MCScanX
+  on a merged BLAST table and merged simplified GFF and copy the generated
+  `.collinearity` (and HTML) outputs to the chosen output directory. The
+  external wrapper uses `GNTOOLS_MCSCANX` or `MCScanX` on PATH; the pure-Java
+  wrapper uses `GNTOOLS_JAVA`/`java` and a TBtools jar selected through
+  `GNTOOLS_MCSCANX_JAR`, `MCSCANX_JAR`, `TBTOOLS_JAR` or a local `tb_tools`
+  folder.
+- **One Step MCScanX** and **OneStep MCScanX (Pure Java)** extract prefixed
+  genome, CDS, protein FASTA and simplified GFF files for two species, run
+  BLASTP, then invoke the selected MCScanX engine. Both share the same
+  validation, default output directory, logs and Result/Log text.
+- **Dual Systemy Plot for MCscanX** draws two genome layouts with chromosome
+  blocks and collinear arcs, optional gene labels and highlights, and default
+  `DualSynteny.png` output.
+- **Text Merge for MCScanX** merges plain-text and GXF-derived tables or
+  filters collinear blocks by minimum block size, with default
+  `MergedMCScanX.txt` output.
+- **Multiple Synteny Plot** stacks genome layouts with chromosome blocks and
+  arcs for syntenic gene pairs, supports optional layout and highlight files,
+  and defaults to `MultipleSynteny.png`.
+- **Text Transformat for Micro-Synteny View** converts gene-pair or BLAST
+  tabular tables into the linked-region format consumed by the micro-synteny
+  viewer, defaulting to `LinkedRegion.txt`.
+- **Multiple Micro-synteny View** draws each linked region pair as two gene
+  tracks joined by shaded synteny bands, with optional gene labels and
+  default `MicroSyntenyView.png` output.
+- **Unlimited Synteny Plot for MCScanX** renders selected gene micro-synteny
+  panels with gene arrows per genome and links between collinear pairs,
+  defaulting to `UnlimitedSynteny.png`.
+- **Find Gene Block Evolutionary Path by Gene Pairs** walks collinear pairs
+  from a query region through successive genomes and draws the blocks reached
+  on each layer, with default `SyntenyPath.png` output.
+- **Pseudo Synteny Gene Block** mines a homologous block around a query gene
+  by running in-process LOSAT `blastn` against a temporary subject genome
+  database, then draws query/subject gene boxes and links with default
+  `PseudoSyntenyBlock.png` output.
+- **Genome Gene Dotplot** plots gene pairs at gene-rank coordinates with
+  configurable value/top thresholds, highlighting, deduplication and title,
+  defaulting to `GenomeGeneDotplot.png`.
+- **PAF Viz** draws a PAF dot-plot overview with cumulative query/target
+  chromosome layout, minimum alignment filtering, strand colours, sorting,
+  deterministic palettes and default `PAFViz.png` output.
+- **PAF Ref. Cov Calc** computes per-reference base coverage from minimap2
+  PAF CIGAR strings, merging intervals per reference, and defaults to
+  `PafRefCoverage.tab`.
+- **GFA Viz** draws GFA segments and directed links as labelled boxes with
+  arrowed arcs, Python-compatible BFS ordering and wrapping, and default
+  `GFAViz.png` output.
 - **HeatMap** is ported end-to-end: the shared Python-compatible matrix reader,
   optional population-std per-row z-score scaling, Viridis/RdBu/Coolwarm/
   YlGnBu/Magma colormaps matching Matplotlib samples, nearest-neighbour Cairo
@@ -915,6 +980,21 @@ requirement for porting.
   LOSAT's in-process `blastn` engine rather than external NCBI BLAST+, so
   alignment bitscores/e-values can differ while the best-hit table schema and
   plotting behavior are preserved.
+- Comparative Genomics and MCScanX plot pages use Cairo instead of Matplotlib.
+  Parsed data, colours, default output names, validation messages and
+  Result/Log text follow the Python pages, but font metrics and outer margins
+  can differ; many PNG/figure dimensions are covered by tests. The Pseudo
+  Synteny page uses the in-process LOSAT `blastn` engine rather than external
+  NCBI BLAST+.
+- The four MCScanX wrapper pages have no Python controller reference. The
+  external engine runs as `MCScanX <input-stem>` in a temporary directory,
+  while the pure-Java engine runs `org.mcscanx.MCScanX --gff ... --blast ...
+  --output ...` from a TBtools jar; discovered tool overrides are
+  `GNTOOLS_MCSCANX`, `GNTOOLS_JAVA`, `GNTOOLS_MCSCANX_JAR`, `MCSCANX_JAR` and
+  `TBTOOLS_JAR`. One Step uses the in-process LOSAT BLASTP engine instead of
+  external BLAST+, so hits and resulting blocks can differ from Python.
+- Advanced Circos is a new Rust page without a Python counterpart, so its
+  input tables, layout and rendering are Rust-defined rather than a port.
 - eggNOG database inspection reads SQLite metadata via the local `sqlite3` CLI
   when available; database installation and mapper execution run external
   `download_eggnog_data.py` and `emapper.py` processes. KEGG enrichment and map
@@ -972,7 +1052,14 @@ Correlation Calc,
 Simple q-PCR Summary, TAU Calc and Genbank Info.
 Extract behaviour, plus menu-path mapping. It also loads all embedded
 pages, clicks Run, and checks Result/Log output; that GTK test is skipped when
-no display is available. For a session bus, use:
+no display is available. The Advanced Circos and Comparative Genomics batch
+adds Advanced Circos, PPI Predict, Genome Length Filter, Genome Analysis Init,
+Quick Run MCScanX Wrapper, Quick MCScanX (Pure Java), One Step MCScanX,
+OneStep MCScanX (Pure Java), Dual Systemy Plot for MCscanX, Text Merge for
+MCScanX, Multiple Synteny Plot, Text Transformat for Micro-Synteny View,
+Multiple Micro-synteny View, Unlimited Synteny Plot for MCScanX, Find Gene
+Block Evolutionary Path by Gene Pairs, Pseudo Synteny Gene Block, Genome Gene
+Dotplot, PAF Viz, PAF Ref. Cov Calc and GFA Viz. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test

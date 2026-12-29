@@ -34,7 +34,7 @@ struct PositionRecord {
 }
 
 #[derive(Debug)]
-struct ExtractStats {
+pub(crate) struct ExtractStats {
     primary_count: usize,
     fallback_count: usize,
     gene_count: usize,
@@ -365,7 +365,7 @@ fn write_row(
     Ok(())
 }
 
-fn extract_gene_position(
+pub(crate) fn extract_gene_position(
     input_path: &Path,
     target_feature: &str,
     gene_output_path: Option<&Path>,

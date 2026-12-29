@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.10"/>
+  <requires lib="libadwaita" version="1.5"/>
+  <object class="GtkAdjustment" id="gap_adjustment">
+    <property name="lower">0</property>
+    <property name="upper">45</property>
+    <property name="value">2</property>
+    <property name="step-increment">0.5</property>
+  </object>
+  <object class="GtkBox" id="page_root">
+    <property name="orientation">vertical</property>
+    <property name="spacing">12</property>
+    <property name="margin-top">16</property>
+    <property name="margin-bottom">16</property>
+    <property name="margin-start">16</property>
+    <property name="margin-end">16</property>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">vertical</property>
+        <property name="spacing">4</property>
+        <child>
+          <object class="GtkLabel" id="page_title">
+            <property name="label">Advanced Circos</property>
+            <property name="xalign">0</property>
+            <style><class name="title-2"/></style>
+          </object>
+        </child>
+        <child>
+          <object class="GtkLabel" id="page_description">
+            <property name="label">Circular genome plot with chromosome bars, optional value tracks, feature annotations and interior links.</property>
+            <property name="xalign">0</property>
+            <property name="wrap">true</property>
+            <style><class name="dim-label"/></style>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkEntry" id="chr_entry"><property name="placeholder-text">Chromosome lengths (chromosome&lt;TAB&gt;length)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="chr_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the chromosome length table</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkEntry" id="track_entry"><property name="placeholder-text">Optional numeric track list file</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="track_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the numeric track file list</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel"><property name="label">Tracks can also be pasted here, one file path per line. Each track file has chromosome, start, end and value columns.</property><property name="xalign">0</property><property name="wrap">true</property><style><class name="dim-label"/></style></object>
+            </child>
+            <child>
+              <object class="GtkScrolledWindow">
+                <property name="min-content-height">70</property>
+                <property name="vexpand">false</property>
+                <child><object class="GtkTextView" id="track_textview"><property name="monospace">true</property><property name="top-margin">6</property><property name="bottom-margin">6</property><property name="left-margin">6</property><property name="right-margin">6</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkEntry" id="feature_entry"><property name="placeholder-text">Feature table (chromosome&lt;TAB&gt;name&lt;TAB&gt;start&lt;TAB&gt;end[&lt;TAB&gt;R,G,B], optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="feature_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the feature table</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">8</property>
+                <child><object class="GtkEntry" id="link_entry"><property name="placeholder-text">Link table (chr1, start1, end1, chr2, start2, end2[, R,G,B], optional)</property><property name="hexpand">true</property></object></child>
+                <child><object class="GtkButton" id="link_btn"><property name="icon-name">document-open-symbolic</property><property name="tooltip-text">Select the link table</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">horizontal</property>
+                <property name="spacing">12</property>
+                <child><object class="GtkCheckButton" id="labels_check"><property name="label">Show Feature Labels</property><property name="active">true</property></object></child>
+                <child><object class="GtkLabel"><property name="label">Gap (degrees):</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkSpinButton" id="gap_spin"><property name="adjustment">gap_adjustment</property><property name="width-chars">5</property><property name="digits">1</property></object></child>
+                <child><object class="GtkLabel"><property name="label">Title:</property><property name="xalign">0</property></object></child>
+                <child><object class="GtkEntry" id="title_entry"><property name="text">Advanced Circos</property><property name="hexpand">true</property></object></child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">Numeric tracks are drawn as concentric heatmap rings. Feature intervals are drawn inside the chromosome ring, and links are quadratic curves through the centre. All coordinates are in base pairs.</property>
+                <property name="xalign">0</property>
+                <property name="wrap">true</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkFrame">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">horizontal</property>
+            <property name="spacing">8</property>
+            <property name="margin-top">12</property>
+            <property name="margin-bottom">12</property>
+            <property name="margin-start">12</property>
+            <property name="margin-end">12</property>
+            <child><object class="GtkEntry" id="output_entry"><property name="placeholder-text">Output PNG (optional; default AdvancedCircos.png next to the chromosome table)</property><property name="hexpand">true</property></object></child>
+            <child><object class="GtkButton" id="output_btn"><property name="icon-name">document-save-symbolic</property><property name="tooltip-text">Save the circos plot</property></object></child>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkBox">
+        <property name="orientation">horizontal</property>
+        <property name="spacing">8</property>
+        <child><object class="GtkButton" id="run_button"><property name="label">Run</property><style><class name="suggested-action"/></style></object></child>
+        <child><object class="GtkProgressBar" id="progress_bar"><property name="valign">center</property><property name="hexpand">true</property><property name="show-text">false</property></object></child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkNotebook" id="output_notebook">
+        <property name="vexpand">true</property>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child>
+              <object class="GtkTextView" id="result_textview">
+                <property name="editable">false</property>
+                <property name="monospace">true</property>
+                <property name="wrap-mode">none</property>
+                <property name="top-margin">8</property>
+                <property name="bottom-margin">8</property>
+                <property name="left-margin">8</property>
+                <property name="right-margin">8</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Result</property></object></child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="vexpand">true</property>
+            <child>
+              <object class="GtkTextView" id="log_textview">
+                <property name="editable">false</property>
+                <property name="monospace">true</property>
+                <property name="top-margin">8</property>
+                <property name="bottom-margin">8</property>
+                <property name="left-margin">8</property>
+                <property name="right-margin">8</property>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child type="tab"><object class="GtkLabel"><property name="label">Log</property></object></child>
+      </object>
+    </child>
+  </object>
+</interface>

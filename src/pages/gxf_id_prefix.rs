@@ -8,13 +8,17 @@ use super::gxf_io::{GxfType, detect_gxf_type, parse_gxf_records, read_gxf_text, 
 use super::table_cast::python_repr;
 
 #[derive(Debug)]
-struct PrefixStats {
+pub(crate) struct PrefixStats {
     gxf_type: GxfType,
     records: usize,
     keys: Vec<String>,
 }
 
-fn prefix_gxf(input_path: &Path, output_path: &Path, prefix: &str) -> Result<PrefixStats, String> {
+pub(crate) fn prefix_gxf(
+    input_path: &Path,
+    output_path: &Path,
+    prefix: &str,
+) -> Result<PrefixStats, String> {
     let text = read_gxf_text(input_path)?;
     let Some(gxf_type) = detect_gxf_type(&text) else {
         return Err("Cannot decide whether the input file is GFF3 or GTF format.".to_string());
