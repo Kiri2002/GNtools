@@ -149,6 +149,8 @@ jobs:
             dist/windows-tools/modeltest-ng.exe --version
             bash build-aux/fetch-windows-mcscanx-rs.sh dist/windows-tools
             dist/windows-tools/mcscanx-rs.exe -v
+            bash build-aux/fetch-windows-kaks.sh dist/windows-tools
+            dist/windows-tools/kaks.exe --version
             bash build-aux/package-windows.sh \
               build/src/gntools.exe dist/gntools-windows-x86_64 /ucrt64 \
               dist/diamond/diamond.exe dist/windows-tools

@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+printf 'kaks %s\n' "$*" >> "$dir/calls.log"
+out=""
+detail=""
+method=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -o) out="$2"; shift 2 ;;
+        -d) detail="$2"; shift 2 ;;
+        -m) method="$2"; shift 2 ;;
+        *) shift ;;
+    esac
+done
+if [ -z "$out" ] || [ -z "$method" ]; then
+    echo "kaks stub: missing -o/-m" >&2
+    exit 2
+fi
+printf 'Sequence\tMethod\tKa\tKs\tKa/Ks\npair1\t%s\t0.1\t0.2\t0.5\n' "$method" > "$out"
+if [ -n "$detail" ]; then
+    printf 'Sequence\tModel\tML-Score\npair1\t%s\t-1\n' "$method" > "$detail"
+fi
+printf '[1] pair1\t[OK]\nWrote 1 pair(s) to %s\n' "$out"

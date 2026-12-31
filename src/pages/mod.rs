@@ -167,6 +167,7 @@ pub mod sequence_manipulate;
 pub mod sequence_pattern_locate;
 pub mod simple_enrich;
 pub mod simple_hmm_search;
+pub mod simple_ka_ks_calculator;
 pub mod simple_pca;
 pub mod simple_plantcare_classify;
 pub mod simple_tree_view;
@@ -292,6 +293,7 @@ pub fn is_implemented(title: &str) -> bool {
             | "Simple MSA Viewer"
             | "Simple PlantCARE Classify"
             | "Simple HMM Search"
+            | "Simple Ka/Ks Calculator"
             | "Pretty Table"
             | "Prepare TGA Info. Files"
             | "Parse MAST XML File"
@@ -453,6 +455,7 @@ pub fn setup(builder: &gtk::Builder, window: &gtk::Window, title: &str) -> Resul
         "Simple MSA Viewer" => msa_viewer::setup(builder, window),
         "Simple PlantCARE Classify" => simple_plantcare_classify::setup(builder, window),
         "Simple HMM Search" => simple_hmm_search::setup(builder, window),
+        "Simple Ka/Ks Calculator" => simple_ka_ks_calculator::setup(builder, window),
         "Pretty Table" => pretty_table::setup(builder, window),
         "Prepare TGA Info. Files" => prepare_tga_info::setup(builder, window),
         "Parse MAST XML File" => parse_mast_xml::setup(builder, window),
@@ -13454,6 +13457,109 @@ mod tests {
                 read_view(&log_view)
             );
             assert!(run_button.is_sensitive());
+            let _ = std::fs::remove_dir_all(&work);
+        }
+
+        // Simple Ka/Ks Calculator: the AXT selector, method/code dropdowns,
+        // output and optional details fields drive the external kaks release.
+        #[cfg(unix)]
+        {
+            let work = temp_path("simple-kaks");
+            std::fs::create_dir_all(&work).unwrap();
+            let program = super::simple_ka_ks_calculator::install_test_tool(&work).unwrap();
+            let _guard = TestEnvGuard::set("GNTOOLS_KAKS", program.as_os_str());
+            let input =
+                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/kaks/tiny.axt");
+            let output = work.join("first.kaks");
+            let loaded = load_page_in(&["Others"], "Simple Ka/Ks Calculator");
+            super::setup(&loaded.builder, &window, "Simple Ka/Ks Calculator")
+                .expect("Simple Ka/Ks Calculator setup should find all widgets");
+            let input_entry: gtk::Entry = loaded.builder.object("input_entry").unwrap();
+            let method_dropdown: gtk::DropDown = loaded.builder.object("method_dropdown").unwrap();
+            let code_dropdown: gtk::DropDown = loaded.builder.object("code_dropdown").unwrap();
+            let details_entry: gtk::Entry = loaded.builder.object("details_entry").unwrap();
+            let output_entry: gtk::Entry = loaded.builder.object("output_entry").unwrap();
+            let run_button: gtk::Button = loaded.builder.object("run_button").unwrap();
+            let result_view: gtk::TextView = loaded.builder.object("result_textview").unwrap();
+            let log_view: gtk::TextView = loaded.builder.object("log_textview").unwrap();
+            assert_eq!(method_dropdown.selected(), 0);
+            assert_eq!(code_dropdown.selected(), 0);
+            assert_eq!(method_dropdown.model().unwrap().n_items(), 12);
+            assert_eq!(code_dropdown.model().unwrap().n_items(), 25);
+
+            input_entry.set_text(&input.to_string_lossy());
+            output_entry.set_text(&output.to_string_lossy());
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| {
+                text.starts_with("# Simple Ka/Ks Calculator")
+            });
+            assert!(
+                result.contains(&format!("Input: {}\n", input.display())),
+                "{result:?}"
+            );
+            assert!(
+                result.contains(&format!("Output: {}\n", output.display())),
+                "{result:?}"
+            );
+            assert!(result.contains("Method: NG\n"), "{result:?}");
+            assert!(
+                result.contains("Genetic code: 1 - Standard Code\n"),
+                "{result:?}"
+            );
+            assert!(result.contains("Details: (not written)\n"), "{result:?}");
+            assert!(result.contains("Result rows: 1\n"), "{result:?}");
+            assert!(result.contains("Result columns: 5\n"), "{result:?}");
+            assert!(result.contains("pair1\tNG\t0.1\t0.2\t0.5"), "{result:?}");
+            assert!(output.is_file());
+            assert!(
+                read_view(&log_view).contains("[KaKs] Done."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            assert!(run_button.is_sensitive());
+
+            let details = work.join("second.details");
+            method_dropdown.set_selected(9);
+            code_dropdown.set_selected(8);
+            details_entry.set_text(&details.to_string_lossy());
+            result_view.buffer().set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            let result = wait_for_result(&result_view, |text| text.contains("Method: MS\n"));
+            assert!(result.contains("Method: MS\n"), "{result:?}");
+            assert!(
+                result.contains("Genetic code: 11 - Bacterial/Archaeal/Plant Plastid\n"),
+                "{result:?}"
+            );
+            assert!(
+                result.contains(&format!("Details: {}\n", details.display())),
+                "{result:?}"
+            );
+            assert!(details.is_file());
+            assert!(
+                read_view(&log_view).contains("[KaKs] Done."),
+                "{:?}",
+                read_view(&log_view)
+            );
+            assert!(run_button.is_sensitive());
+
+            let calls =
+                std::fs::read_to_string(program.parent().unwrap().join("calls.log")).unwrap();
+            assert!(calls.contains("-m NG -c 1"), "{calls:?}");
+            assert!(calls.contains("-m MS -c 11"), "{calls:?}");
+            assert!(
+                calls.contains(&format!("-d {}", details.display())),
+                "{calls:?}"
+            );
+
+            input_entry.set_text("");
+            log_view.buffer().set_text("");
+            run_button.emit_clicked();
+            assert!(
+                read_view(&log_view).contains("[KaKs] Error: select an input AXT file."),
+                "{:?}",
+                read_view(&log_view)
+            );
             let _ = std::fs::remove_dir_all(&work);
         }
 

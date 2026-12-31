@@ -152,6 +152,7 @@ src/ui/pages/others/phylogenetics/simple_msa_viewer.ui
 src/ui/pages/others/phylogenetics/simple_tree_view.ui
 src/ui/pages/others/phylogenetics/trimal_wrapper.ui
 src/ui/pages/others/phylogenetics/unrooted_tree_viz.ui
+src/ui/pages/others/simple_ka_ks_calculator.ui
 src/ui/pages/others/plugin/ai_dev.ui
 src/ui/pages/others/plugin/install_plugin.ui
 src/ui/pages/others/plugin/manage_plugins.ui

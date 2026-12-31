@@ -42,6 +42,10 @@ environment variables point the relevant pages at non-default installations:
   MCScanX-rs 0.4.0 as `mcscanx-rs.exe` beside `gntools.exe`. Lookup checks
   the override, then an adjacent Windows `mcscanx-rs.exe` or `MCScanX.exe`,
   then `MCScanX` and `mcscanx-rs` on `PATH`.
+- `GNTOOLS_KAKS` — `kaks` executable for Simple Ka/Ks Calculator. The Windows
+  portable artifact ships kaks 0.1.1 as `kaks.exe` beside `gntools.exe`.
+  Lookup checks the override, then the adjacent Windows copy, then `kaks` on
+  `PATH`.
 - `GNTOOLS_NCBI_CURL`, `GNTOOLS_REMOTE_BLAST_CURL`, `GNTOOLS_KEGG_CURL`,
   `GNTOOLS_EGGNOG_CURL` and `GNTOOLS_GO_CURL` — `curl` executable overrides
   for the corresponding download pages. On Windows, when no override is set,
@@ -796,6 +800,19 @@ environment variables point the relevant pages at non-default installations:
   defaults to `TBtools.SimpleHMM.Result.xls` next to the protein FASTA or in a
   selected directory, supports explicit output paths, drag-and-drop entries and
   Result/Log summaries.
+- **Simple Ka/Ks Calculator** is a new Rust page on the Others root (the
+  archived Python menu only had an empty placeholder) that wraps the released
+  `kaks` 0.1.1 CLI. It accepts native AXT alignments, a method (default NG, with
+  NONE, NG, LWL, LPB, MLWL, MLPB, GY, YN, MYN, MS, MA and ALL available), an
+  NCBI genetic code (tables 1-6, 9-14, 16, 21-31 and 33), an optional details
+  file for MS/MA/ALL, and an optional output table. Output defaults to
+  `<input stem>.kaks`; a selected details directory resolves to
+  `<input stem>.kaks.details`. The CLI banner, per-pair lines and failures
+  stream into the Log, while the Result tab summarizes the written table with a
+  preview limited to 500 lines and 100,000 characters. `GNTOOLS_KAKS` overrides
+  the executable; the Windows artifact bundles `kaks.exe`. Tests use the
+  `tests/fixtures/kaks` stub and AXT fixture, plus an ignored live test against
+  the release binary.
 - **One Step Build a ML Tree** is ported end-to-end against TBtools'
   MUSCLE → trimAL → IQ-TREE pipeline: input FASTA, output prefix resolution,
   Auto model → MFP with optional `+R` and `+ASC`, UltraFast/Standard bootstrap,
@@ -1040,6 +1057,14 @@ requirement for porting.
   in-process LOSAT BLASTP engine instead of external BLAST+, so hits and
   resulting blocks can differ from Python. The pure-Java MCScanX menu variants
   are intentionally not included.
+- The TBtools reference page titled "Simple Ka/Ks Calculator (NG)" accepts a
+  CDS FASTA, a gene-pair table and optional protein sequences, then aligns the
+  proteins and builds codon alignments before estimating NG Ka/Ks. The Rust
+  page instead deliberately exposes the released `kaks` CLI's native AXT
+  interface with its full method and genetic-code set; it is not a
+  CDS/gene-pair front end. Aligned Clustal, MSF, Nexus, Phylip or PIR inputs can
+  be converted with the release's companion `axtconvertor` tool. No Python
+  controller existed to port for this page.
 - Advanced Circos is a new Rust page without a Python counterpart, so its
   input tables, layout and rendering are Rust-defined rather than a port.
 - The eggNOG annotation runtime is built into GNtools as a focused Rust port of
@@ -1094,8 +1119,9 @@ Gene View, Basic Circos, Visualize Motif Pattern (from meme.xml/mast.xml(MEME
 suite)), Visualize Domain Pattern (from NCBI Batch-CDD), Unrooted Tree Viz,
 Newick SubTree, UpSet Plot (Up to Any Sets), UpSet Plot (Batch), Venn (Up to
 Six Sets), Visualize Pfam Result (from InterPro Web), Visualize Gene Structure
-(from GTF/GFF3 File), Gene Structure View (Advanced), Simple HMM Search, NCBI
-Sequence Download (Basic), Bulk NCBI Sequence Download (Advanced), NCBI Smart
+(from GTF/GFF3 File), Gene Structure View (Advanced), Simple HMM Search,
+Simple Ka/Ks Calculator, NCBI Sequence Download (Basic), Bulk NCBI Sequence
+Download (Advanced), NCBI Smart
 Mixed-ID
 Fetch, GenBank to Fasta, Primer Check (Simple e-PCR), Complete/Partial ORF
 Predict (Single Mode), Complete ORF Predict (Batch Mode), Batch Translate CDS
@@ -1118,8 +1144,9 @@ Quick Run MCScanX Wrapper, One Step MCScanX, Dual Systemy Plot for MCscanX,
 Text Merge for MCScanX, Multiple Synteny Plot, Text Transformat for
 Micro-Synteny View, Multiple Micro-synteny View, Unlimited Synteny Plot for
 MCScanX, Find Gene Block Evolutionary Path by Gene Pairs, Pseudo Synteny Gene
-Block, Genome Gene Dotplot, PAF Viz, PAF Ref. Cov Calc and GFA Viz. For a
-session bus, use:
+Block, Genome Gene Dotplot, PAF Viz, PAF Ref. Cov Calc and GFA Viz. The Simple
+Ka/Ks Calculator coverage adds the fake-tool AXT round trip and an ignored live
+test that runs the released binary. For a session bus, use:
 
 ```bash
 dbus-run-session -- cargo test
@@ -1198,6 +1225,12 @@ BSD-2-Clause license notices. The packaging step adds the executable beside
 Only the main engine is bundled; the release's separate GFF3 converter is not
 needed because the wrappers prepare simplified GFF tables themselves.
 
+`build-aux/fetch-windows-kaks.sh` downloads the checksum-pinned kaks 0.1.1
+Windows archive and extracts `kaks.exe` plus its GPL-3.0-or-later license.
+The packaging step adds `kaks.exe` beside `gntools.exe` and copies the license
+to `share/licenses/kaks`. Only the `kaks` engine is bundled; the companion
+`axtconvertor`, `conpairs` and `knks` executables are not needed by this page.
+
 The only eggNOG component still not supplied by the Windows artifact is the
 eggNOG database; the annotation engine and downloader are built in.
 
@@ -1241,6 +1274,7 @@ cargo build --release --target x86_64-pc-windows-gnu
 bash build-aux/fetch-windows-diamond.sh dist/diamond
 bash build-aux/fetch-windows-external-tools.sh dist/windows-tools
 bash build-aux/fetch-windows-mcscanx-rs.sh dist/windows-tools
+bash build-aux/fetch-windows-kaks.sh dist/windows-tools
 MINGW_PREFIX="$root/ucrt64" bash build-aux/build-windows-tree-tools.sh dist/windows-tools
 MSVC_RUNTIME_DIR="$PWD/build/windows-x64-cross/msvc-runtime" \
   bash build-aux/package-windows.sh \

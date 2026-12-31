@@ -74,9 +74,9 @@ without Meson load the resource embedded by `build.rs`; installed builds load
 `PKGDATADIR/gntools.gresource`.
 
 The Windows portable artifact uses the native Windows `curl.exe` and bundles
-MCScanX-rs via `build-aux/fetch-windows-mcscanx-rs.sh`; the built-in eggNOG
-engine and downloader are part of the application, while the eggNOG database
-remains unbundled.
+MCScanX-rs via `build-aux/fetch-windows-mcscanx-rs.sh` and kaks 0.1.1 via
+`build-aux/fetch-windows-kaks.sh`; the built-in eggNOG engine and downloader
+are part of the application, while the eggNOG database remains unbundled.
 
 For fast development and tests:
 
@@ -118,6 +118,10 @@ dbus-run-session -- cargo test
 - The **Graphics** sidebar group is fully implemented and tested, including
   Random Item/Figure Select, Multi. Ab1 View, Multi. Ab1 Align and Tree
   Annotation.
+- **Simple Ka/Ks Calculator** on the Others root wraps the external `kaks`
+  0.1.1 release with AXT input, method and genetic-code selectors, optional
+  MS/MA/ALL details output, preview, logs and tests; `GNTOOLS_KAKS` overrides
+  the executable.
 - `src/pages/eggnog_engine.rs`, `eggnog_download.rs` and
   `eggnog_taxonomy.tsv` — the built-in eggNOG annotation engine, database
   downloader and embedded taxonomy. They are derived from eggNOG-mapper

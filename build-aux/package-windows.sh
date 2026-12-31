@@ -115,7 +115,7 @@ if [[ -n "$external_tools_dir" ]]; then
     done
     shopt -u nullglob
     for required_tool in \
-        trimal.exe iqtree3.exe libiomp5md.dll modeltest-ng.exe raxml-ng.exe mcscanx-rs.exe; do
+        trimal.exe iqtree3.exe libiomp5md.dll modeltest-ng.exe raxml-ng.exe mcscanx-rs.exe kaks.exe; do
         if [[ ! -f "$stage/$required_tool" ]]; then
             echo "error: external tool was not found: $required_tool" >&2
             exit 1
@@ -125,6 +125,11 @@ if [[ -n "$external_tools_dir" ]]; then
         mkdir -p -- "$stage/share/licenses/MCScanX-rs"
         cp -R -- "$external_tools_dir/mcscanx-rs-licenses/." \
             "$stage/share/licenses/MCScanX-rs/"
+    fi
+    if [[ -d "$external_tools_dir/kaks-licenses" ]]; then
+        mkdir -p -- "$stage/share/licenses/kaks"
+        cp -R -- "$external_tools_dir/kaks-licenses/." \
+            "$stage/share/licenses/kaks/"
     fi
 fi
 
@@ -326,6 +331,10 @@ mcscanx-rs.exe is MCScanX-rs 0.4.0
 (https://github.com/EdeZi/MCScanX-rs, BSD-2-Clause), used by Quick Run
 MCScanX Wrapper and One Step MCScanX. Its license notices are in
 share/licenses/MCScanX-rs.
+
+kaks.exe is the kaks 0.1.1 Windows release
+(https://github.com/Kiri2002/kaks, GPL-3.0-or-later), used by Simple Ka/Ks
+Calculator. Its license text is in share/licenses/kaks.
 EOF
 fi
 

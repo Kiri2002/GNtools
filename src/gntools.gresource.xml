@@ -169,6 +169,7 @@
     <file alias="pages/others/plugin/plugin_store_internal.ui">ui/pages/others/plugin/plugin_store_internal.ui</file>
     <file alias="pages/others/plugin/plugin_store_plus_mode.ui">ui/pages/others/plugin/plugin_store_plus_mode.ui</file>
     <file alias="pages/others/protein/protein_parameter_calc.ui">ui/pages/others/protein/protein_parameter_calc.ui</file>
+    <file alias="pages/others/simple_ka_ks_calculator.ui">ui/pages/others/simple_ka_ks_calculator.ui</file>
     <file alias="pages/others/simple_hmm_search.ui">ui/pages/others/simple_hmm_search.ui</file>
     <file alias="pages/others/table_text_file_manipulator/batch_string_replace.ui">ui/pages/others/table_text_file_manipulator/batch_string_replace.ui</file>
     <file alias="pages/others/table_text_file_manipulator/file_line_count.ui">ui/pages/others/table_text_file_manipulator/file_line_count.ui</file>

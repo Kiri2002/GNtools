@@ -31,6 +31,7 @@ GNtools is a native Rust/GTK4 application; Python is not required.
 |---|---|
 | `diamond` | GO Annotation, eggNOG-mapper (local), BLAST pages (optional DIAMOND searches) and Gene Family Gene Structure Error Detect (bundled in the Windows portable artifact) |
 | `mcscanx-rs` | Quick Run MCScanX Wrapper and One Step MCScanX (bundled in the Windows portable artifact as `mcscanx-rs.exe`) |
+| `kaks` | Simple Ka/Ks Calculator (bundled in the Windows portable artifact as `kaks.exe`) |
 | `trimal`, `iqtree` | One Step Build a ML Tree (bundled in the Windows portable artifact as `trimal.exe` and `iqtree3.exe`) |
 | `modeltest-ng`, `raxml-ng` | Blast Zone tree pipeline (bundled in the Windows portable artifact as `modeltest-ng.exe` and `raxml-ng.exe`) |
 | `xdg-open` | Opening generated images on Linux |
@@ -119,6 +120,10 @@ cargo test
   KEGG Enrichment Analyse and KEGG Pathway Map Illustrate.
 - All pages in the **Graphics** section are available, including Random
   Item/Figure Select, Multi. Ab1 View, Multi. Ab1 Align and Tree Annotation.
+- **Simple Ka/Ks Calculator** (Others) wraps the Kiri2002/kaks 0.1.1 release
+  for AXT-aligned coding-sequence pairs, with method, genetic-code, optional
+  details and output controls. Install `kaks` on `PATH` or set
+  `GNTOOLS_KAKS`.
 - All pages in the **Table/Text File Manipulator** group are available,
   including split-volume archive packing and unpacking.
 - The Windows GitHub Actions artifact (**gntools-windows-x86_64-portable**) is
@@ -129,12 +134,13 @@ cargo test
   `diamond.exe`, the Visual C++ runtime needed by Diamond, `trimal.exe` and
   `iqtree3.exe` for One Step Build a ML Tree, and `modeltest-ng.exe` and
   `raxml-ng.exe` for the Blast Zone tree pipeline, plus `mcscanx-rs.exe` for
-  Quick Run MCScanX Wrapper and One Step MCScanX. ModelTest-NG and RAxML-NG
-  have no official Windows releases, so those two executables are built from
-  pinned upstream sources by `build-aux/build-windows-tree-tools.sh`. Network
-  downloads use Windows' native `curl.exe`. The built-in eggNOG engine and
-  downloader are included; the eggNOG 5.0.2 database is not bundled. Derived
-  output names follow Windows path rules.
+  Quick Run MCScanX Wrapper and One Step MCScanX, and `kaks.exe` for Simple
+  Ka/Ks Calculator. ModelTest-NG and RAxML-NG have no official Windows
+  releases, so those two executables are built from pinned upstream sources by
+  `build-aux/build-windows-tree-tools.sh`. Network downloads use Windows'
+  native `curl.exe`. The built-in eggNOG engine and downloader are included;
+  the eggNOG 5.0.2 database is not bundled. Derived output names follow
+  Windows path rules.
 
 ## Configuration
 
@@ -175,6 +181,12 @@ retain the upstream terms. See
 GNtools itself remains GPL-3.0-or-later. The eggNOG database is not bundled.
 Installed and portable builds place these notices under
 `share/licenses/gntools` and `share/licenses/eggNOG-mapper`.
+
+Simple Ka/Ks Calculator calls the [kaks](https://github.com/Kiri2002/kaks)
+v0.1.1 release, a pure-Rust port of KaKs_Calculator 3.0 by Zhang Zhang and
+colleagues, licensed GPL-3.0-or-later. On Windows its executable and license
+text are bundled as `kaks.exe` and under `share/licenses/kaks`; on other
+platforms install `kaks` or set `GNTOOLS_KAKS`.
 
 GNtools is inspired by [TBtools](https://github.com/CJ-Chen/TBtools-II), the
 bioinformatics toolkit developed by Chengjie Chen (CJ-Chen) and contributors.
