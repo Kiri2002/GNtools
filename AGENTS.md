@@ -69,9 +69,11 @@ meson test -C build
 ```
 
 Meson compiles and installs the GResource from `src/gntools.gresource.xml` and
-runs Cargo into `build/src/` with `CARGO_HOME=build/cargo-home`. Rust builds
-without Meson load the resource embedded by `build.rs`; installed builds load
-`PKGDATADIR/gntools.gresource`.
+runs Cargo into `build/src/` with `CARGO_HOME=build/cargo-home`. At startup
+GNtools tries `GNTOOLS_RESOURCE`, then a `gntools.gresource` beside the
+executable, then `PKGDATADIR/gntools.gresource`, then the copy embedded by
+`build.rs`. The Meson build tree places the bundle beside `build/src/gntools`,
+so that binary can be launched without installing.
 
 The Windows portable artifact uses the native Windows `curl.exe` and bundles
 MCScanX-rs via `build-aux/fetch-windows-mcscanx-rs.sh` and kaks 0.1.1 via

@@ -81,7 +81,11 @@ instead. For a system-wide install, use `--prefix=/usr/local` and run
 
 GNtools is a standard GNOME Builder / Meson project: you can also open the
 project directory in GNOME Builder and press **Run**. For a quick uninstalled
-development run, use `cargo run`.
+development run, use `build/src/gntools` after `meson compile -C build`; it
+prefers the `gntools.gresource` beside it. `cargo run` also works when no older
+installed bundle shadows it; set
+`GNTOOLS_RESOURCE="$PWD/build/src/gntools.gresource"` to select the build-tree
+resource explicitly.
 
 Example dependency installation on Ubuntu 26.04 (Ubuntu 24.04 ships
 libadwaita 1.5, which is too old):

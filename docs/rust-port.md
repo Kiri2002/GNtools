@@ -1172,7 +1172,18 @@ When adding a page, add its `.ui` file to that manifest.
 For a quick uninstalled development run:
 
 ```bash
-cargo run
+build/src/gntools
+```
+
+after `meson compile -C build`. At startup GNtools tries `GNTOOLS_RESOURCE`,
+then a `gntools.gresource` beside the executable, then
+`PKGDATADIR/gntools.gresource`, then the copy embedded at compile time. The
+Meson build tree places its resource beside `build/src/gntools`, so that binary
+uses the current project resource automatically. For Cargo runs shadowed by an
+older installed bundle, use:
+
+```bash
+GNTOOLS_RESOURCE="$PWD/build/src/gntools.gresource" cargo run
 ```
 
 The Meson build produces `build/src/gntools` (or `build/src/gntools.exe` on

@@ -1,5 +1,7 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+use std::path::{Path, PathBuf};
+
 use adw::prelude::*;
 use gtk::{gio, glib};
 
@@ -88,12 +90,36 @@ fn configure_bundled_runtime() {
     }
 }
 
+fn resource_candidates(
+    explicit: Option<&Path>,
+    executable: Option<&Path>,
+    installed: &Path,
+) -> Vec<PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(explicit) = explicit {
+        candidates.push(explicit.to_path_buf());
+    }
+    if let Some(directory) = executable.and_then(Path::parent) {
+        candidates.push(directory.join("gntools.gresource"));
+    }
+    candidates.push(installed.to_path_buf());
+    candidates
+}
+
 fn load_resource() -> gio::Resource {
-    // Meson installs the GResource bundle beside the application data. Direct
-    // Cargo builds and tests use the copy embedded at compile time.
-    let installed = format!("{}/gntools.gresource", env!("GNTOOLS_PKGDATADIR"));
-    if let Ok(resource) = gio::Resource::load(installed) {
-        return resource;
+    // Prefer an explicit override, then a bundle beside the executable (the
+    // Meson build tree places one next to built binaries), then the installed
+    // data directory. Direct Cargo builds and tests use the embedded copy when
+    // none of the on-disk bundles are present.
+    let installed = PathBuf::from(format!("{}/gntools.gresource", env!("GNTOOLS_PKGDATADIR")));
+    let explicit = std::env::var_os("GNTOOLS_RESOURCE")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from);
+    let executable = std::env::current_exe().ok();
+    for candidate in resource_candidates(explicit.as_deref(), executable.as_deref(), &installed) {
+        if let Ok(resource) = gio::Resource::load(candidate) {
+            return resource;
+        }
     }
     gio::Resource::from_data(&glib::Bytes::from_static(include_bytes!(concat!(
         env!("OUT_DIR"),
@@ -261,5 +287,21 @@ mod tests {
             root.join("etc").join("fonts").join("fonts.conf")
         );
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn resource_candidates_prefer_explicit_and_adjacent_bundles() {
+        let explicit = PathBuf::from("/tmp/explicit.gresource");
+        let executable = PathBuf::from("/project/build/src/gntools");
+        let installed = PathBuf::from("/usr/local/share/gntools/gntools.gresource");
+        assert_eq!(
+            resource_candidates(Some(&explicit), Some(&executable), &installed),
+            vec![
+                explicit,
+                PathBuf::from("/project/build/src/gntools.gresource"),
+                installed.clone()
+            ]
+        );
+        assert_eq!(resource_candidates(None, None, &installed), vec![installed]);
     }
 }
